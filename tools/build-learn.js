@@ -175,18 +175,20 @@ if(fs.existsSync(ADIR))for(const f of fs.readdirSync(ADIR).filter(f=>f.endsWith(
 // joins this guide's glossary page when it occurs in at least one of its lessons (code blocks
 // excluded); it links to the (up to three) lessons using it most, a lesson whose title has it first.
 // Its top lesson lists it under "Key terms". Written to <learn>/glossary/, searched, in the sitemap.
+let GLOSS_UPDATED='';
 const glossPath=learnPath+'glossary/',GLOSS=[],GF=path.join(contentDir,vendor,'glossary.md');
 if(fs.existsSync(GF)){
   const src=fs.readFileSync(GF,'utf8').replace(/\r\n/g,'\n');
   if(src.includes(EM)||src.includes(EN))fail('glossary.md: contains an em or en dash');
   const texts=written.map(l=>({l,md:fs.readFileSync(path.join(LSRC,l.slug+'.md'),'utf8').replace(/\r\n/g,'\n').replace(/^---\n[\s\S]*?\n---\n/,'').replace(/```[\s\S]*?```/g,'')}));
-  const seen=new Set();
+  const seen=new Set(),um=src.split(/^## /m)[0].match(/^updated:\s*(\d{4}-\d{2}-\d{2})\s*$/m);
+  if(um)GLOSS_UPDATED=um[1];else fail('glossary.md: no "updated: YYYY-MM-DD" line before the first term');
   for(const b of src.split(/^## /m).slice(1)){
     const ls=b.split('\n'),g={term:ls[0].trim(),aka:[],match:null,cs:false,only:null},body=[];
-    for(const l of ls.slice(1)){const m=l.match(/^(aka|match|case|only):\s*(.*)$/);
+    for(const l of ls.slice(1)){const m=l.match(/^(aka|match|case|only|source):\s*(.*)$/);
       if(!m){if(l.trim())body.push(l.trim());continue;}
       const v=m[2].split(',').map(x=>x.trim()).filter(Boolean);
-      if(m[1]==='aka')g.aka=v;else if(m[1]==='match')g.match=v;else if(m[1]==='case')g.cs=/^y/i.test(m[2]);else g.only=v;}
+      if(m[1]==='aka')g.aka=v;else if(m[1]==='match')g.match=v;else if(m[1]==='case')g.cs=/^y/i.test(m[2]);else if(m[1]==='source'){g.source=m[2].trim();if(!/^https:\/\//.test(g.source))fail('glossary.md: bad source for '+g.term);}else g.only=v;}
     g.def=body.join(' ');g.id=slugify(g.term);
     if(!g.def)fail('glossary.md: no definition for '+g.term);
     if(seen.has(g.id))fail('glossary.md: duplicate term '+g.term);seen.add(g.id);
@@ -498,6 +500,8 @@ ${cheat.sections.map(s=>`<section class="cs-s${s.d?'':' cs-x'}"${s.d?` style="--
 }
 
 // Glossary page
+function fmtDate(d){const [y,m,dd]=d.split('-').map(Number);return ['January','February','March','April','May','June','July','August','September','October','November','December'][m-1]+' '+dd+', '+y;}
+function srcLabel(u){const h=new URL(u).hostname;return h==='platform.claude.com'?'Claude API documentation':h==='code.claude.com'?'Claude Code documentation':h==='support.claude.com'?'Claude Help Center':h==='academy.claude.com'?'Anthropic Academy':h==='www.anthropic.com'?(u.includes('/legal/')?'Anthropic Usage Policy':'Anthropic'):h==='modelcontextprotocol.io'?'Model Context Protocol documentation':h==='genai.owasp.org'?'OWASP Gen AI Security Project':h==='www.nist.gov'?'NIST':h;}
 if(GLOSS.length){
   const desc='Plain-English definitions of the '+GLOSS.length+' key terms in the '+EXAM.code+' learning guide, each linked to the lessons that teach it.';
   const letters=[...new Set(GLOSS.map(g=>g.term[0].toUpperCase().replace(/[^A-Z]/,'#')))];
@@ -505,15 +509,16 @@ if(GLOSS.length){
   pages.push({url:glossPath,html:page({
     title:EXAM.code+' Glossary - '+EXAM.name,desc,url:glossPath,
     crumbs:[[EXAM.code,testsPath],['Learning guide',learnPath],['Glossary']],
-    jsonld:orgJson('DefinedTermSet',EXAM.code+' Glossary',glossPath,desc,{hasDefinedTerm:GLOSS.map(g=>({'@type':'DefinedTerm',name:g.term,description:g.def,url:SITE+glossPath+'#'+g.id}))}),
+    jsonld:orgJson('DefinedTermSet',EXAM.code+' Glossary',glossPath,desc,{dateModified:GLOSS_UPDATED,hasDefinedTerm:GLOSS.map(g=>({'@type':'DefinedTerm',name:g.term,description:g.def,url:SITE+glossPath+'#'+g.id}))}),
     main:`<div class="tag">${esc(EXAM.code)} Learning Guide &middot; Glossary</div>
 <h1>Glossary</h1>
 <p class="lead">${esc(desc)}</p>
 ${NAV.byline()}
+<p class="gl-upd"><b>Last updated <time datetime="${GLOSS_UPDATED}">${fmtDate(GLOSS_UPDATED)}</time>.</b> Each definition with a source link was checked against that official page, most of them Anthropic's documentation, on this date. Terms without a link are general industry terms.</p>
 <nav class="gl-az" aria-label="Jump to letter">${letters.map(L=>'<a href="#letter-'+(L==='#'?'0':L.toLowerCase())+'">'+L+'</a>').join('')}</nav>
 ${letters.map(L=>'<section class="gl-s"><h2 id="letter-'+(L==='#'?'0':L.toLowerCase())+'">'+L+'</h2><dl class="gl">'+byL(L).map(g=>'<div class="gl-e" id="'+g.id+'"><dt>'+esc(g.term)+'</dt><dd><p>'+esc(g.def)+'</p>'+
   (g.aka.length&&!g.match?'<p class="gl-a">Also: '+g.aka.map(esc).join(', ')+'</p>':'')+
-  '<p class="gl-l">'+(g.lessons.length>1?'Lessons ':'Lesson ')+g.lessons.map(l=>'<a href="'+l.url+'">'+l.id+' '+esc(l.title)+'</a>').join('')+'</p></dd></div>').join('')+'</dl></section>').join('\n')}
+  '<p class="gl-l">'+(g.lessons.length>1?'Lessons ':'Lesson ')+g.lessons.map(l=>'<a href="'+l.url+'">'+l.id+' '+esc(l.title)+'</a>').join('')+'</p>'+(g.source?'<p class="gl-src">Source: <a href="'+esc(g.source)+'" target="_blank" rel="noopener">'+esc(srcLabel(g.source))+'</a></p>':'')+'</dd></div>').join('')+'</dl></section>').join('\n')}
 <p class="after">Want the whole picture? Start with the <a href="${learnPath}">${esc(EXAM.code)} learning guide</a>${cheat?', or revise with the <a href="'+csPath+'">cheat sheet</a>':''}. Ready to test yourself? Take the <a href="${testsPath}">practice tests</a>.</p>`})});
 }
 

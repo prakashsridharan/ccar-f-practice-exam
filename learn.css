@@ -316,3 +316,6 @@ td:first-child{font-weight:600;color:var(--ac-h)}
 .kt a{padding:.18rem .55rem;border:1px solid #c5d9ec;border-radius:999px;background:var(--ac-s);color:var(--ac);text-decoration:none;font-weight:500}
 .kt a:hover{border-color:var(--ac)}
 @media print{.gl-az{display:none}}
+.gl-upd{font-size:.85rem;color:var(--text-2);background:var(--ac-s);border:1px solid #c5d9ec;border-radius:var(--r);padding:.55rem .8rem;margin:.9rem 0 0;line-height:1.55}
+.gl-upd b{color:var(--ac-h)}
+.gl-src{font-size:.78rem!important;color:var(--text-m)}.gl-src a{color:var(--text-2)}
