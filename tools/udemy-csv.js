@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Udemy bulk-upload CSVs for a Version 2 bank, one per practice test, in the same format as the
 // earlier Udemy files (CCAR-P_BalancedTest<N>_63Q.csv): HTML text (<b>, <code>), up to six options
-// each with its explanation, Correct Answers as option numbers ("3,4"), and an Overall Explanation
-// ending with the documentation link. Yes/No and Match items cannot go in a bulk upload; they are
+// each with its explanation, Correct Answers as option numbers ("3,4"), and an Overall Explanation.
+// The documentation link is not in the explanation (Udemy opens such links in the same tab, which
+// ends the test); it goes in each question's Resources field, listed in <csv name>_Resources.txt
+// (tools/udemy-resources.js). Yes/No and Match items cannot go in a bulk upload; they are
 // written as Udemy "Fill in the blanks" text by tools/udemy-fitb.js.
 //
 //   node tools/udemy-csv.js <v2-exam-dir>      e.g. node tools/udemy-csv.js ../certprep-content/claude/ccar-p-v2
@@ -11,6 +13,7 @@
 'use strict';
 const fs=require('fs'),path=require('path');
 const {parseQuestions}=require('./build.js');
+const {writeList}=require('./udemy-resources.js');
 const dir=process.argv[2];if(!dir){console.error('usage: node tools/udemy-csv.js <v2-exam-dir>');process.exit(2);}
 const EXAM=new Function(fs.readFileSync(path.join(dir,'config.js'),'utf8')+';return EXAM;')();
 const shared=EXAM.shares?path.join(dir,'..',EXAM.shares):dir;
@@ -29,7 +32,7 @@ const prefix=EXAM.code+'-v'+((EXAM.blueprint&&EXAM.blueprint.guide)||'2');
 const outDir=path.join(dir,'udemy');fs.mkdirSync(outDir,{recursive:true});
 const errs=[];let total=0;const summary=[];
 for(const t of tests){
-  const rows=[HEAD.map(cell).join(',')];let multi=0,single=0,skipped=0;
+  const rows=[HEAD.map(cell).join(',')],res=[];let multi=0,single=0,skipped=0;
   for(const id of t.ids){
     const q=qs.find(x=>EXAM.idPrefix+x.n===id),k=keys[q.n];
     if(q.ty==='yn'||q.ty==='match'){skipped++;continue;}
@@ -41,14 +44,16 @@ for(const t of tests){
     const r=[q.stem.map(html).join('<br><br>'),q.se>1?'multi-select':'multiple-choice'];
     for(let i=0;i<6;i++){r.push(q.o[i]?html(q.o[i].t):'',q.o[i]?html(nx[i]):'');}
     const ref=(refs[id]||'').split('|');
-    const overall=html(k.r.join(' '))+(ref[0]?'<br><br>Resources: <a target="_blank" rel="noopener noreferrer" href="'+ref[0]+'">'+esc(ref[1]||ref[0])+'</a>':'');
+    const overall=html(k.r.join(' '));
+    if(!ref[0])errs.push(id+': no documentation link');
+    res.push({q:r[0],url:ref[0]||'',title:ref[1]||ref[0]||''});
     r.push(correct.join(','),overall,EXAM.domains[q.d].n);
     const line=r.map(cell).join(',');
     if(line.includes(EM)||line.includes(EN))errs.push(id+': em or en dash');
     if(/Course \d ·|\*Source:\*/.test(line))errs.push(id+': internal source note in the text');
     rows.push(line);q.se>1?multi++:single++;}
   const f=path.join(outDir,prefix+'_Test'+t.n+'_'+(rows.length-1)+'Q.csv');
-  fs.writeFileSync(f,rows.join('\n')+'\n');total+=rows.length-1;
+  fs.writeFileSync(f,rows.join('\n')+'\n');writeList(path.basename(f,'.csv'),res,outDir);total+=rows.length-1;
   summary.push(path.basename(f)+': '+(rows.length-1)+' rows ('+single+' multiple-choice, '+multi+' multi-select); '+skipped+' Yes/No or Match items go in fill-in-blanks.txt');}
 summary.forEach(s=>console.log(s));
 if(errs.length){console.log(errs.length+' problem(s):\n  '+errs.join('\n  '));process.exit(1);}
