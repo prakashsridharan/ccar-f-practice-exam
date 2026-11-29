@@ -187,6 +187,6 @@ function siteFooter(){
 
 // The author (site.json author): the About page and the byline on every guide page. Empty fields are left out.
 function byline(){const a=SITE.author;if(!a)return '';
-  return '<p class="byline">'+(a.photo?'<img src="'+esc(a.photo)+'" alt="" width="28" height="28">':'')+'<span>Written and maintained by <a href="/about/">'+esc(a.name)+'</a>'+(a.title?', '+esc(a.title):'')+'</span></p>';}
+  return '<p class="byline">'+(a.photo?'<img src="'+esc(a.photo)+'" alt="" width="28" height="28">':'')+'<span>By <a href="/about/">'+esc(a.name)+'</a>'+(a.title?', '+esc(a.title):'')+'</span></p>';}
 function authorLd(){const a=SITE.author;return a?{'@type':'Person',name:a.name,url:'https://certprep.pratechlabs.com/about/',...(a.title?{jobTitle:a.title}:{}),...(a.linkedin?{sameAs:[a.linkedin]}:{})}:undefined;}
 module.exports={fitTitle,fitDesc,previewHead,SITE,byline,authorLd,ROOT,esc,exams,exam,live,listed,siteHeader,examTabs,certList,siteFooter,headIcons};
