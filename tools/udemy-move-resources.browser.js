@@ -15,7 +15,10 @@
 // assessment_type, correct_response and section, or Udemy answers 400. Udemy's sanitizer turns
 // <b> into <strong> on save (looks the same). Questions with no inline link, or that already have a
 // Resources link, are skipped (an inline line next to an existing link is just removed).
-// Used on CCAO-F 2026-11-29: 350 of 350 questions, no errors.
+// Udemy refuses edits to a PUBLISHED practice test (400 "You can only edit assessments for drafts of
+// practice tests"): unpublish the tests first (Prakash does this in the course), run, then publish
+// them again. A draft course's tests can be edited directly.
+// Used 2026-11-29: CCAO-F (draft) 350/350, CCDV-F (tests unpublished) 350/350, no errors.
 async function cpMoveResources(courseId,{apply=false,delay=800}={}){
   const g=async u=>{const r=await fetch(u,{credentials:'include'});if(!r.ok)throw new Error(u+' '+r.status);return r.json();};
   const RE=/(?:<br\s*\/?>\s*)*Resources:\s*<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>\s*$/;
