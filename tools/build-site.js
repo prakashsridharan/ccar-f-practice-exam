@@ -223,7 +223,7 @@ if(A){
       ${A.linkedin?'<p><a class="ab-li" href="'+esc(A.linkedin)+'" target="_blank" rel="noopener me">Connect on LinkedIn</a></p>':''}
     </div>
   </section>
-  ${EDU.length?'<h2>Education</h2>\n  <ul>'+EDU.map(c=>'<li>'+li(c)+'</li>').join('')+'</ul>':''}
+  ${EDU.length?'<h2>Education</h2>\n  <p>'+EDU.map(li).join(' &middot; ')+'</p>':''}
   ${A.credentials.length?'<h2>Credentials</h2>\n  <div class="ab-bd">'+A.credentials.map(badge).join('')+'</div>':''}
   ${A.patents.length?'<h2>Patents</h2>\n  <p>Two U.S. patents granted and one application pending.</p>\n  <ul>'+A.patents.map(c=>'<li>'+li(c)+'</li>').join('')+'</ul>':''}
   <h2>Why ${esc(SITE.name)}</h2>

@@ -10,10 +10,7 @@
   "linkedin": "https://www.linkedin.com/in/prakash-sridharan-software-dev/",
   "experience": "More than two decades in software",
   "summary": [
-   "Prakash Sridharan is a technology leader with more than two decades of experience in enterprise transformation, software modernization and digital innovation. He pairs deep technical expertise with a focus on measurable business outcomes: lower costs, efficient operations, better customer experience and faster speed to market.",
-   "At Verizon he led the modernization of the Customer Data Management and Quoting & Ordering platforms, improving the user experience, streamlining operations and retiring years of legacy technical debt. These initiatives contributed to more than $25 million in cost savings. He is an inventor with two U.S. patents and a third pending, and has earned more than 25 leadership and excellence awards.",
-   "Much of his career has been in telecommunications and digital Business Support Systems (BSS). His expertise spans Java, microservices, APIs, cloud, databases, Elasticsearch, enterprise architecture, Agile delivery and AI-driven solutions, designing secure, scalable and resilient platforms for complex enterprises.",
-   "He builds and leads high-performing cross-functional teams and mentors future technology leaders. In recent years he has focused on applying AI and analytics to real business problems and delivering measurable value."
+   "Prakash Sridharan is an AI solution architect and technology leader with more than two decades in enterprise software. He holds both Claude Certified Architect credentials, Foundations and Professional, along with AWS and Google Cloud certifications, and is an inventor on two U.S. patents with a third pending."
   ],
   "credentials": [
    {"name": "Claude Certified Architect - Foundations", "issuer": "Anthropic", "badge": "/badges/ccar-f.png", "url": "https://www.credly.com/badges/6f5feb57-5b52-4a8c-b582-08bb83ee0fad/public_url"},
@@ -26,23 +23,7 @@
    "M.S. in Software Systems, BITS Pilani, India",
    "Diploma in AI/ML, University of Hyderabad, India"
   ],
-  "patents": [
-   {
-    "name": "Dynamically Generated Menus",
-    "note": "U.S. Patent 8,645,833",
-    "url": "https://patents.justia.com/patent/8645833"
-   },
-   {
-    "name": "Session Independent Backend Data Cache System",
-    "note": "U.S. Patent 7,809,882",
-    "url": "https://patents.google.com/patent/US7809882B1/en"
-   },
-   {
-    "name": "Real-Time Search Engine Indexing and Synchronization System for Relational Databases",
-    "note": "U.S. Patent Application 2026/0044529, pending",
-    "url": "https://patents.justia.com/patent/20260044529"
-   }
-  ]
+  "patents": []
  },
  "vendors": [
   {
