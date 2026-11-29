@@ -68,27 +68,27 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
 /* Udemy coupon banner on the hub: the first thing under the header, in teal so it
    reads as an announcement rather than another exam card. */
-.promo{position:relative;overflow:hidden;margin:1rem 0 .4rem;padding:.7rem 1rem .8rem;border-radius:var(--rl);color:#fff;background:linear-gradient(135deg,#00a3b4 0%,#0097A7 40%,#1B4F8A 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 14px 34px -14px rgba(0,120,140,.6)}
+.promo{position:relative;overflow:hidden;margin:1rem 0 .4rem;padding:.6rem .9rem .7rem;border-radius:var(--rl);color:#fff;background:linear-gradient(135deg,#00a3b4 0%,#0097A7 40%,#1B4F8A 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 14px 34px -14px rgba(0,120,140,.6)}
 .promo::before{content:'';position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);pointer-events:none}
 .promo>*{position:relative}
 .promo[hidden],.promo-k[hidden],.promo-b[hidden]{display:none}
-.promo-t{display:flex;align-items:center;gap:.3rem .6rem;flex-wrap:wrap;margin-bottom:.15rem}
+.promo-t{display:flex;align-items:center;gap:.3rem .6rem;flex-wrap:wrap;margin-bottom:.45rem}
 .promo-pill{font-size:.68rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:.22rem .6rem;border-radius:20px;background:#fff;color:#007a87}
 .promo-until{font-size:.75rem;font-weight:600;opacity:.92}
 .promo h2{font-size:1.05rem;font-weight:800;letter-spacing:-.02em;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.18)}
 .promo p{font-size:.8rem;line-height:1.45;opacity:.95;margin-bottom:.55rem}
 .promo-l{display:grid;grid-template-columns:1fr;gap:.55rem;align-items:start}
 @media(min-width:860px){.promo-l{grid-template-columns:repeat(3,1fr)}}
-.promo-k{min-width:0;padding:.45rem .7rem .2rem;border-radius:var(--r);background:#fff;color:var(--text);box-shadow:0 4px 14px -6px rgba(0,0,0,.3)}
-.promo-k h3{font-size:.95rem;font-weight:800;color:var(--ac-h);letter-spacing:-.01em;padding-bottom:.3rem;border-bottom:1px solid var(--border,#e3e8ef)}
-.promo-b{display:flex;align-items:center;gap:.5rem;padding:.4rem 0;text-decoration:none;color:var(--text)}
+.promo-k{min-width:0;padding:.35rem .7rem .1rem;border-radius:var(--r);background:#fff;color:var(--text);box-shadow:0 4px 14px -6px rgba(0,0,0,.3)}
+.promo-k h3{font-size:.88rem;font-weight:800;color:var(--ac-h);letter-spacing:-.01em;padding-bottom:.2rem;border-bottom:1px solid var(--border,#e3e8ef)}
+.promo-b{display:flex;align-items:center;gap:.5rem;padding:.3rem 0;text-decoration:none;color:var(--text)}
 .promo-b+.promo-b{border-top:1px solid var(--border,#e3e8ef)}
 .promo-b>span{min-width:0;display:flex;flex-direction:column;line-height:1.3}
 .promo-b em{font-style:normal;font-size:.85rem;font-weight:700;color:var(--ac-h);display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .promo-b b{font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:600;color:#00727e;background:#e3f6f8;padding:.1rem .45rem;border-radius:20px}
 .promo-b small{font-size:.72rem;font-weight:500;color:var(--text-2)}
-.promo-b small.promo-d{color:#00727e;font-weight:600}
-.promo-b i{margin-left:auto;font-style:normal;font-size:.8rem;font-weight:700;color:#fff;background:#C0522A;padding:.3rem .5rem;border-radius:8px;white-space:nowrap;flex-shrink:0;transition:background .15s}
+.promo-b i{margin-left:auto;font-style:normal;font-size:.8rem;font-weight:700;color:#fff;background:#C0522A;padding:.2rem .5rem;border-radius:8px;white-space:nowrap;flex-shrink:0;transition:background .15s;display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.promo-b i small{font-size:.64rem;font-weight:600;color:#fff;opacity:.92}
 .promo-b:hover i{background:#a8451f}
 .promo-b:hover em{text-decoration:underline}
 @media(max-width:720px){.promo h2{font-size:1rem}}
