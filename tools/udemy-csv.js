@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Udemy bulk-upload CSVs for a Version 2 bank, one per practice test, in the same format as the
 // earlier Udemy files (CCAR-P_BalancedTest<N>_63Q.csv): HTML text (<b>, <code>), up to six options
-// each with its explanation, Correct Answers as option numbers ("3,4"), and an Overall Explanation.
-// The documentation link is not in the explanation (Udemy opens such links in the same tab, which
-// ends the test); it goes in each question's Resources field, listed in <csv name>_Resources.txt
-// (tools/udemy-resources.js). Yes/No and Match items cannot go in a bulk upload; they are
+// each with its explanation, Correct Answers as option numbers ("3,4"), and an Overall Explanation
+// ending with "Resources: <link>". Udemy opens explanation links in the same tab (ending the test),
+// so after uploading, run tools/udemy-move-resources.browser.js on the course: it moves each link
+// into the question's Resources field, which opens a new tab. <csv name>_Resources.txt lists the
+// links too, as a manual fallback. Yes/No and Match items cannot go in a bulk upload; they are
 // written as Udemy "Fill in the blanks" text by tools/udemy-fitb.js.
 //
 //   node tools/udemy-csv.js <v2-exam-dir>      e.g. node tools/udemy-csv.js ../certprep-content/claude/ccar-p-v2
@@ -44,7 +45,9 @@ for(const t of tests){
     const r=[q.stem.map(html).join('<br><br>'),q.se>1?'multi-select':'multiple-choice'];
     for(let i=0;i<6;i++){r.push(q.o[i]?html(q.o[i].t):'',q.o[i]?html(nx[i]):'');}
     const ref=(refs[id]||'').split('|');
-    const overall=html(k.r.join(' '));
+    // The link stays in the explanation for upload; tools/udemy-move-resources.browser.js then
+    // moves it into the question's Resources field (new tab) in one run after the upload.
+    const overall=html(k.r.join(' '))+(ref[0]?'<br><br>Resources: <a target="_blank" rel="noopener noreferrer" href="'+ref[0]+'">'+esc(ref[1]||ref[0])+'</a>':'');
     if(!ref[0])errs.push(id+': no documentation link');
     res.push({q:r[0],url:ref[0]||'',title:ref[1]||ref[0]||''});
     r.push(correct.join(','),overall,EXAM.domains[q.d].n);
