@@ -134,7 +134,7 @@ function certList(vendorId){
        '<div class="cr-m"><div class="cr-t"><span class="cr-c">'+esc(x.code)+'</span><span class="cr-l">'+esc(x.level)+'</span>'+(showVer(x)?'<span class="cr-l">'+esc(x.version)+'</span>':'')+(x.tag?'<span class="cr-new">'+esc(x.tag)+'</span>':'')+'</div>'+
        '<h3>'+esc(x.name)+'</h3><p>'+esc(x.blurb)+'</p>'+
        '<div class="cr-f">'+(x.counts.lessons?'<span>'+x.counts.lessons+' lessons</span>':'')+'<span>'+x.counts.questions+' questions</span><span>'+x.counts.tests+' practice tests</span><span>'+x.counts.domains+' domains</span>'+'</div>'+(olderOf(x)&&!listed(olderOf(x))?'<p class="cr-o">Older format: <a href="'+olderOf(x).path+'">'+esc(olderOf(x).version||'previous version')+'</a></p>':'')+'</div>'+
-       '<div class="cr-a">'+(x.learn?'<a class="cr-b cr-p" href="'+x.learn+'"'+forA(x)+'>Learning guide</a>':'')+'<a class="cr-b" href="'+x.path+'">Practice tests</a>'+(x.cheat?'<a class="cr-b" href="'+x.cheat+'"'+forA(x)+'>Cheat sheet</a>':'')+'</div></div>':
+       '<div class="cr-a">'+(x.learn?'<a class="cr-b cr-p" href="'+x.learn+'"'+forA(x)+'>Learning guide</a>':'')+'<a class="cr-b" href="'+x.path+'">Practice tests</a>'+(x.cheat?'<a class="cr-b cr-p" href="'+x.cheat+'"'+forA(x)+'>Cheat sheet</a>':'')+'</div></div>':
       '<div class="cert-row cr-soon"><div class="cr-m"><div class="cr-t"><span class="cr-c">'+esc(x.code)+'</span><span class="cr-s">Coming soon</span></div><h3>'+esc(x.name)+'</h3></div></div>').join(''):
       '<div class="cert-row cr-soon"><div class="cr-m"><div class="cr-t"><span class="cr-s">Coming soon</span></div><p>'+esc(v.note||'')+'</p></div></div>')+'</div>')+
     '</section>').join('');
@@ -155,7 +155,7 @@ function trackCards(v){
     return '<div class="cert-row tk-x" data-q="'+esc((x.code+' '+x.name+' '+v.name+' '+t.name).toLowerCase())+'">'+
       '<div class="tk-h"><b>'+title+'</b><span class="cr-c">'+esc(x.code)+'</span>'+(x.version?'<span class="cr-l">'+esc(x.version.replace('Version ','v'))+'</span>':'')+(x.tag?'<span class="cr-new">'+esc(x.tag)+'</span>':'')+'</div>'+
       '<div class="tk-f">'+[x.counts.lessons?x.counts.lessons+' lessons':'',x.counts.questions+' questions',x.counts.tests+' tests',x.note||''].filter(Boolean).join(' &middot; ')+'</div>'+
-      '<div class="tk-a">'+(x.learn?'<a class="cr-b cr-p" href="'+x.learn+'"'+forA(x)+'>Guide</a>':'')+'<a class="cr-b" href="'+x.path+'">Tests</a>'+(x.cheat?'<a class="cr-b" href="'+x.cheat+'"'+forA(x)+'>Cheat sheet</a>':'')+'</div>'+
+      '<div class="tk-a">'+(x.learn?'<a class="cr-b cr-p" href="'+x.learn+'"'+forA(x)+'>Guide</a>':'')+'<a class="cr-b" href="'+x.path+'">Tests</a>'+(x.cheat?'<a class="cr-b cr-p" href="'+x.cheat+'"'+forA(x)+'>Cheat sheet</a>':'')+'</div>'+
       older(t,x)+'</div>';
   };
   // An older version still listed (CCAR-P Version 1.0 until 7 Dec) is a small line under its newer version's row.
