@@ -129,7 +129,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .legal{padding-top:1.6rem}
 
 /* Feature highlights under the hero subtitle (hub and vendor pages) */
-.feat{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin:.8rem auto 0;padding:0;max-width:48rem}
+.feat{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;margin:.8rem auto 0;padding:0;max-width:64rem}
 .feat li{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:600;padding:.26rem .7rem;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28);color:#fff}
 .feat li::before{content:'';width:.42rem;height:.42rem;border-radius:50%;background:#5fd3e0;flex:none}
 @media(max-width:500px){.feat li{font-size:.72rem;padding:.28rem .6rem}}
