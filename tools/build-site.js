@@ -227,8 +227,17 @@ if(A){
   ${A.credentials.length?'<h2>Credentials</h2>\n  <div class="ab-bd">'+A.credentials.map(badge).join('')+'</div>':''}
   ${A.patents.length?'<h2>Patents</h2>\n  <p>Two U.S. patents granted and one application pending.</p>\n  <ul>'+A.patents.map(c=>'<li>'+li(c)+'</li>').join('')+'</ul>':''}
   <h2>Why ${esc(SITE.name)}</h2>
-  <p>Good preparation for a new certification is hard to find, and much of it is paid. ${esc(SITE.name)} offers free learning guides, printable cheat sheets and timed practice tests, so you can learn each exam topic, test yourself under exam conditions and see which domains you are ready for.</p>
-  <p>Every lesson, cheat sheet and practice question is written and maintained by ${esc(A.name)}. The questions are original, written from the public exam guides and the providers' public documentation. They contain no real exam content.</p>
+  <p>Good preparation for a new certification is hard to find, and much of it is paid. ${esc(SITE.name)} puts everything you need for each exam in one place, free:</p>
+  <ul class="ab-why">
+    <li><b>Learning guides</b>: one short lesson per exam topic, with check questions and exercises set in realistic case study companies, and search on every page.</li>
+    <li><b>Glossary</b>: the key terms of each exam, checked against official documentation on a stated date.</li>
+    <li><b>Cheat sheets</b>: the decision rules and key facts on three printed pages or fewer.</li>
+    <li><b>Practice tests</b>: timed, in the exam's domain proportions, with an explanation and a documentation link for every answer.</li>
+    <li><b>Readiness</b>: scores by domain and a retry list of the questions you missed.</li>
+    <li><b>Study plan</b>: enter your exam date for a week-by-week plan of lessons and tests that ticks itself off.</li>
+    <li><b>Progress on every device</b>: saved in your browser, and synced if you choose to sign in.</li>
+  </ul>
+  <p>Every lesson, glossary entry, cheat sheet and practice question is written and maintained by ${esc(A.name)}. The questions are original, written from the public exam guides and the providers' public documentation. They contain no real exam content.</p>
   <h2>Found a mistake?</h2>
   <p>Use the Feedback button on any page, or email <a href="mailto:${CONTACT}">${CONTACT}</a>. Corrections are made as soon as they are checked.</p>
   <div class="notice">

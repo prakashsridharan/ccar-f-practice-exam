@@ -158,6 +158,9 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .ab-b{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.25rem;padding:.9rem .6rem;background:#fff;border:1px solid #DCE5EF;border-radius:12px;color:inherit;text-decoration:none}
 a.ab-b:hover{border-color:#1B4F8A}
 .ab-b svg,.ab-b img{margin-bottom:.35rem}
+.ab-why{margin:.3rem 0 1rem 1.2rem;padding:0}
+.ab-why li{margin:.3rem 0;line-height:1.55}
+.ab-why b{color:#1A2E45}
 .ab-bi{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
 .ab-bn{font-weight:600;font-size:.92rem;line-height:1.3;color:#1A2E45}
 .ab-bv{font-size:.8rem;color:#1B4F8A;font-weight:600}
