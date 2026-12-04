@@ -3,6 +3,8 @@
 // Sends one row to the Supabase "feedback" table (schema.sql section 6): insert only, the
 // public key cannot read anything back. The page it came from is attached automatically,
 // so a comment such as "this is unclear" arrives as "CCAR-P learning guide: Lesson 3.4 ...".
+// CPFeedback.open({rating, cat, about, quick}) presets the form; with quick (the "Was this helpful?" prompt
+// on a test's results), closing the form without sending still records the rating alone, so one click counts.
 (function(){
   var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/feedback',
     K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
@@ -24,11 +26,12 @@
   function el(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){if(k==='text')e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){e.appendChild(c);});return e;}
 
   var dlg=null;
-  function build(){
-    var w=where();
+  function post(row){return fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});}
+  function build(o){
+    o=o||{};var w=where(),sent=false;if(o.cat)w.cat=o.cat;
     var rating=el('div',{'class':'fb-rate',role:'radiogroup','aria-label':'How was it?'});
     [['3','Good'],['2','Okay'],['1','Poor']].forEach(function(r){
-      var id='fb-r'+r[0],i=el('input',{type:'radio',name:'fb-rating',value:r[0],id:id});
+      var id='fb-r'+r[0],i=el('input',{type:'radio',name:'fb-rating',value:r[0],id:id});if(String(o.rating)===r[0])i.checked=true;
       rating.appendChild(el('label',{'for':id,'class':'fb-ro'},[i,el('span',{text:r[1]})]));});
     var cat=el('select',{id:'fb-cat',name:'category'});
     CATS.forEach(function(c){var o=el('option',{value:c[0],text:c[1]});if(c[0]===w.cat)o.selected=true;cat.appendChild(o);});
@@ -39,7 +42,7 @@
     var note=el('p',{'class':'fb-st',role:'status','aria-live':'polite'});
     var send=el('button',{type:'submit','class':'fb-send',text:'Send feedback'});
     var form=el('form',{'class':'fb-f',novalidate:''},[
-      el('p',{'class':'fb-where',text:'About: '+w.area+(document.title?' · '+document.title.split(' - ')[0]:'')}),
+      el('p',{'class':'fb-where',text:'About: '+w.area+(o.about?' · '+o.about:document.title?' · '+document.title.split(' - ')[0]:'')}),
       el('div',{'class':'fb-l',text:'How was it? (optional)'}),rating,
       el('label',{'class':'fb-l','for':'fb-cat',text:'What is it about?'}),cat,
       el('label',{'class':'fb-l','for':'fb-msg',text:'Your feedback'}),msg,
@@ -48,23 +51,26 @@
       el('div',{'class':'fb-acts'},[el('button',{type:'button','class':'fb-cancel',text:'Cancel'}),send]),note]);
     var box=el('dialog',{'class':'fb-d','aria-labelledby':'fb-t'},[
       el('div',{'class':'fb-hd'},[el('h2',{id:'fb-t',text:'Send feedback'}),el('button',{type:'button','class':'fb-x','aria-label':'Close',text:'×'})]),form]);
-    function close(){box.close();}
+    function row(m){var r=rating.querySelector('input:checked');return{path:(location.pathname+location.hash).slice(0,300),page_title:(document.title||'').slice(0,200),area:w.area.slice(0,60),
+      rating:r?+r.value:null,category:cat.value,message:m.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200)};}
+    function close(){
+      if(o.quick&&!sent){var r=rating.querySelector('input:checked');sent=true;
+        if(r)post(row('(Rating only'+(o.about?', '+o.about:'')+')')).catch(function(){});}
+      box.close();}
     box.querySelector('.fb-x').addEventListener('click',close);
     form.querySelector('.fb-cancel').addEventListener('click',close);
     box.addEventListener('click',function(e){if(e.target===box)close();});
+    box.addEventListener('cancel',function(e){e.preventDefault();close();});
     form.addEventListener('submit',function(e){e.preventDefault();
       var text=msg.value.trim();note.className='fb-st';
       if(text.length<3){note.textContent='Please write a few words first.';note.classList.add('err');msg.focus();return;}
       if(mail.value&&!mail.checkValidity()){note.textContent='That email address does not look right.';note.classList.add('err');mail.focus();return;}
       var last=0;try{last=+localStorage.getItem(LAST)||0;}catch(x){}
       if(Date.now()-last<WAIT){note.textContent='Thanks, we have just received feedback from you. Please wait a minute before sending more.';note.classList.add('err');return;}
-      if(trap.value){done();return;}// quietly drop bot submissions
-      var r=rating.querySelector('input:checked');
-      var row={path:(location.pathname+location.hash).slice(0,300),page_title:(document.title||'').slice(0,200),area:w.area.slice(0,60),
-        rating:r?+r.value:null,category:cat.value,message:text.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200)};
+      if(trap.value){sent=true;done();return;}// quietly drop bot submissions
       send.disabled=true;note.textContent='Sending...';
-      fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)})
-        .then(function(res){if(!res.ok)throw new Error(res.status);try{localStorage.setItem(LAST,String(Date.now()));}catch(x){}done();})
+      post(row((o.about?o.about+': ':'')+text))
+        .then(function(res){if(!res.ok)throw new Error(res.status);sent=true;try{localStorage.setItem(LAST,String(Date.now()));}catch(x){}done();})
         .catch(function(){send.disabled=false;note.textContent='Sorry, it could not be sent right now. Please try again, or email contact@pratechlabs.com.';note.classList.add('err');});
     });
     function done(){form.hidden=true;
@@ -74,11 +80,11 @@
       thanks.querySelector('button').addEventListener('click',close);box.appendChild(thanks);}
     document.body.appendChild(box);return box;
   }
-  window.CPFeedback={open:function(){
+  window.CPFeedback={open:function(o){
     // A fresh form each time, so the page context and the thank-you state are current.
     if(dlg&&dlg.parentNode)dlg.parentNode.removeChild(dlg);
-    dlg=build();
+    dlg=build(o);
     if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
-    var m=dlg.querySelector('#fb-msg');if(m)m.focus();
+    var m=dlg.querySelector('#fb-msg');if(m){if(o&&o.placeholder)m.placeholder=o.placeholder;m.focus();}
   }};
 })();

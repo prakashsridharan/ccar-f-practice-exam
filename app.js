@@ -775,13 +775,20 @@ function renderReport(){const app=document.getElementById('app');app.innerHTML='
  rpt.appendChild(E('p',{style:{fontSize:'.78rem',color:'var(--text-m)',margin:'0 0 .75rem',lineHeight:'1.5'}},'The real exam uses scaled scoring where questions carry different weights. Target '+T.pass+'%+ overall and '+DT+'%+ in every domain for a confident pass.'));
  const weakD=[];Object.entries(sc.ds).forEach(([d,dd])=>{if(dd.a>0&&(dd.c/dd.a)<DT/100)weakD.push('D'+d+': '+DM[d].n+' ('+Math.round(dd.c/dd.a*100)+'%)');});
  if(weakD.length){const wd=E('div',{style:{textAlign:'left',padding:'.6rem .8rem',margin:'.5rem 0',borderRadius:'8px',background:'#FDF0EB',border:'1px solid #e8a88a',fontSize:'.78rem',color:'#C0522A',lineHeight:'1.5'}});wd.appendChild(E('strong',null,'Focus areas (below '+DT+'%): '));wd.appendChild(document.createTextNode(weakD.join(', ')));rpt.appendChild(wd);}
- rpt.appendChild(renderDomainScores(sc));rpt.appendChild(renderShare(pct,tier==='pass'));ct.appendChild(rpt);
+ rpt.appendChild(renderDomainScores(sc));rpt.appendChild(renderShare(pct,tier==='pass'));rpt.appendChild(renderHelpful());ct.appendChild(rpt);
  ct.appendChild(E('div',{style:{display:'flex',justifyContent:'center',gap:'.75rem',margin:'1.5rem 0',flexWrap:'wrap'}},E('button',{className:'btn btn-p',onClick:()=>{go('review');}},E('span',{innerHTML:IC.book}),'Review Answers'),E('button',{className:'btn btn-p',onClick:()=>startPractice(st.ptest)},E('span',{innerHTML:IC.play}),st.ptest?'Retake '+testLabel(st.ptest):'New Random Mix'),(w=>w.length?E('button',{className:'btn btn-g',onClick:()=>startRetry(0,w)},E('span',{innerHTML:IC.reset}),'Retry the '+w.length+' you missed'):null)(st.pq.filter(q=>!isCorrect(q)).map(q=>q.id)),E('button',{className:'btn btn-g',onClick:()=>{go('home');}},E('span',{innerHTML:IC.home}),'Home')));app.appendChild(ct);}
 
 // Share box on the results screen. Nothing is sent anywhere: LinkedIn receives only the exam
 // page's address (it no longer accepts pre-filled post text), so the suggested line is shown to
 // copy. The link carries utm_source=share, so visits it brings appear as "share" in the admin
 // traffic sources (visitMeta strips the tags on arrival).
+// "Was this helpful?" under a test's results: each choice opens the site's feedback form (site.js, [data-fb])
+// with that rating and the test preset; closing the form without writing still records the rating.
+function renderHelpful(){
+ const about=EX.code+' '+testLabel(st.ptest),hint='What would make this test more useful? A question number helps if it is about one question.';
+ const b=(r,label)=>E('button',{className:'hlp-b','data-fb':'','data-fb-rating':r,'data-fb-cat':'tests','data-fb-about':about,'data-fb-hint':hint},label);
+ return E('div',{className:'hlp'},E('span',{className:'hlp-q'},'Was this practice test helpful?'),E('div',{className:'hlp-a'},b('3','Yes'),b('2','Somewhat'),b('1','No')));}
+
 function renderShare(pct,passed){
  const loc=typeof location!=='undefined'?location:{origin:'',pathname:'/'},nav=typeof navigator!=='undefined'?navigator:{};
  const url=loc.origin+loc.pathname+'?utm_source=share&utm_campaign='+encodeURIComponent(String(EX.code||'exam').toLowerCase());
