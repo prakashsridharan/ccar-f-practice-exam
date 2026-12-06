@@ -282,7 +282,7 @@ if(cmpEx.length){
     ['What is the difference between the Developer and Architect certifications?','Developer exams test how you build and operate: writing the API calls, agents, tools and prompts, then running them reliably, cheaply and safely in production. Architect exams test design decisions: which architecture fits the problem, the trade-offs between options, and, at Professional level, evaluation, governance, risk and communication with stakeholders. Many topics overlap, so the two tracks share ground such as agents, tools, MCP and Claude Code.'],
     ['Do I need a Foundations certification before a Professional exam?','No. None of the exams has a prerequisite. The CCAR-P exam guide treats the Architect Foundations scope as assumed knowledge, and the CCDV-P guide recommends Developer Foundations (CCDV-F) as preparation, so Foundations first is the usual order.'],
     ['Who can take the exams?',faqAnswer('ccao-f','Who can take the exam?')],
-    ['What changes on 7 December 2026?','Anthropic\'s exam guide 1.1 takes effect for Associate Foundations, Developer Foundations and Architect Professional. This site already follows guide 1.1 for all three. CCAR-P Version 1.0 stays on the site until that date for people who sit the exam before it.'],
+    ['What changes on 7 December 2026?','Anthropic\'s exam guide 1.1 takes effect for Associate Foundations, Developer Foundations and Architect Professional. This site follows guide 1.1 for all three. CCAR-P Version 1.0, which followed guide 1.0, was retired when the change took effect.'],
     ['Are the guides and practice tests free?','Yes. Every learning guide, cheat sheet and the two practice tests for each exam are free, with no sign-in needed. Signing in only saves your progress across devices.']
   ].filter(f=>f[1]);
   const ld={'@context':'https://schema.org','@type':'FAQPage',mainEntity:FAQ.map(f=>({'@type':'Question',name:f[0],acceptedAnswer:{'@type':'Answer',text:f[1]}}))};
@@ -437,7 +437,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
 }
 
 // ---- fill the marked regions ----
-const pages=['index.html','resources/index.html','privacy/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
+const pages=['index.html','404.html','resources/index.html','privacy/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
   ...SITE.vendors.filter(v=>v.url).map(v=>v.url.replace(/^\//,'')+'index.html'),
   ...liveExams.map(x=>x.path.replace(/^\//,'')+'index.html')];
 // The exam FAQ comes from the generated exams/<id>.js, so the crawler copy can never drift

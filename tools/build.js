@@ -206,7 +206,10 @@ for(const v of fs.readdirSync(content,{withFileTypes:true}))if(v.isDirectory()&&
     if(e.isDirectory()&&fs.existsSync(path.join(content,v.name,e.name,'config.js')))dirs.push(path.join(content,v.name,e.name));
 if(!dirs.length){console.error('no <vendor>/<exam>/config.js found under '+content);process.exit(2);}
 let failed=0;
-for(const d of dirs){try{buildExam(d);}catch(e){failed++;console.error('FAILED '+e.message);}}
+for(const d of dirs){
+  // A retired exam (config retired:true) stays in the content repo as a source but is no longer built.
+  if(/\bretired:\s*true\b/.test(fs.readFileSync(path.join(d,'config.js'),'utf8'))){console.log('skipped '+path.basename(d)+' (retired: no exams/<id>.js is written)');continue;}
+  try{buildExam(d);}catch(e){failed++;console.error('FAILED '+e.message);}}
 process.exit(failed?1:0);
 }
 

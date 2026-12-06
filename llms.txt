@@ -62,16 +62,6 @@ Updated for Anthropic's exam guide 1.1, which applies from 7 December 2026: 70 i
 - [Glossary](https://certprep.pratechlabs.com/claude/ccar-p-v2/learn/glossary/): 84 key terms defined in plain English, each linked to its lessons
 - [Resources](https://certprep.pratechlabs.com/claude/ccar-p-v2/resources/): official documentation for each domain
 
-### CCAR-P: Claude Certified Architect - Professional (Version 1.0)
-
-Follows the current exam guide 1.0, with single and multiple-choice items only. Available until 7 December 2026, when the exam moves to guide 1.1. Exam: 63 items, 120 minutes, pass mark 720 of 1000, fee $175 USD. Superseded by CCAR-P Version 1.1; listed until 7 Dec.
-
-- [Learning guide](https://certprep.pratechlabs.com/claude/ccar-p/learn/): 38 lessons, one per exam task, across 7 domains
-- [Practice tests](https://certprep.pratechlabs.com/claude/ccar-p/): 126 questions in 2 fixed tests of 63, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/claude/ccar-p/learn/cheat-sheet/): a printable summary of every domain
-- [Glossary](https://certprep.pratechlabs.com/claude/ccar-p/learn/glossary/): 73 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/claude/ccar-p/resources/): official documentation for each domain
-
 ## Optional
 
 - [Study resources](https://certprep.pratechlabs.com/resources/): official certification pages and general study links

@@ -84,19 +84,6 @@
      "tag": "New",
      "status": "live",
      "blurb": "Updated for Anthropic's exam guide 1.1, which applies from 7 December 2026: 70 items, new domain weights and skills, deployment surfaces, Managed Agents, prompt injection and model migration."
-    },
-    {
-     "id": "ccar-p",
-     "published": "2026-09-25",
-     "code": "CCAR-P",
-     "name": "Claude Certified Architect - Professional",
-     "level": "Professional",
-     "status": "live",
-     "blurb": "Follows the current exam guide 1.0, with single and multiple-choice items only. Available until 7 December 2026, when the exam moves to guide 1.1.",
-     "version": "Version 1.0",
-     "supersededBy": "ccar-p-v2",
-     "list": true,
-     "note": "Until 7 Dec"
     }
    ],
    "tracks": [
@@ -126,8 +113,7 @@
      "desc": "For architects who design Claude solutions end to end: agent architectures, tools and context, evaluation, cost, governance and safety.",
      "exams": [
       "ccar-f",
-      "ccar-p-v2",
-      "ccar-p"
+      "ccar-p-v2"
      ]
     }
    ]
