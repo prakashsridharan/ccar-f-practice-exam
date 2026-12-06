@@ -165,3 +165,6 @@ a.ab-b:hover{border-color:#1B4F8A}
 .ab-bn{font-weight:600;font-size:.92rem;line-height:1.3;color:#1A2E45}
 .ab-bv{font-size:.8rem;color:#1B4F8A;font-weight:600}
 @media(max-width:560px){.ab-bd{grid-template-columns:1fr 1fr}.ab-card{flex-direction:column;align-items:flex-start}.ab-ph{width:110px;height:110px}}
+.upd{margin:1rem 0 .4rem;padding:.55rem .85rem;border:1px solid #c9d8ea;border-left:4px solid var(--ac);border-radius:var(--r);background:#eef4fb;font-size:.86rem;line-height:1.5;color:var(--text)}
+.upd b{color:var(--ac-h)}
+.upd a{color:var(--ac);font-weight:600;white-space:nowrap}
