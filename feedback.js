@@ -5,11 +5,14 @@
 // so a comment such as "this is unclear" arrives as "CCAR-P learning guide: Lesson 3.4 ...".
 // CPFeedback.open({rating, cat, about, quick}) presets the form; with quick (the "Was this helpful?" prompt
 // on a test's results), closing the form without sending still records the rating alone, so one click counts.
+// With quick and a rating of Okay or Poor, one-click reasons (WHY) appear; a picked reason is saved with the
+// rating even when nothing is written, as '(Rating only, <test>; reason: <reason>)' or '<test>: [<reason>] <text>'.
 (function(){
   var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/feedback',
     K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
     WAIT=60*1000,LAST='cp-fb-at';
   var CATS=[['content','A mistake in the content'],['guide','Learning guide or lesson'],['cheat','Cheat sheet'],['tests','Practice tests or questions'],['site','Something not working'],['idea','A suggestion'],['other','Something else']];
+  var WHY=['Too hard','A question or answer looks wrong','Unclear wording','Not like the real exam','Too long','Something did not work'];
   var EXAMS={'ccar-f':'CCAR-F','ccar-p':'CCAR-P Version 1.0','ccar-p-v2':'CCAR-P Version 1.1','ccdv-p':'CCDV-P','ccao-f':'CCAO-F','ccdv-f':'CCDV-F'};
 
   // Where the reader is: an area label for the admin list, and the category to preselect.
@@ -33,6 +36,13 @@
     [['3','Good'],['2','Okay'],['1','Poor']].forEach(function(r){
       var id='fb-r'+r[0],i=el('input',{type:'radio',name:'fb-rating',value:r[0],id:id});if(String(o.rating)===r[0])i.checked=true;
       rating.appendChild(el('label',{'for':id,'class':'fb-ro'},[i,el('span',{text:r[1]})]));});
+    // One-click reasons, shown for Okay/Poor on the results prompt only.
+    var whyBox=el('div',{'class':'fb-rate fb-why',role:'radiogroup','aria-label':'Main reason'});
+    WHY.forEach(function(t,i){var id='fb-w'+i;whyBox.appendChild(el('label',{'for':id,'class':'fb-ro'},[el('input',{type:'radio',name:'fb-why',value:t,id:id}),el('span',{text:t})]));});
+    var whyWrap=el('div',{hidden:''},[el('div',{'class':'fb-l',text:'What was the main reason? (optional)'}),whyBox]);
+    function why(){var r=rating.querySelector('input:checked'),w=whyBox.querySelector('input:checked');return o.quick&&r&&+r.value<3&&w?w.value:'';}
+    function showWhy(){var r=rating.querySelector('input:checked');whyWrap.hidden=!(o.quick&&r&&+r.value<3);}
+    rating.addEventListener('change',showWhy);showWhy();
     var cat=el('select',{id:'fb-cat',name:'category'});
     CATS.forEach(function(c){var o=el('option',{value:c[0],text:c[1]});if(c[0]===w.cat)o.selected=true;cat.appendChild(o);});
     var msg=el('textarea',{id:'fb-msg',name:'message',rows:'5',maxlength:'2000',required:'',placeholder:'What should we know? If it is about a question or lesson, mention its number.'});
@@ -43,7 +53,7 @@
     var send=el('button',{type:'submit','class':'fb-send',text:'Send feedback'});
     var form=el('form',{'class':'fb-f',novalidate:''},[
       el('p',{'class':'fb-where',text:'About: '+w.area+(o.about?' · '+o.about:document.title?' · '+document.title.split(' - ')[0]:'')}),
-      el('div',{'class':'fb-l',text:'How was it? (optional)'}),rating,
+      el('div',{'class':'fb-l',text:'How was it? (optional)'}),rating,whyWrap,
       el('label',{'class':'fb-l','for':'fb-cat',text:'What is it about?'}),cat,
       el('label',{'class':'fb-l','for':'fb-msg',text:'Your feedback'}),msg,
       el('label',{'class':'fb-l','for':'fb-mail',text:'Email (optional)'}),mail,trap,
@@ -55,7 +65,7 @@
       rating:r?+r.value:null,category:cat.value,message:m.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200)};}
     function close(){
       if(o.quick&&!sent){var r=rating.querySelector('input:checked');sent=true;
-        if(r)post(row('(Rating only'+(o.about?', '+o.about:'')+')')).catch(function(){});}
+        if(r)post(row('(Rating only'+(o.about?', '+o.about:'')+(why()?'; reason: '+why():'')+')')).catch(function(){});}
       box.close();}
     box.querySelector('.fb-x').addEventListener('click',close);
     form.querySelector('.fb-cancel').addEventListener('click',close);
@@ -63,13 +73,13 @@
     box.addEventListener('cancel',function(e){e.preventDefault();close();});
     form.addEventListener('submit',function(e){e.preventDefault();
       var text=msg.value.trim();note.className='fb-st';
-      if(text.length<3){note.textContent='Please write a few words first.';note.classList.add('err');msg.focus();return;}
+      if(text.length<3&&!why()){note.textContent='Please write a few words first.';note.classList.add('err');msg.focus();return;}
       if(mail.value&&!mail.checkValidity()){note.textContent='That email address does not look right.';note.classList.add('err');mail.focus();return;}
       var last=0;try{last=+localStorage.getItem(LAST)||0;}catch(x){}
       if(Date.now()-last<WAIT){note.textContent='Thanks, we have just received feedback from you. Please wait a minute before sending more.';note.classList.add('err');return;}
       if(trap.value){sent=true;done();return;}// quietly drop bot submissions
       send.disabled=true;note.textContent='Sending...';
-      post(row((o.about?o.about+': ':'')+text))
+      post(row(((o.about?o.about+': ':'')+(why()?'['+why()+'] ':'')+text).trim()))
         .then(function(res){if(!res.ok)throw new Error(res.status);sent=true;try{localStorage.setItem(LAST,String(Date.now()));}catch(x){}done();})
         .catch(function(){send.disabled=false;note.textContent='Sorry, it could not be sent right now. Please try again, or email contact@pratechlabs.com.';note.classList.add('err');});
     });

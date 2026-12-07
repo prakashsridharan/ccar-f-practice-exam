@@ -165,6 +165,7 @@ html:not(.js) .js-only{display:none!important}
 .fb-l{display:block;font-size:.78rem;font-weight:700;color:#1A2E45;margin:.7rem 0 .3rem}
 .fb-rate{display:flex;gap:.4rem}
 .fb-ro{flex:1;display:flex;align-items:center;justify-content:center;gap:.35rem;padding:.45rem;border:1px solid #dce1e8;border-radius:8px;cursor:pointer;font-size:.82rem}
+.fb-why{flex-wrap:wrap}.fb-why .fb-ro{flex:0 1 auto;padding:.35rem .6rem}
 .fb-ro input{margin:0}.fb-ro:has(input:checked){border-color:#1B4F8A;background:#D6EAF8;font-weight:600}
 .fb-f select,.fb-f textarea,.fb-f input[type=email]{width:100%;box-sizing:border-box;font:inherit;font-size:.86rem;padding:.5rem .6rem;border:1px solid #dce1e8;border-radius:8px;background:#fff;color:inherit}
 .fb-f textarea{resize:vertical;min-height:6rem}
