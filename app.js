@@ -783,7 +783,7 @@ function renderReport(){const app=document.getElementById('app');app.innerHTML='
 // copy. The link carries utm_source=share, so visits it brings appear as "share" in the admin
 // traffic sources (visitMeta strips the tags on arrival).
 // "Was this helpful?" under a test's results: each choice opens the site's feedback form (site.js, [data-fb])
-// with that rating and the test preset; closing the form without writing still records the rating.
+// with that rating and the test preset; Send works with the rating alone; nothing is stored unless Send is clicked.
 function renderHelpful(){
  const about=EX.code+' '+testLabel(st.ptest),hint='What would make this test more useful? A question number helps if it is about one question.';
  const b=(r,label)=>E('button',{className:'hlp-b','data-fb':'','data-fb-rating':r,'data-fb-cat':'tests','data-fb-about':about,'data-fb-hint':hint},label);

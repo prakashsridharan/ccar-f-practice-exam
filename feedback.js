@@ -4,9 +4,9 @@
 // public key cannot read anything back. The page it came from is attached automatically,
 // so a comment such as "this is unclear" arrives as "CCAR-P learning guide: Lesson 3.4 ...".
 // CPFeedback.open({rating, cat, about, quick}) presets the form; with quick (the "Was this helpful?" prompt
-// on a test's results), closing the form without sending still records the rating alone, so one click counts.
-// With quick and a rating of Okay or Poor, one-click reasons (WHY) appear; a picked reason is saved with the
-// rating even when nothing is written, as '(Rating only, <test>; reason: <reason>)' or '<test>: [<reason>] <text>'.
+// on a test's results), Send works with a rating alone, no text needed. Nothing is stored unless Send is clicked
+// (Cancel, Close and Escape discard the form). With quick and a rating of Okay or Poor, one-click reasons (WHY)
+// appear; the row's message is '(Rating only, <test>; reason: <reason>)' or '<test>: [<reason>] <text>'.
 (function(){
   var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/feedback',
     K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
@@ -63,23 +63,21 @@
       el('div',{'class':'fb-hd'},[el('h2',{id:'fb-t',text:'Send feedback'}),el('button',{type:'button','class':'fb-x','aria-label':'Close',text:'×'})]),form]);
     function row(m){var r=rating.querySelector('input:checked');return{path:(location.pathname+location.hash).slice(0,300),page_title:(document.title||'').slice(0,200),area:w.area.slice(0,60),
       rating:r?+r.value:null,category:cat.value,message:m.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200)};}
-    function close(){
-      if(o.quick&&!sent){var r=rating.querySelector('input:checked');sent=true;
-        if(r)post(row('(Rating only'+(o.about?', '+o.about:'')+(why()?'; reason: '+why():'')+')')).catch(function(){});}
-      box.close();}
+    function close(){box.close();}
     box.querySelector('.fb-x').addEventListener('click',close);
     form.querySelector('.fb-cancel').addEventListener('click',close);
     box.addEventListener('click',function(e){if(e.target===box)close();});
     box.addEventListener('cancel',function(e){e.preventDefault();close();});
     form.addEventListener('submit',function(e){e.preventDefault();
       var text=msg.value.trim();note.className='fb-st';
-      if(text.length<3&&!why()){note.textContent='Please write a few words first.';note.classList.add('err');msg.focus();return;}
+      var rated=o.quick&&rating.querySelector('input:checked');
+      if(text.length<3&&!rated){note.textContent='Please write a few words first.';note.classList.add('err');msg.focus();return;}
       if(mail.value&&!mail.checkValidity()){note.textContent='That email address does not look right.';note.classList.add('err');mail.focus();return;}
       var last=0;try{last=+localStorage.getItem(LAST)||0;}catch(x){}
       if(Date.now()-last<WAIT){note.textContent='Thanks, we have just received feedback from you. Please wait a minute before sending more.';note.classList.add('err');return;}
       if(trap.value){sent=true;done();return;}// quietly drop bot submissions
       send.disabled=true;note.textContent='Sending...';
-      post(row(((o.about?o.about+': ':'')+(why()?'['+why()+'] ':'')+text).trim()))
+      post(row(text.length<3?'(Rating only'+(o.about?', '+o.about:'')+(why()?'; reason: '+why():'')+')':((o.about?o.about+': ':'')+(why()?'['+why()+'] ':'')+text).trim()))
         .then(function(res){if(!res.ok)throw new Error(res.status);sent=true;try{localStorage.setItem(LAST,String(Date.now()));}catch(x){}done();})
         .catch(function(){send.disabled=false;note.textContent='Sorry, it could not be sent right now. Please try again, or email contact@pratechlabs.com.';note.classList.add('err');});
     });
