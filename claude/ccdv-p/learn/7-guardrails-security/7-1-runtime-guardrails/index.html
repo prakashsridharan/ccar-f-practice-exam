@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="CertPrep: CCDV-P Version 1.0 Claude Certified Developer - Professional practice tests and learning guide">
 <meta name="twitter:image" content="https://certprep.pratechlabs.com/og-ccdv-p.png?v=2">
 <meta property="article:published_time" content="2026-11-19">
-<meta property="article:modified_time" content="2026-12-06">
+<meta property="article:modified_time" content="2026-12-07">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Runtime Guardrail Systems","url":"https://certprep.pratechlabs.com/claude/ccdv-p/learn/7-guardrails-security/7-1-runtime-guardrails/","description":"Layer guardrails to fit an agent's risk profile, with input and output filtering, PII redaction, hooks and permission rules, sandboxes, approval gates, refusal handling and deterministic limits on irreversible actions, and tune each layer for both false positives and false negatives.","inLanguage":"en","isAccessibleForFree":true,"about":{"@type":"Thing","name":"Claude Certified Developer - Professional (Version 1.0) (CCDV-P) certification"},"author":{"@type":"Person","name":"Prakash Sridharan","url":"https://certprep.pratechlabs.com/about/","jobTitle":"Claude Certified Architect","sameAs":["https://www.linkedin.com/in/prakash-sridharan-software-dev/"]},"learningResourceType":"Lesson","timeRequired":"PT7M","teaches":"Runtime Guardrail Systems","isPartOf":{"@type":"Course","name":"CCDV-P Learning Guide","url":"https://certprep.pratechlabs.com/claude/ccdv-p/learn/"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +64,7 @@
 <p>Every filter has false positives (legitimate requests blocked) and false negatives (bad ones passed). Measure both on <strong>labeled samples of real traffic</strong>, per entity or category, and tune to the risk:</p>
 <ul><li>an input filter that blocks 8% of legitimate questions to catch 99% of attacks is costing users heavily;</li><li>a PII filter that masks medication doses makes clinical summaries useless, which is a clinical risk of its own;</li><li>refine detection (context-aware rather than keyword patterns), then confirm true positives are still caught.</li></ul>
 <p>Adding keywords usually raises false positives; removing a filter entirely raises false negatives.</p>
-<aside class="co co-trap"><div class="co-k">Exam trap</div><div class="co-t">Refusals routed around</div><p>Retrying a refusal on another model until one answers can bypass a legitimate safety decision. Detect refusals, show a safe fallback, and log them so over-refusals can be fixed in prompts.</p>
+<aside class="co co-trap"><div class="co-k">Exam trap</div><div class="co-t">Refusals routed around</div><p>Retrying a refusal on model after model until one answers can bypass a legitimate safety decision. Retry only on the fallback model the refusal recommends, if any; otherwise detect the refusal, show a safe fallback, and log it so over-refusals can be fixed in prompts.</p>
 </aside>
 <h2 id="in-the-exam">In the exam</h2>
 <p>Guardrail items describe an agent, its tools and a failure or risk. Choose the layer that would have prevented it, preferring enforced controls placed before the action, and check that the design does not add needless friction (gating everything) or remove the human step already relied on. Distractors strengthen prompts, log after the fact, use exit code 1, rely on auto mode for correctness, or add keywords.</p>
