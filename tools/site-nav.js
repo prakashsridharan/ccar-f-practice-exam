@@ -93,7 +93,7 @@ function fitDesc(d){d=String(d).replace(/\s+/g,' ').trim();if(d.length<=DESC_MAX
 
 function siteHeader(){
   const groups=SITE.vendors.map(v=>'<div class="sh-g"><div class="sh-gt">'+esc(v.name)+'</div>'+
-    (v.exams.length?v.exams.filter(x=>!x.preview&&(!x.supersededBy||x.list===true)).map(x=>live(x)?
+    (v.exams.some(x=>!x.preview)?v.exams.filter(x=>!x.preview&&(!x.supersededBy||x.list===true)).map(x=>live(x)?
       '<div class="sh-x"><a class="sh-xn" href="'+(x.learn||x.path)+'"'+forA(x)+'><b>'+esc(x.code)+'</b><span>'+esc(x.name)+(showVer(x)?' ('+esc(x.version)+')':'')+'</span></a>'+
       '<span class="sh-xl">'+(x.learn?'<a href="'+x.learn+'"'+forA(x)+'>Guide</a>':'')+'<a href="'+x.path+'">Tests</a></span></div>':
       '<div class="sh-x sh-soon"><b>'+esc(x.code)+'</b><span>'+esc(x.name)+'</span><i>Coming soon</i></div>').join(''):
@@ -129,7 +129,7 @@ function certList(vendorId){
   const filters=all.length>6?'<div class="cl-f js-only"><input type="search" class="cl-q" placeholder="Search certifications" aria-label="Search certifications"></div>':'';
   return filters+vs.map(v=>'<section class="cl-v" data-vendor="'+v.id+'">'+(vendorId?'':'<div class="cl-vh"><h2>'+esc(v.name)+'</h2>'+
       (v.url&&v.exams.filter(listed).length>1?'<a href="'+v.url+'">All '+esc(v.name.split(' (')[0])+' certifications &rarr;</a>':'')+'</div>')+
-    (v.tracks?trackCards(v):'<div class="cl-g">'+(v.exams.length?v.exams.filter(x=>!x.preview&&(!x.supersededBy||x.list===true)).map(x=>live(x)?
+    (v.tracks?trackCards(v):'<div class="cl-g">'+(v.exams.some(x=>!x.preview)?v.exams.filter(x=>!x.preview&&(!x.supersededBy||x.list===true)).map(x=>live(x)?
       '<div class="cert-row" data-q="'+esc((x.code+' '+x.name+' '+v.name).toLowerCase())+'">'+
        '<div class="cr-m"><div class="cr-t"><span class="cr-c">'+esc(x.code)+'</span><span class="cr-l">'+esc(x.level)+'</span>'+(showVer(x)?'<span class="cr-l">'+esc(x.version)+'</span>':'')+(x.tag?'<span class="cr-new">'+esc(x.tag)+'</span>':'')+'</div>'+
        '<h3>'+esc(x.name)+'</h3><p>'+esc(x.blurb)+'</p>'+
