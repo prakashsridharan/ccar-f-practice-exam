@@ -4,6 +4,7 @@
  "author": {
   "name": "Prakash Sridharan",
   "title": "Claude Certified Architect",
+  "vendorTitles": {"aws": "AWS Certified AI Practitioner"},
   "headline": "AI Solution Architect",
   "role": "Senior Technical Manager",
   "photo": "",
@@ -121,9 +122,19 @@
   {
    "id": "aws",
    "name": "AWS",
-   "status": "soon",
-   "note": "Practice exams in preparation.",
-   "exams": []
+   "url": "/aws/",
+   "exams": [
+    {
+     "id": "aif-c01",
+     "published": "2026-12-09",
+     "code": "AIF-C01",
+     "name": "AWS Certified AI Practitioner",
+     "level": "Foundational",
+     "tag": "New",
+     "status": "live",
+     "blurb": "Follows the AWS exam guide 1.2: AI, ML and generative AI basics, foundation model applications, responsible AI, and security and governance on AWS."
+    }
+   ]
   }
  ],
  "general": [

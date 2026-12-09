@@ -41,7 +41,7 @@ const resHtml=`<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Study Resources for Claude Certifications - ${esc(SITE.name)}</title>
+<title>Certification Study Resources - ${esc(SITE.name)}</title>
 <meta name="description" content="Curated official documentation and hands-on notebooks for each certification on ${esc(SITE.name)}, grouped by exam domain.">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta name="author" content="Prakash Sridharan">
@@ -71,7 +71,7 @@ const resHtml=`<!DOCTYPE html>
 ${(SITE.official||[]).map(g=>`    <li><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.label)}</a></li>`).join('\n')}
   </ul>
   <div class="cl-vh"><h2>By certification</h2></div>
-${liveExams.filter(x=>!x.preview).map(x=>{const vs=x.version?String(x.version).replace(/^Version */,"v"):"",two=liveExams.filter(y=>!y.preview&&y.code===x.code).length>1;return `  <div class="cert-row"><div class="cr-m"><div class="cr-t"><span class="cr-c">${esc(x.code)}</span><span class="cr-l">${esc(x.level)}</span>${vs?'<span class="cr-l">'+esc(vs)+'</span>':""}</div><h3>${esc(x.name)}${x.version?" ("+esc(x.version)+")":""}</h3><p>Every documentation page the ${esc(x.code)} lessons cite, grouped by the exam's ${x.counts.domains} domains, plus runnable notebooks.</p></div><div class="cr-a"><a class="cr-b cr-p" href="${x.resources}">${esc(x.code)}${two?" "+esc(vs):""} resources</a></div></div>`;}).join('\n')}
+${liveExams.filter(x=>!x.preview).map(x=>{const vs=x.version?String(x.version).replace(/^Version */,"v"):"",two=liveExams.filter(y=>!y.preview&&y.code===x.code).length>1;return `  <div class="cert-row"><div class="cr-m"><div class="cr-t"><span class="cr-c">${esc(x.code)}</span><span class="cr-l">${esc(x.level)}</span>${vs?'<span class="cr-l">'+esc(vs)+'</span>':""}</div><h3>${esc(x.name)}${x.version?" ("+esc(x.version)+")":""}</h3><p>Every documentation page the ${esc(x.code)} lessons cite, grouped by the exam's ${x.counts.domains} domains${x.vendor.id==="claude"?", plus runnable notebooks":""}.</p></div><div class="cr-a"><a class="cr-b cr-p" href="${x.resources}">${esc(x.code)}${two?" "+esc(vs):""} resources</a></div></div>`;}).join('\n')}
   <div class="cl-vh"><h2>Official documentation</h2></div>
   <ul class="res-g">
 ${SITE.general.map(g=>`    <li><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.label)}</a></li>`).join('\n')}
@@ -418,7 +418,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
       const E=cmpBundle(x.id),b=E.blueprint,c=x.counts;
       L.push('### '+x.code+': '+x.name+(x.version?' ('+x.version+')':''),'');
       L.push(x.blurb+' Exam: '+b.questionCount+' items, '+Math.round(b.durationSec/60)+' minutes'+(b.passScaled?', pass mark '+b.passScaled+' of '+(b.scaledMax||1000):'')+(b.fee?', fee '+b.fee:'')+'.'+(x.supersededBy?' Superseded by '+N.exam(x.supersededBy).code+' '+(N.exam(x.supersededBy).version||'')+(x.note?'; listed '+x.note.replace(/^Until/,'until'):'')+'.':''),'');
-      if(x.learn)L.push('- [Learning guide]('+abs(x.learn)+'): '+c.lessons+' lessons, one per exam '+(E.guide||b.guide?'skill':'task')+', across '+c.domains+' domains');
+      if(x.learn)L.push('- [Learning guide]('+abs(x.learn)+'): '+c.lessons+' lessons, one per exam '+(x.vendor.id==='aws'?'task statement':E.guide||b.guide?'skill':'task')+', across '+c.domains+' domains');
       L.push('- [Practice tests]('+abs(x.path)+'): '+c.questions+' questions in '+c.tests+' fixed tests of '+b.questionCount+', timed exam mode and self-paced study mode');
       if(x.cheat)L.push('- [Cheat sheet]('+abs(x.cheat)+'): a printable summary of every domain');
       if(x.learn&&fs.existsSync(path.join(ROOT,x.learn,'glossary','index.html'))){const gn=(fs.readFileSync(path.join(ROOT,x.learn,'glossary','index.html'),'utf8').match(/class="gl-e"/g)||[]).length;

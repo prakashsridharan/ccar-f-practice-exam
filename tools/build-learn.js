@@ -334,26 +334,27 @@ function checkQuestion(lines,i,file){
 // An "Apply it" exercise: brief and steps, a self-check list (ticks kept in the browser), and a
 // model answer in a <details>, so it works without JavaScript.
 function exercise(lines,i,file){
-  const head=lines[i].trim().match(/^::: exercise\s+(\d+)\s+([a-z0-9-]+)\s*$/);
+  // The case is optional: a guide without case studies (AIF-C01) sets each exercise in its brief.
+  const head=lines[i].trim().match(/^::: exercise\s+(\d+)(?:\s+([a-z0-9-]+))?\s*$/);
   const parts={body:[],model:[],check:[]};let cur='body';i++;
   while(i<lines.length&&lines[i].trim()!==':::'){const t=lines[i].trim();
     if(t==='::: model')cur='model';else if(t==='::: check')cur='check';else parts[cur].push(lines[i]);i++;}
   exEnd=i+1;
   const at=file+' exercise';
   if(i>=lines.length)fail(at+': not closed with a ":::" line');
-  if(!head){fail(at+': first line must be "::: exercise <minutes> <case-slug>"');return'';}
+  if(!head){fail(at+': first line must be "::: exercise <minutes> [case-slug]"');return'';}
   if(exFound)fail(at+': only one exercise per lesson');exFound=true;
-  const mins=+head[1],cs=CASES[head[2]];
+  const mins=+head[1],cs=head[2]?CASES[head[2]]:null;
   if(mins<5||mins>45)fail(at+': '+mins+' minutes; keep exercises between 5 and 45');
-  if(!cs){fail(at+': unknown case "'+head[2]+'" (no learn/cases/'+head[2]+'.md)');return'';}
+  if(head[2]&&!cs){fail(at+': unknown case "'+head[2]+'" (no learn/cases/'+head[2]+'.md)');return'';}
   if(!parts.body.some(l=>/^\d+\.\s/.test(l.trim())))fail(at+': needs numbered steps');
   if(!parts.model.join('').trim())fail(at+': needs a "::: model" answer');
   const checks=parts.check.map(l=>l.trim()).filter(Boolean);
   if(!checks.length||checks.some(l=>!l.startsWith('- ')))fail(at+': "::: check" needs "- " items and nothing else');
   const key=file.replace(/\.md$/,'');
-  if(curLesson&&!cs.used.includes(curLesson))cs.used.push(curLesson);
+  if(cs&&curLesson&&!cs.used.includes(curLesson))cs.used.push(curLesson);
   return '<section class="ex" id="exercise" data-ex="'+key+'"><div class="ex-h"><span class="ex-k">Exercise &middot; about '+mins+' min</span>'+
-    '<a class="ex-case" href="'+cs.url+'">Case: '+esc(cs.title)+'</a></div>'+
+    (cs?'<a class="ex-case" href="'+cs.url+'">Case: '+esc(cs.title)+'</a>':'')+'</div>'+
     blocks(parts.body,file,null)+
     '<div class="ex-c"><div class="ex-ck">Check your work</div><ul>'+checks.map((c,k)=>'<li><label><input type="checkbox" data-ck="'+key+':'+k+'"><span>'+inline(c.slice(2))+'</span></label></li>').join('')+'</ul></div>'+
     '<details class="ex-m"><summary>Show model answer</summary><div class="ex-mb">'+blocks(parts.model,file,null)+'</div></details>'+
@@ -420,7 +421,7 @@ function sidebar(cur){
     '</details></nav>';
 }
 const orgJson=(type,name,url,desc,extra)=>Object.assign({'@context':'https://schema.org','@type':type,name,url:SITE+url,description:desc,inLanguage:'en',isAccessibleForFree:true,
-  about:{'@type':'Thing',name:EXAM.name+' ('+EXAM.code+') certification'},author:NAV.authorLd()},extra||{});
+  about:{'@type':'Thing',name:EXAM.name+' ('+EXAM.code+') certification'},author:NAV.authorLd(examId)},extra||{});
 
 const pages=[];
 // Curriculum
@@ -432,7 +433,7 @@ pages.push({url:learnPath,html:page({
   main:`<div class="tag">${esc(EXAM.code)} Learning Guide</div>
 <h1>${esc(OUT.title)}</h1>
 <p class="lead">${esc(OUT.intro)}</p>
-${NAV.byline()}
+${NAV.byline(examId)}
 <div class="progress js-only"><div class="bar"><i data-bar="all"></i></div><span data-prog="all" data-total="${lessons.length}"></span> lessons complete</div>
 ${ARTS.map(a=>`<a class="cs-card" href="${a.url}"><span class="cs-ck">${esc(a.tag)}</span><b>${esc(a.title)}</b><span>${esc(a.summary)}</span></a>`).join('')}
 ${cheat?`<a class="cs-card" href="${csPath}"><span class="cs-ck">Before the exam</span><b>Cheat sheet</b><span>${esc(cheat.summary)}</span></a>`:''}
@@ -469,7 +470,7 @@ written.forEach(l=>{
 <h1>${esc(l.title)}</h1>
 <div class="task"><span>${esc(OUT.taskLabel||'Exam task')}</span>${esc(l.task)}${l.desc?'<p class="task-d">'+esc(l.desc)+'</p>':''}</div>
 <p class="lead">${esc(l.summary)}</p>
-${NAV.byline()}
+${NAV.byline(examId)}
 <nav class="jump" aria-label="On this page"><span>On this page</span>${l.toc.map(t=>'<a href="#'+t.id+'">'+t.txt.replace(/<[^>]+>/g,'').split(':')[0]+'</a>').join('')}<a href="#sources">Sources</a></nav>
 <article class="body">
 ${l.html}</article>
@@ -490,7 +491,7 @@ if(cheat){
     main:`<div class="tag">${esc(EXAM.code)} Learning Guide &middot; Cheat sheet</div>
 <h1>${esc(cheat.title)}</h1>
 <p class="lead">${esc(cheat.summary)}</p>
-${NAV.byline()}
+${NAV.byline(examId)}
 ${searchBox().replace('class="ls js-only"','class="ls ls-wide js-only"')}
 <div class="cs-act js-only"><button type="button" class="btn" data-print>Print or save as PDF</button><span>Numbers like <a class="cs-l" href="${written[0].url}">${written[0].id}</a> open the lesson behind each point.</span></div>
 <div class="cs-glance"><div><b>${bp.questionCount}</b>items</div><div><b>${Math.round(bp.durationSec/60)}</b>minutes</div><div><b>${bp.passScaled}</b>to pass, of ${bp.scaledMax}</div>
@@ -501,7 +502,7 @@ ${cheat.sections.map(s=>`<section class="cs-s${s.d?'':' cs-x'}"${s.d?` style="--
 
 // Glossary page
 function fmtDate(d){const [y,m,dd]=d.split('-').map(Number);return ['January','February','March','April','May','June','July','August','September','October','November','December'][m-1]+' '+dd+', '+y;}
-function srcLabel(u){const h=new URL(u).hostname;return h==='platform.claude.com'?'Claude API documentation':h==='code.claude.com'?'Claude Code documentation':h==='support.claude.com'?'Claude Help Center':h==='academy.claude.com'?'Anthropic Academy':h==='www.anthropic.com'?(u.includes('/legal/')?'Anthropic Usage Policy':'Anthropic'):h==='modelcontextprotocol.io'?'Model Context Protocol documentation':h==='genai.owasp.org'?'OWASP Gen AI Security Project':h==='www.nist.gov'?'NIST':h;}
+function srcLabel(u){const h=new URL(u).hostname;return h==='platform.claude.com'?'Claude API documentation':h==='code.claude.com'?'Claude Code documentation':h==='support.claude.com'?'Claude Help Center':h==='academy.claude.com'?'Anthropic Academy':h==='www.anthropic.com'?(u.includes('/legal/')?'Anthropic Usage Policy':'Anthropic'):h==='modelcontextprotocol.io'?'Model Context Protocol documentation':h==='genai.owasp.org'?'OWASP Gen AI Security Project':h==='www.nist.gov'?'NIST':h==='docs.aws.amazon.com'?'AWS documentation':h==='aws.amazon.com'?'AWS':h;}
 if(GLOSS.length){
   const desc='Plain-English definitions of the '+GLOSS.length+' key terms in the '+EXAM.code+' learning guide, each linked to the lessons that teach it.';
   const letters=[...new Set(GLOSS.map(g=>g.term[0].toUpperCase().replace(/[^A-Z]/,'#')))];
@@ -513,8 +514,8 @@ if(GLOSS.length){
     main:`<div class="tag">${esc(EXAM.code)} Learning Guide &middot; Glossary</div>
 <h1>Glossary</h1>
 <p class="lead">${esc(desc)}</p>
-${NAV.byline()}
-<p class="gl-upd"><b>Last updated <time datetime="${GLOSS_UPDATED}">${fmtDate(GLOSS_UPDATED)}</time>.</b> Each definition with a source link was checked against that official page, most of them Anthropic's documentation, on this date. Terms without a link are general industry terms.</p>
+${NAV.byline(examId)}
+<p class="gl-upd"><b>Last updated <time datetime="${GLOSS_UPDATED}">${fmtDate(GLOSS_UPDATED)}</time>.</b> Each definition with a source link was checked against that official page, most of them ${esc(OUT.docsOwner||"Anthropic's")} documentation, on this date. Terms without a link are general industry terms.</p>
 <nav class="gl-az" aria-label="Jump to letter">${letters.map(L=>'<a href="#letter-'+(L==='#'?'0':L.toLowerCase())+'">'+L+'</a>').join('')}</nav>
 ${letters.map(L=>'<section class="gl-s"><h2 id="letter-'+(L==='#'?'0':L.toLowerCase())+'">'+L+'</h2><dl class="gl">'+byL(L).map(g=>'<div class="gl-e" id="'+g.id+'"><dt>'+esc(g.term)+'</dt><dd><p>'+esc(g.def)+'</p>'+
   (g.aka.length&&!g.match?'<p class="gl-a">Also: '+g.aka.map(esc).join(', ')+'</p>':'')+
@@ -533,7 +534,7 @@ for(const a of ARTS){
     main:`<div class="tag">${esc(EXAM.code)} Learning Guide &middot; ${esc(a.tag)}</div>
 <h1>${esc(a.title)}</h1>
 <p class="lead">${esc(a.summary)}</p>
-${NAV.byline()}
+${NAV.byline(examId)}
 ${toc.length>2?'<nav class="jump" aria-label="On this page"><span>On this page</span>'+toc.map(t=>'<a href="#'+t.id+'">'+esc(t.txt)+'</a>').join('')+'</nav>':''}
 <article class="body">
 ${a.html}</article>
