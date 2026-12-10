@@ -226,6 +226,8 @@ $$ LANGUAGE sql SECURITY DEFINER SET search_path = public;
 -- Traffic sources for the site admin panel: visits per source + campaign
 -- (source = utm_source, else the referring host, else 'direct'), and the most
 -- visited learning-guide pages, over the last p_days days. Crawlers are left out.
+-- 'site' (2026-12-10): every page outside the learning guides (home, About, vendor pages,
+-- exam pages, Resources, compare, privacy) with visits and people.
 DROP FUNCTION IF EXISTS visit_sources(INTEGER);
 CREATE FUNCTION visit_sources(p_days INTEGER DEFAULT 90)
 RETURNS JSON AS $$
@@ -240,7 +242,12 @@ RETURNS JSON AS $$
       SELECT path, COUNT(*) AS visits
       FROM visits
       WHERE path LIKE '%/learn/%' AND NOT is_crawler(ua) AND visited_at >= now() - make_interval(days => p_days)
-      GROUP BY path ORDER BY 2 DESC LIMIT 15) t), '[]'::json)
+      GROUP BY path ORDER BY 2 DESC LIMIT 15) t), '[]'::json),
+    'site', COALESCE((SELECT json_agg(t ORDER BY t.visits DESC) FROM (
+      SELECT path, COUNT(*) AS visits, COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) AS people, MAX(visited_at) AS last
+      FROM visits
+      WHERE path <> '' AND path NOT LIKE '%/learn/%' AND NOT is_crawler(ua) AND visited_at >= now() - make_interval(days => p_days)
+      GROUP BY path ORDER BY 2 DESC LIMIT 40) t), '[]'::json)
   ) END;
 $$ LANGUAGE sql SECURITY DEFINER SET search_path = public;
 
