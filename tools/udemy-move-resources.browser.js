@@ -5,7 +5,7 @@
 // Run in the browser console on any udemy.com instructor page while signed in as the instructor
 // (it uses the same api-2.0 requests as Udemy's own editor). Course ids are in the "Edit / manage
 // course" links on https://www.udemy.com/instructor/courses/ (2026-11-29: CCAO-F 7466521,
-// CCDV-F 7466237, CCDV-P 7442073, CCAR-F 7370837, CCAR-P 7364963).
+// CCDV-F 7466237, CCDV-P 7442073, CCAR-F 7370837, CCAR-P 7364963; 2026-12-09: AIF-C01 7497245).
 //
 //   await cpMoveResources(courseId)                  // dry run: counts only, saves nothing
 //   await cpMoveResources(courseId, {apply: true})   // saves
@@ -27,6 +27,7 @@
 // <b> into <strong> on save (looks the same); an explanation edited by hand may be wrapped in <p>.
 // Questions that already have a Resources link only lose their inline line.
 // Used 2026-11-29: CCAO-F 350/350, CCDV-F 350/350, CCDV-P 350/350 (drafts), no errors.
+// Used 2026-12-09: AIF-C01 325/325 (unpublished draft course, edited directly), no errors.
 async function cpMoveResources(courseId,{apply=false,delay=500}={}){
   const g=async u=>{const r=await fetch(u,{credentials:'include'});if(!r.ok)throw new Error(u+' '+r.status);return r.json();};
   const RE=/(?:<br\s*\/?>\s*)*Resources:\s*<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>\s*(<\/p>)?\s*$/;
