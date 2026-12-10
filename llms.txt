@@ -9,6 +9,7 @@ Each exam has a learning guide (one lesson per exam skill or task, with check qu
 - [Which Claude certification should I take?](https://certprep.pratechlabs.com/claude/which-certification/): all current Claude certifications compared side by side: who each is for, items, time, pass mark, fee, format, domains and weights
 - [All certifications](https://certprep.pratechlabs.com/): the home page, with every exam grouped by track
 - [Claude (Anthropic) certifications](https://certprep.pratechlabs.com/claude/): overview of the Claude exams and where to start
+- [AWS certifications](https://certprep.pratechlabs.com/aws/): overview of the AWS exams and where to start
 
 ## Claude (Anthropic) exams
 
@@ -61,6 +62,18 @@ Updated for Anthropic's exam guide 1.1, which applies from 7 December 2026: 70 i
 - [Cheat sheet](https://certprep.pratechlabs.com/claude/ccar-p-v2/learn/cheat-sheet/): a printable summary of every domain
 - [Glossary](https://certprep.pratechlabs.com/claude/ccar-p-v2/learn/glossary/): 84 key terms defined in plain English, each linked to its lessons
 - [Resources](https://certprep.pratechlabs.com/claude/ccar-p-v2/resources/): official documentation for each domain
+
+## AWS exams
+
+### AIF-C01: AWS Certified AI Practitioner
+
+Follows the AWS exam guide 1.2: AI, ML and generative AI basics, foundation model applications, responsible AI, and security and governance on AWS. Exam: 65 items, 90 minutes, pass mark 700 of 1000, fee $100 USD.
+
+- [Learning guide](https://certprep.pratechlabs.com/aws/aif-c01/learn/): 14 lessons, one per exam task statement, across 5 domains
+- [Practice tests](https://certprep.pratechlabs.com/aws/aif-c01/): 130 questions in 2 fixed tests of 65, timed exam mode and self-paced study mode
+- [Cheat sheet](https://certprep.pratechlabs.com/aws/aif-c01/learn/cheat-sheet/): a printable summary of every domain
+- [Glossary](https://certprep.pratechlabs.com/aws/aif-c01/learn/glossary/): 70 key terms defined in plain English, each linked to its lessons
+- [Resources](https://certprep.pratechlabs.com/aws/aif-c01/resources/): official documentation for each domain
 
 ## Optional
 

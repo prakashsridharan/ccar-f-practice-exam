@@ -11,7 +11,7 @@ https://certprep.pratechlabs.com. Currently:
 | Claude Certified Developer - Foundations (CCDV-F) | `/claude/ccdv-f/learn/`: 24 lessons, 4 case studies, cheat sheet | `/claude/ccdv-f/`: 140 questions, 2 fixed tests of 70 (120 min) |
 | Claude Certified Developer - Professional (CCDV-P) | `/claude/ccdv-p/learn/`: 25 lessons, 4 case studies, cheat sheet | `/claude/ccdv-p/`: 140 questions, 2 fixed tests of 70 (120 min) |
 
-AWS certifications are in preparation.
+AWS: **AWS Certified AI Practitioner (AIF-C01)**, exam guide 1.2. Learning guide `/aws/aif-c01/learn/`: 14 lessons, cheat sheet, glossary. Practice tests `/aws/aif-c01/`: 130 questions, 2 fixed tests of 65 (90 min).
 
 ## Features
 
