@@ -220,7 +220,7 @@ if(A){
       <h2>Built by ${esc(A.name)}</h2>
       ${(A.headline||A.title)?'<p class="ab-t">'+esc(A.headline||A.title)+(A.role?' &middot; '+esc(A.role):'')+(A.experience?' &middot; '+esc(A.experience):'')+'</p>':''}
       ${SUM.map(p=>'<p>'+esc(p)+'</p>').join('')}
-      ${A.linkedin?'<p><a class="ab-li" href="'+esc(A.linkedin)+'" target="_blank" rel="noopener me">Connect on LinkedIn</a></p>':''}
+      ${(A.linkedin||A.udemy)?'<p class="ab-ls">'+(A.linkedin?'<a class="ab-li" href="'+esc(A.linkedin)+'" target="_blank" rel="noopener me">Connect on LinkedIn</a>':'')+(A.udemy?'<a class="ab-li ab-ud" href="'+esc(A.udemy)+'" target="_blank" rel="noopener me" data-course="Udemy profile">My courses on Udemy</a>':'')+'</p>':''}
     </div>
   </section>
   ${EDU.length?'<h2>Education</h2>\n  <p>'+EDU.map(li).join(' &middot; ')+'</p>':''}
@@ -464,7 +464,7 @@ for(const p of pages){
   if(!out.includes('<!--site-header-->'))errors.push(p+': no <!--site-header--> marker');
   // The author meta, the site's own domain, the privacy contact address and the named author
   // (site.json author: About page, footer, bylines) are the allowed mentions.
-  const scan=out.replace(/<meta name="author"[^>]*>/,'').split(A?A.name:SITE.name).join('').split(A&&A.linkedin||SITE.name).join('').split('certprep.pratechlabs.com').join('').split(CONTACT).join('');
+  const scan=out.replace(/<meta name="author"[^>]*>/,'').split(A?A.name:SITE.name).join('').split(A&&A.linkedin||SITE.name).join('').split(A&&A.udemy||SITE.name).join('').split('certprep.pratechlabs.com').join('').split(CONTACT).join('');
   if(scan.includes(EM)||scan.includes(EN))errors.push(p+': contains an em or en dash');
   for(const t of banned)if(new RegExp(t,'i').test(scan))errors.push(p+': contains a banned term');
   if(out!==src)fs.writeFileSync(f,out);

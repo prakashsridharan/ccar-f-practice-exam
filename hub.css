@@ -80,6 +80,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .promo-l{display:grid;grid-template-columns:1fr;gap:.55rem;align-items:start}
 @media(min-width:860px){.promo-l{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 .promo-k{min-width:0;padding:.35rem .7rem .1rem;border-radius:var(--r);background:#fff;color:var(--text);box-shadow:0 4px 14px -6px rgba(0,0,0,.3)}
+.promo-all{display:inline-block;margin-top:.55rem;font-size:.8rem;font-weight:700;color:#fff!important;text-decoration:underline;text-underline-offset:3px}
 .promo-c{display:flex;flex-direction:column;gap:.55rem;min-width:0}
 .promo-c:not(:has(.promo-k:not([hidden]))){display:none}
 .promo-k h3{font-size:.88rem;font-weight:800;color:var(--ac-h);letter-spacing:-.01em;padding-bottom:.2rem;border-bottom:1px solid var(--border,#e3e8ef)}
@@ -156,6 +157,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .ab-t{font-weight:600;color:#1B4F8A}
 .ab-n{color:var(--text-2);font-size:.85rem}
 .ab-li{display:inline-block;padding:.4rem .8rem;border-radius:8px;background:#1B4F8A;color:#fff!important;font-weight:600;text-decoration:none}
+.ab-ls{display:flex;flex-wrap:wrap;gap:.5rem}.ab-ud{background:#fff;color:#1B4F8A!important;box-shadow:inset 0 0 0 1.5px #1B4F8A}
 .ab-bd{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:.7rem;margin:.4rem 0 1.2rem}
 .ab-b{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.25rem;padding:.9rem .6rem;background:#fff;border:1px solid #DCE5EF;border-radius:12px;color:inherit;text-decoration:none}
 a.ab-b:hover{border-color:#1B4F8A}
@@ -172,4 +174,4 @@ a.ab-b:hover{border-color:#1B4F8A}
 .upd a{color:var(--ac);font-weight:600;white-space:nowrap}
 /* Udemy box: collapsed on phones and tablets until "Show courses" is tapped (index.html script) */
 .promo-x{display:none;margin-left:auto;padding:.3rem .75rem;border:0;border-radius:20px;background:#fff;color:#007a87;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
-@media(max-width:859px){.promo-x{display:inline-block}.promo:not(.open) .promo-l{display:none}.promo:not(.open) .promo-t{margin-bottom:0}}
+@media(max-width:859px){.promo-x{display:inline-block}.promo:not(.open) .promo-l,.promo:not(.open) .promo-all{display:none}.promo:not(.open) .promo-t{margin-bottom:0}}
