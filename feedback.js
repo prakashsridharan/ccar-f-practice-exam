@@ -13,7 +13,7 @@
     WAIT=60*1000,LAST='cp-fb-at';
   var CATS=[['content','A mistake in the content'],['guide','Learning guide or lesson'],['cheat','Cheat sheet'],['tests','Practice tests or questions'],['site','Something not working'],['idea','A suggestion'],['other','Something else']];
   var WHY=['Too hard','A question or answer looks wrong','Unclear wording','Not like the real exam','Too long','Something did not work'];
-  var EXAMS={'ccar-f':'CCAR-F','ccar-p':'CCAR-P Version 1.0','ccar-p-v2':'CCAR-P Version 1.1','ccdv-p':'CCDV-P','ccao-f':'CCAO-F','ccdv-f':'CCDV-F','aif-c01':'AIF-C01'};
+  var EXAMS={'ccar-f':'CCAR-F','ccar-p':'CCAR-P Version 1.0','ccar-p-v2':'CCAR-P Version 1.1','ccdv-p':'CCDV-P','ccao-f':'CCAO-F','ccdv-f':'CCDV-F','aif-c01':'AIF-C01','gail':'GAIL'};
 
   // Where the reader is: an area label for the admin list, and the category to preselect.
   function where(){

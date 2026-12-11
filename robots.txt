@@ -9,5 +9,6 @@ Disallow: /schema.sql
 Disallow: /tools/
 Disallow: /claude/*/learn/search.json
 Disallow: /aws/*/learn/search.json
+Disallow: /google/*/learn/search.json
 
 Sitemap: https://certprep.pratechlabs.com/sitemap.xml

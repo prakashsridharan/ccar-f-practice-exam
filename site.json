@@ -140,7 +140,6 @@
    "id": "google",
    "name": "Google Cloud",
    "url": "/google/",
-   "note": "Practice exams in preparation.",
    "exams": [
     {
      "id": "gail",
@@ -150,7 +149,6 @@
      "level": "Foundational",
      "tag": "New",
      "status": "live",
-     "preview": true,
      "blurb": "Follows the Google Cloud exam guide: gen AI fundamentals, Google Cloud's gen AI offerings, techniques to improve model output, and business strategies for a successful gen AI solution."
     }
    ]

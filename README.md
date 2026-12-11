@@ -13,6 +13,8 @@ https://certprep.pratechlabs.com. Currently:
 
 AWS: **AWS Certified AI Practitioner (AIF-C01)**, exam guide 1.2. Learning guide `/aws/aif-c01/learn/`: 14 lessons, cheat sheet, glossary. Practice tests `/aws/aif-c01/`: 130 questions, 2 fixed tests of 65 (90 min).
 
+Google Cloud: **Google Cloud Certified Generative AI Leader (GAIL)**. Learning guide `/google/gail/learn/`: 15 lessons, cheat sheet, glossary. Practice tests `/google/gail/`: 100 questions, 2 fixed tests of 50 (90 min).
+
 ## Features
 
 | Feature | Description |

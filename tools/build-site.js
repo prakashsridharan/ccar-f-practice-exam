@@ -418,7 +418,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
       const E=cmpBundle(x.id),b=E.blueprint,c=x.counts;
       L.push('### '+x.code+': '+x.name+(x.version?' ('+x.version+')':''),'');
       L.push(x.blurb+' Exam: '+b.questionCount+' items, '+Math.round(b.durationSec/60)+' minutes'+(b.passScaled?', pass mark '+b.passScaled+' of '+(b.scaledMax||1000):'')+(b.fee?', fee '+b.fee:'')+'.'+(x.supersededBy?' Superseded by '+N.exam(x.supersededBy).code+' '+(N.exam(x.supersededBy).version||'')+(x.note?'; listed '+x.note.replace(/^Until/,'until'):'')+'.':''),'');
-      if(x.learn)L.push('- [Learning guide]('+abs(x.learn)+'): '+c.lessons+' lessons, one per exam '+(x.vendor.id==='aws'?'task statement':E.guide||b.guide?'skill':'task')+', across '+c.domains+' domains');
+      if(x.learn)L.push('- [Learning guide]('+abs(x.learn)+'): '+c.lessons+' lessons, one per exam '+(x.vendor.id==='aws'?'task statement':x.vendor.id==='google'?'section':E.guide||b.guide?'skill':'task')+', across '+c.domains+' domains');
       L.push('- [Practice tests]('+abs(x.path)+'): '+c.questions+' questions in '+c.tests+' fixed tests of '+b.questionCount+', timed exam mode and self-paced study mode');
       if(x.cheat)L.push('- [Cheat sheet]('+abs(x.cheat)+'): a printable summary of every domain');
       if(x.learn&&fs.existsSync(path.join(ROOT,x.learn,'glossary','index.html'))){const gn=(fs.readFileSync(path.join(ROOT,x.learn,'glossary','index.html'),'utf8').match(/class="gl-e"/g)||[]).length;

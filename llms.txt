@@ -10,6 +10,7 @@ Each exam has a learning guide (one lesson per exam skill or task, with check qu
 - [All certifications](https://certprep.pratechlabs.com/): the home page, with every exam grouped by track
 - [Claude (Anthropic) certifications](https://certprep.pratechlabs.com/claude/): overview of the Claude exams and where to start
 - [AWS certifications](https://certprep.pratechlabs.com/aws/): overview of the AWS exams and where to start
+- [Google Cloud certifications](https://certprep.pratechlabs.com/google/): overview of the Google Cloud exams and where to start
 
 ## Claude (Anthropic) exams
 
@@ -74,6 +75,18 @@ Follows the AWS exam guide 1.2: AI, ML and generative AI basics, foundation mode
 - [Cheat sheet](https://certprep.pratechlabs.com/aws/aif-c01/learn/cheat-sheet/): a printable summary of every domain
 - [Glossary](https://certprep.pratechlabs.com/aws/aif-c01/learn/glossary/): 70 key terms defined in plain English, each linked to its lessons
 - [Resources](https://certprep.pratechlabs.com/aws/aif-c01/resources/): official documentation for each domain
+
+## Google Cloud exams
+
+### GAIL: Google Cloud Certified Generative AI Leader
+
+Follows the Google Cloud exam guide: gen AI fundamentals, Google Cloud's gen AI offerings, techniques to improve model output, and business strategies for a successful gen AI solution. Exam: 50 items, 90 minutes, fee $99 USD.
+
+- [Learning guide](https://certprep.pratechlabs.com/google/gail/learn/): 15 lessons, one per exam section, across 4 domains
+- [Practice tests](https://certprep.pratechlabs.com/google/gail/): 100 questions in 2 fixed tests of 50, timed exam mode and self-paced study mode
+- [Cheat sheet](https://certprep.pratechlabs.com/google/gail/learn/cheat-sheet/): a printable summary of every domain
+- [Glossary](https://certprep.pratechlabs.com/google/gail/learn/glossary/): 76 key terms defined in plain English, each linked to its lessons
+- [Resources](https://certprep.pratechlabs.com/google/gail/resources/): official documentation for each domain
 
 ## Optional
 
