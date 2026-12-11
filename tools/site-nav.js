@@ -127,7 +127,7 @@ function certList(vendorId){
   const vs=SITE.vendors.filter(v=>!vendorId||v.id===vendorId);
   const all=vs.flatMap(v=>v.exams);
   const filters=all.filter(x=>!x.preview).length>6?'<div class="cl-f js-only"><input type="search" class="cl-q" placeholder="Search certifications" aria-label="Search certifications"></div>':'';
-  return filters+vs.map(v=>'<section class="cl-v" data-vendor="'+v.id+'">'+(vendorId?'':'<div class="cl-vh"><h2>'+esc(v.name)+'</h2>'+
+  const secs=vs.map(v=>'<section class="cl-v" data-vendor="'+v.id+'">'+(vendorId?'':'<div class="cl-vh"><h2>'+esc(v.name)+'</h2>'+
       (v.url&&v.exams.filter(listed).length>1?'<a href="'+v.url+'">All '+esc(v.name.split(' (')[0])+' certifications &rarr;</a>':'')+'</div>')+
     (v.tracks?trackCards(v):'<div class="cl-g">'+(v.exams.some(x=>!x.preview)?v.exams.filter(x=>!x.preview&&(!x.supersededBy||x.list===true)).map(x=>live(x)?
       '<div class="cert-row" data-q="'+esc((x.code+' '+x.name+' '+v.name).toLowerCase())+'">'+
@@ -137,7 +137,13 @@ function certList(vendorId){
        '<div class="cr-a">'+(x.learn?'<a class="cr-b cr-p" href="'+x.learn+'"'+forA(x)+'>Learning guide</a>':'')+'<a class="cr-b" href="'+x.path+'">Practice tests</a>'+(x.cheat?'<a class="cr-b cr-p" href="'+x.cheat+'"'+forA(x)+'>Cheat sheet</a>':'')+'</div></div>':
       '<div class="cert-row cr-soon"><div class="cr-m"><div class="cr-t"><span class="cr-c">'+esc(x.code)+'</span><span class="cr-s">Coming soon</span></div><h3>'+esc(x.name)+'</h3></div></div>').join(''):
       '<div class="cert-row cr-soon"><div class="cr-m"><div class="cr-t"><span class="cr-s">Coming soon</span></div><p>'+esc(v.note||'')+'</p></div></div>')+'</div>')+
-    '</section>').join('');
+    '</section>');
+  // On the home page, vendors shown as plain grids (no track cards) sit side by side.
+  let out='',run=[];
+  const flush=()=>{out+=run.length>1?'<div class="cl-pair">'+run.join('')+'</div>':run.join('');run=[];};
+  vs.forEach((v,i)=>{if(!vendorId&&!v.tracks)run.push(secs[i]);else{flush();out+=secs[i];}});
+  flush();
+  return filters+out;
 }
 
 // Track cards (site.json vendor "tracks"): one card per role (Associate, Developer, Architect),
