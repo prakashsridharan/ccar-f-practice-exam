@@ -126,7 +126,7 @@ function examTabs(id,active){
 function certList(vendorId){
   const vs=SITE.vendors.filter(v=>!vendorId||v.id===vendorId);
   const all=vs.flatMap(v=>v.exams);
-  const filters=all.length>6?'<div class="cl-f js-only"><input type="search" class="cl-q" placeholder="Search certifications" aria-label="Search certifications"></div>':'';
+  const filters=all.filter(x=>!x.preview).length>6?'<div class="cl-f js-only"><input type="search" class="cl-q" placeholder="Search certifications" aria-label="Search certifications"></div>':'';
   return filters+vs.map(v=>'<section class="cl-v" data-vendor="'+v.id+'">'+(vendorId?'':'<div class="cl-vh"><h2>'+esc(v.name)+'</h2>'+
       (v.url&&v.exams.filter(listed).length>1?'<a href="'+v.url+'">All '+esc(v.name.split(' (')[0])+' certifications &rarr;</a>':'')+'</div>')+
     (v.tracks?trackCards(v):'<div class="cl-g">'+(v.exams.some(x=>!x.preview)?v.exams.filter(x=>!x.preview&&(!x.supersededBy||x.list===true)).map(x=>live(x)?

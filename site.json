@@ -4,7 +4,7 @@
  "author": {
   "name": "Prakash Sridharan",
   "title": "Claude Certified Architect",
-  "vendorTitles": {"aws": "AWS Certified AI Practitioner"},
+  "vendorTitles": {"aws": "AWS Certified AI Practitioner", "google": "Google Cloud Certified Generative AI Leader"},
   "headline": "AI Solution Architect",
   "role": "Senior Technical Manager",
   "photo": "",
@@ -133,6 +133,25 @@
      "tag": "New",
      "status": "live",
      "blurb": "Follows the AWS exam guide 1.2: AI, ML and generative AI basics, foundation model applications, responsible AI, and security and governance on AWS."
+    }
+   ]
+  },
+  {
+   "id": "google",
+   "name": "Google Cloud",
+   "url": "/google/",
+   "note": "Practice exams in preparation.",
+   "exams": [
+    {
+     "id": "gail",
+     "published": "2026-12-11",
+     "code": "GAIL",
+     "name": "Google Cloud Certified Generative AI Leader",
+     "level": "Foundational",
+     "tag": "New",
+     "status": "live",
+     "preview": true,
+     "blurb": "Follows the Google Cloud exam guide: gen AI fundamentals, Google Cloud's gen AI offerings, techniques to improve model output, and business strategies for a successful gen AI solution."
     }
    ]
   }

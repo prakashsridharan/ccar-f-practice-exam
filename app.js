@@ -434,7 +434,7 @@ function renderStats(){const B=EX.blueprint,s=E('div',{className:'ov-stats','ari
  tile(String(BQ.length),'Practice questions');
  if(FIXED.length)tile(String(FIXED.length),FIXED.length===1?'Practice test':'Practice tests');
  tile(B.questionCount+' / '+Math.round(B.durationSec/60)+' min','Exam items / time');
- tile(B.passScaled+' / '+B.scaledMax,'Pass mark');
+ if(B.passScaled)tile(B.passScaled+' / '+B.scaledMax,'Pass mark');else tile(B.tiers.pass+'%','Our target');
  if(B.fee)tile(B.fee,'Exam fee');
  return s;}
 // One real question from published Test 1, answered in place. It keeps its own
@@ -582,7 +582,7 @@ function renderHome(){const app=document.getElementById('app');app.innerHTML='';
  // Columns live in app.css (.exam-facts) so they can drop to one on phones.
  const details=E('div',{className:'exam-facts'});
  const dt=(label,value)=>{const d=E('div',{className:'exam-fact'});d.appendChild(E('span',{style:{color:'var(--text-2)'}},label));d.appendChild(E('span',{style:{fontWeight:'600'}},value));return d;};
- details.appendChild(dt('Format',EX.blueprint.format));details.appendChild(dt('Questions',String(EX.blueprint.questionCount)));details.appendChild(dt('Duration',Math.round(EX.blueprint.durationSec/60)+' minutes'));details.appendChild(dt('Passing Score',EX.blueprint.passScaled+' / '+EX.blueprint.scaledMax));details.appendChild(dt('Scoring',EX.blueprint.scoring));details.appendChild(dt('Delivery',EX.blueprint.delivery));if(EX.blueprint.fee)details.appendChild(dt('Exam fee',EX.blueprint.fee));
+ details.appendChild(dt('Format',EX.blueprint.format));details.appendChild(dt('Questions',String(EX.blueprint.questionCount)));details.appendChild(dt('Duration',Math.round(EX.blueprint.durationSec/60)+' minutes'));details.appendChild(dt('Passing Score',EX.blueprint.passScaled?EX.blueprint.passScaled+' / '+EX.blueprint.scaledMax:(EX.blueprint.passNote||'Not published')));details.appendChild(dt('Scoring',EX.blueprint.scoring));details.appendChild(dt('Delivery',EX.blueprint.delivery));if(EX.blueprint.fee)details.appendChild(dt('Exam fee',EX.blueprint.fee));
  info.appendChild(details);
  info.appendChild(E('p',{style:{fontSize:'.76rem',color:'var(--text-m)',lineHeight:'1.6'}},EX.copy.scoringNote));
  ct.appendChild(info);

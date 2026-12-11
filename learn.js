@@ -99,7 +99,7 @@
   document.querySelectorAll('.ex-copy').forEach(function(btn){
     btn.addEventListener('click',function(){
       var ex=btn.closest('.ex'),h=ex.previousElementSibling,lines=[];
-      lines.push('# '+(h&&/^H/.test(h.tagName)?h.textContent:'Exercise'),'',ex.querySelector('.ex-case').textContent,'');
+      var cs=ex.querySelector('.ex-case'),br=ex.querySelector(':scope>p');lines.push('# '+(h&&/^H/.test(h.tagName)?h.textContent:'Exercise'),'');if(cs)lines.push(cs.textContent,'');if(br)lines.push(br.textContent,'');
       ex.querySelectorAll(':scope>ol>li').forEach(function(li,i){var s=li.querySelector('strong');lines.push('## '+(i+1)+'. '+(s?s.textContent:li.textContent.split('\n')[0]),'','');});
       var text=lines.join('\n'),done=function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy the steps as a template';},1800);};
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){fallback(text);done();});else{fallback(text);done();}

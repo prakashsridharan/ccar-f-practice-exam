@@ -6,7 +6,7 @@
 // Sources, in <content-dir>/<vendor>/<exam>/:
 //   config.js            const EXAM={...}  domain names, weights, colours, blurbs, path, storagePrefix
 //   refs.json            the title-checked doc links; every lesson source must use one of these pages
-//   learn/outline.json   {title, intro, notice, taskLabel?, outOfScope?:{intro, items}, domains:[{n, slug, lessons:[{id, slug, title, task, desc?}]}]}
+//   learn/outline.json   {title, intro, notice, taskLabel?, storyFirst?:true (text before a lesson's first ## shows under the title instead of the summary), exercises?:false (guide without "Apply it" exercises, e.g. GAIL for non-technical readers), outOfScope?:{intro, items}, domains:[{n, slug, lessons:[{id, slug, title, task, desc?}]}]}
 //                        (taskLabel names the box that shows each lesson's task, "Exam task" by default; desc is shown under it)
 //   learn/<slug>.md      one per lesson; a lesson with no file is listed as "coming soon"
 //   learn/cases/*.md     fictional case studies used by the exercises (index.md = the cases page)
@@ -52,7 +52,7 @@ const NAV=require('./site-nav');
 const ROOT=path.resolve(__dirname,'..');
 const SITE='https://certprep.pratechlabs.com';
 const EM=String.fromCharCode(0x2014),EN=String.fromCharCode(0x2013);
-const CALLOUTS={trap:'Exam trap',rule:'Decision rule',example:'Example',note:'Note'};
+const CALLOUTS={trap:'Exam trap',rule:'Decision rule',example:'Example',note:'Note',leader:'For leaders'};
 const COOKBOOK='https://github.com/anthropics/claude-cookbooks/blob/main/';
 const BANNED=[[/your notes|my notes/i,'"your/my notes"'],[/\blet's\b/i,'"Let\'s"'],[/\bcourse\s*[1-5]\b|\bcourse-0/i,'a course number'],
   [/\bS11\b/,'a course slide reference']];
@@ -114,7 +114,8 @@ for(const d of OUT.domains){
     l.qCount=qs.length;
     const f=path.join(LSRC,l.slug+'.md');
     if(fs.existsSync(f)){curLesson=l;Object.assign(l,parseLesson(fs.readFileSync(f,'utf8'),l.slug+'.md'));curLesson=null;
-      if(!l.exercise)fail(l.slug+'.md: no "::: exercise" block (every lesson ends with one)');}
+      if(!l.exercise&&OUT.exercises!==false)fail(l.slug+'.md: no "::: exercise" block (every lesson ends with one)');
+      if(l.exercise&&OUT.exercises===false)fail(l.slug+'.md: this guide has exercises:false but the lesson has an exercise');}
     else warns.push(l.id+' '+l.slug+'.md not written yet (listed as coming soon)');
     lessons.push(l);
   }
@@ -228,7 +229,11 @@ function parseLesson(src,file){
   }
   const toc=[];kcN=0;exFound=false;
   const html=blocks(m[2].split('\n'),file,toc);
-  return{summary:fm.summary,sources:fm.sources,handson:fm.handson,html,toc,exercise:exFound,words:m[2].split(/\s+/).filter(Boolean).length};
+  // storyFirst guides (outline "storyFirst": true): text before the first ## is the lesson's opening
+  // scene; it is shown under the title in place of the summary (which stays the meta description).
+  let open='',body=html;const h2=html.indexOf('<h2');
+  if(OUT.storyFirst&&h2>0&&html.slice(0,h2).trim()){open=html.slice(0,h2);body=html.slice(h2);}
+  return{summary:fm.summary,sources:fm.sources,handson:fm.handson,html:body,open,toc,exercise:exFound,words:m[2].split(/\s+/).filter(Boolean).length};
 }
 // A plain document (case studies): front matter title and summary, then the same Markdown.
 function parseDoc(src,file){
@@ -288,6 +293,8 @@ function blocks(lines,file,toc){
       out+='<pre class="code"'+(lang?' data-lang="'+esc(lang)+'"':'')+'><code>'+esc(code.map(c=>c.slice(ind)).join('\n'))+'</code></pre>\n';continue;}
     if(t.startsWith('?? ')){out+=checkQuestion(lines,i,file);i=kcEnd;continue;}
     if(t.startsWith('::: exercise')){out+=exercise(lines,i,file);i=exEnd;continue;}
+    if(t.startsWith('::: figure')){out+=figure(lines,i,file);i=blkEnd;continue;}
+    if(t==='::: yourturn'){out+=yourTurn(lines,i,file);i=blkEnd;continue;}
     if(t.startsWith(':::')){fail(file+': stray "'+t+'" outside an exercise');i++;continue;}
     const li=t.match(/^(-|\d+\.)\s+/);
     if(li){const ord=li[1]!=='-',items=[];
@@ -331,6 +338,33 @@ function checkQuestion(lines,i,file){
     '<details class="kc-d"><summary>Show answer</summary><p class="kc-r"><strong>Answer: '+opts.map((o,k)=>o.ok?L[k]:'').filter(Boolean).join(', ')+'.</strong> '+inline(ex.join(' '))+'</p></details></div>\n';
 }
 
+// A figure: "::: figure <slug>", caption lines, ":::". The drawing is learn/figures/<slug>.svg, inlined
+// so it prints with the page and needs no extra request. It must carry role="img" and an aria-label,
+// and may not contain scripts, external references or dashes.
+var blkEnd=0;
+function figure(lines,i,file){
+  const slug=(lines[i].trim().match(/^::: figure\s+([a-z0-9-]+)\s*$/)||[])[1];let j=i+1;const cap=[];
+  while(j<lines.length&&lines[j].trim()!==':::'){cap.push(lines[j]);j++;}
+  blkEnd=j+1;if(j>=lines.length)fail(file+': figure not closed with :::');
+  if(!slug){fail(file+': first line must be "::: figure <slug>"');return'';}
+  const f=path.join(LSRC,'figures',slug+'.svg');if(!fs.existsSync(f)){fail(file+': no figures/'+slug+'.svg');return'';}
+  const svg=fs.readFileSync(f,'utf8').replace(/<\?xml[^>]*>\s*/,'').trim();
+  if(!/^<svg[^>]*role="img"[^>]*aria-label="[^"]+"/.test(svg))fail('figures/'+slug+'.svg: needs role="img" and aria-label on <svg>');
+  if(/<script|on\w+=|href="http|xlink:href="http/i.test(svg))fail('figures/'+slug+'.svg: scripts and external references are not allowed');
+  if(svg.includes(EM)||svg.includes(EN))fail('figures/'+slug+'.svg: contains an em or en dash');
+  const c=cap.map(x=>x.trim()).filter(Boolean).join(' ');
+  return '<figure class="fig">'+svg+(c?'<figcaption>'+inline(c)+'</figcaption>':'')+'</figure>\n';
+}
+// "Your turn": "::: yourturn", a short situation and question, "::: answer", the answer, ":::".
+// A two-minute check of judgement, lighter than an exercise; the answer sits in a <details>.
+function yourTurn(lines,i,file){
+  let j=i+1;const q=[],a=[];let cur=q;
+  while(j<lines.length&&lines[j].trim()!==':::'){if(lines[j].trim()==='::: answer')cur=a;else cur.push(lines[j]);j++;}
+  blkEnd=j+1;if(j>=lines.length)fail(file+': yourturn not closed with :::');
+  if(!q.some(x=>x.trim())||!a.some(x=>x.trim()))fail(file+': yourturn needs a question and a "::: answer" part');
+  return '<section class="yt"><div class="yt-k">Your turn &middot; 2 minutes</div>'+blocks(q,file,null)+
+    '<details class="yt-d"><summary>Show answer</summary><div class="yt-b">'+blocks(a,file,null)+'</div></details></section>\n';
+}
 // An "Apply it" exercise: brief and steps, a self-check list (ticks kept in the browser), and a
 // model answer in a <details>, so it works without JavaScript.
 function exercise(lines,i,file){
@@ -468,8 +502,8 @@ written.forEach(l=>{
       teaches:l.task,isPartOf:{'@type':'Course',name:EXAM.code+' Learning Guide',url:SITE+learnPath}}),
     main:`<div class="tag">Domain ${d.n} &middot; Lesson ${l.id} &middot; ${mins} min read</div>
 <h1>${esc(l.title)}</h1>
-<div class="task"><span>${esc(OUT.taskLabel||'Exam task')}</span>${esc(l.task)}${l.desc?'<p class="task-d">'+esc(l.desc)+'</p>':''}</div>
-<p class="lead">${esc(l.summary)}</p>
+${l.open?'<div class="open">'+l.open+'</div>':''}<div class="task"><span>${esc(OUT.taskLabel||'Exam task')}</span>${esc(l.task)}${l.desc?'<p class="task-d">'+esc(l.desc)+'</p>':''}</div>
+${l.open?'':'<p class="lead">'+esc(l.summary)+'</p>'}
 ${NAV.byline(examId)}
 <nav class="jump" aria-label="On this page"><span>On this page</span>${l.toc.map(t=>'<a href="#'+t.id+'">'+t.txt.replace(/<[^>]+>/g,'').split(':')[0]+'</a>').join('')}<a href="#sources">Sources</a></nav>
 <article class="body">

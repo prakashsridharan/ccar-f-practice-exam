@@ -43,7 +43,7 @@ ok('renderHome',()=>run('renderHome()'));
 ok('home overview: stats, try a question, domains, FAQ',()=>{run('renderHome()');const app=run("document.getElementById('app')"),t=text(app);
  ['Try a question','Exam Domains',"What's included, free"].forEach(s=>{if(!t.includes(s))throw new Error('missing '+s)});
  const st_=find(app,n=>n.className==='ov-stats');if(!st_)throw new Error('no stats strip');const sv=text(st_);
- [run('BQ.length'),run('FIXED.length'),run('EX.blueprint.questionCount'),run('EX.blueprint.passScaled')].forEach(v=>{if(!sv.includes(String(v)))throw new Error('stats lack '+v)});
+ [run('BQ.length'),run('FIXED.length'),run('EX.blueprint.questionCount'),(run('EX.blueprint.passScaled')||run('EX.blueprint.tiers.pass'))].forEach(v=>{if(!sv.includes(String(v)))throw new Error('stats lack '+v)});
  if(run('LESSONS.length')&&!sv.includes(String(run('LESSONS.length'))))throw new Error('stats lack lesson count');
  const t1=new Set(run('FIXED[0].ids'));if(!t1.has(run('tryId')))throw new Error('sample '+run('tryId')+' not in Test 1');
  if(run('tryPool().some(q=>!FIXED[0].ids.includes(q.id))'))throw new Error('sample pool outside Test 1');

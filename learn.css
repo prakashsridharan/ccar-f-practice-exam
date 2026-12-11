@@ -319,3 +319,19 @@ td:first-child{font-weight:600;color:var(--ac-h)}
 .gl-upd{font-size:.85rem;color:var(--text-2);background:var(--ac-s);border:1px solid #c5d9ec;border-radius:var(--r);padding:.55rem .8rem;margin:.9rem 0 0;line-height:1.55}
 .gl-upd b{color:var(--ac-h)}
 .gl-src{font-size:.78rem!important;color:var(--text-m)}.gl-src a{color:var(--text-2)}
+
+/* For leaders callout, figures, Your turn (GAIL style) */
+.co-leader{background:#EEF7F1;border-color:#bfe0cb;border-left-color:#2E7D4F}.co-leader .co-k{color:#2E7D4F}
+.fig{margin:1.5rem 0;text-align:center}.fig svg{max-width:100%;height:auto;display:block;margin:0 auto}
+.fig figcaption{font-size:.85rem;color:var(--text-m);margin-top:.5rem}
+.yt{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--dc);border-radius:var(--r);padding:1rem 1.1rem;margin:1.5rem 0;box-shadow:var(--sh)}
+.yt-k{font-family:'JetBrains Mono',monospace;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--dc);margin-bottom:.4rem}
+.yt p{margin:.5rem 0}
+.yt-d{border:1px solid var(--border);border-radius:8px;margin-top:.75rem}
+.yt-d>summary{cursor:pointer;padding:.6rem .9rem;font-weight:700;color:var(--ac);list-style:none}
+.yt-d>summary::-webkit-details-marker{display:none}
+.yt-d>summary::before{content:"\25B8\00a0\00a0"}.yt-d[open]>summary::before{content:"\25BE\00a0\00a0"}
+.yt-b{padding:.1rem .9rem .4rem;border-top:1px solid var(--border)}
+@media print{.fig{break-inside:avoid}.yt-d>summary{display:none}.yt-d .yt-b{display:block;border-top:0}}
+/* storyFirst lessons: opening scene under the title */
+.open{font-size:1.08rem;margin-bottom:1.25rem}.open p{margin-bottom:.75rem}
