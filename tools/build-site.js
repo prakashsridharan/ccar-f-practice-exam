@@ -418,12 +418,12 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
       const E=cmpBundle(x.id),b=E.blueprint,c=x.counts;
       L.push('### '+x.code+': '+x.name+(x.version?' ('+x.version+')':''),'');
       L.push(x.blurb+' Exam: '+b.questionCount+' items, '+Math.round(b.durationSec/60)+' minutes'+(b.passScaled?', pass mark '+b.passScaled+' of '+(b.scaledMax||1000):'')+(b.fee?', fee '+b.fee:'')+'.'+(x.supersededBy?' Superseded by '+N.exam(x.supersededBy).code+' '+(N.exam(x.supersededBy).version||'')+(x.note?'; listed '+x.note.replace(/^Until/,'until'):'')+'.':''),'');
-      if(x.learn)L.push('- [Learning guide]('+abs(x.learn)+'): '+c.lessons+' lessons, one per exam '+(x.vendor.id==='aws'?'task statement':x.vendor.id==='google'?'section':E.guide||b.guide?'skill':'task')+', across '+c.domains+' domains');
+      if(x.learn)L.push('- [Learning guide]('+abs(x.learn)+'): '+c.lessons+' lessons, one per exam '+(x.vendor.id==='aws'?'task statement':x.vendor.id==='google'?'subsection':E.guide||b.guide?'skill':'task')+', across '+c.domains+' '+x.counts.dw+'s');
       L.push('- [Practice tests]('+abs(x.path)+'): '+c.questions+' questions in '+c.tests+' fixed tests of '+b.questionCount+', timed exam mode and self-paced study mode');
-      if(x.cheat)L.push('- [Cheat sheet]('+abs(x.cheat)+'): a printable summary of every domain');
+      if(x.cheat)L.push('- [Cheat sheet]('+abs(x.cheat)+'): a printable summary of every '+x.counts.dw);
       if(x.learn&&fs.existsSync(path.join(ROOT,x.learn,'glossary','index.html'))){const gn=(fs.readFileSync(path.join(ROOT,x.learn,'glossary','index.html'),'utf8').match(/class="gl-e"/g)||[]).length;
         L.push('- [Glossary]('+abs(x.learn+'glossary/')+'): '+gn+' key terms defined in plain English, each linked to its lessons');}
-      L.push('- [Resources]('+abs(x.resources)+'): official documentation for each domain');
+      L.push('- [Resources]('+abs(x.resources)+'): official documentation for each '+x.counts.dw);
       L.push('');
     }
   }

@@ -335,3 +335,13 @@ td:first-child{font-weight:600;color:var(--ac-h)}
 @media print{.fig{break-inside:avoid}.yt-d>summary{display:none}.yt-d .yt-b{display:block;border-top:0}}
 /* storyFirst lessons: opening scene under the title */
 .open{font-size:1.08rem;margin-bottom:1.25rem}.open p{margin-bottom:.75rem}
+/* Guide overview: start / continue button */
+.start-l{margin:-.5rem 0 1.5rem}.start-b{display:inline-block;background:var(--ac);color:#fff;padding:.7rem 1.15rem;border-radius:8px;font-weight:600;text-decoration:none;line-height:1.35}.start-b:hover{background:var(--ac-h);color:#fff}
+/* Diagrams: enlarge to a full-screen, scrollable view (learn.js) */
+.fig svg{cursor:zoom-in}.fz-b{display:inline-flex;align-items:center;gap:.35rem;margin-top:.5rem;padding:.35rem .8rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--ac);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}.fz-b:hover{border-color:var(--ac)}
+.fz{position:fixed;inset:0;z-index:2000;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch;padding:3.5rem 1rem 1.5rem}
+.fz svg{display:block;margin:0 auto;height:auto;max-width:none}
+.fz-x{position:fixed;top:.6rem;right:.6rem;z-index:2001;padding:.5rem .95rem;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.fz-h{position:fixed;top:.85rem;left:1rem;z-index:2001;font-size:.8rem;color:var(--text-m)}
+body.fz-on{overflow:hidden}
+@media print{.fz-b{display:none}}

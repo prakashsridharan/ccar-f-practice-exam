@@ -41,7 +41,7 @@ ok('renderHome',()=>run('renderHome()'));
 // Exam overview: stats derived from the data, a sample question from published
 // Test 1 only, domain cards, what's included, and an FAQ that the shell mirrors.
 ok('home overview: stats, try a question, domains, FAQ',()=>{run('renderHome()');const app=run("document.getElementById('app')"),t=text(app);
- ['Try a question','Exam Domains',"What's included, free"].forEach(s=>{if(!t.includes(s))throw new Error('missing '+s)});
+ ['Try a question','Exam '+run('DWC')+'s',"What's included, free"].forEach(s=>{if(!t.includes(s))throw new Error('missing '+s)});
  const st_=find(app,n=>n.className==='ov-stats');if(!st_)throw new Error('no stats strip');const sv=text(st_);
  [run('BQ.length'),run('FIXED.length'),run('EX.blueprint.questionCount'),(run('EX.blueprint.passScaled')||run('EX.blueprint.tiers.pass'))].forEach(v=>{if(!sv.includes(String(v)))throw new Error('stats lack '+v)});
  if(run('LESSONS.length')&&!sv.includes(String(run('LESSONS.length'))))throw new Error('stats lack lesson count');
@@ -229,7 +229,7 @@ ok('retry mistakes: all and per domain, answers leave the pool, summary, URL and
  run('startPractice(0);submitPractice();renderReport()');if(!find(byId.app,n=>/^Retry the \d+ you missed$/.test(n.textContent||'')))throw new Error('no retry button on report');
  run('PROG=freshProgress();saveProgress();st.rq=[]');});
 ok('readiness: hidden without data, verdict needs enough answers, weighted overall',()=>{
- run('PROG=freshProgress();renderHome()');if(find(byId.app,n=>n.textContent==='Readiness by Domain'))throw new Error('shown with no data');
+ run('PROG=freshProgress();renderHome()');if(find(byId.app,n=>n.textContent==='Readiness by '+run('DWC')))throw new Error('shown with no data');
  const d=run('Object.keys(EX.domains).map(Number)'),pool=run('allQ().filter(q=>q.domain==='+d[0]+').map(q=>q.id)');
  pool.slice(0,4).forEach(id=>run("recordResult(allQ().find(q=>q.id==='"+id+"'),true)"));
  let R=run('readiness()');if(R.rows[0].status!=='none'||R.overall!==null)throw new Error('verdict on 4 answers');
@@ -238,7 +238,7 @@ ok('readiness: hidden without data, verdict needs enough answers, weighted overa
  const p2=run('allQ().filter(q=>q.domain==='+d[1]+').map(q=>q.id)');p2.slice(0,5).forEach(id=>run("recordResult(allQ().find(q=>q.id==='"+id+"'),false)"));
  R=run('readiness()');const w=run('EX.domains')[d[0]].weightPct,w2=run('EX.domains')[d[1]].weightPct;
  if(R.rows[1].status!=='work'||R.overall!==Math.round(100*w/(w+w2)))throw new Error('weighting '+R.overall);
- run('renderHome()');if(!find(byId.app,n=>n.textContent==='Readiness by Domain'))throw new Error('panel missing');
+ run('renderHome()');if(!find(byId.app,n=>n.textContent==='Readiness by '+run('DWC')))throw new Error('panel missing');
  if(!find(byId.app,n=>n.textContent==='Retry 5 mistakes'))throw new Error('no retry-all button');
  // Import keeps the more recent answer for each question.
  const id=pool[0],f={app:'certprep',exam:run('EX.id'),progress:{attempts:[],ql:{[id]:[0,'2999-01-01T00:00:00.000Z'],[p2[0]]:[1,'2000-01-01T00:00:00.000Z']}}};

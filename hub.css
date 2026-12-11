@@ -168,3 +168,6 @@ a.ab-b:hover{border-color:#1B4F8A}
 .upd{margin:1rem 0 .4rem;padding:.55rem .85rem;border:1px solid #c9d8ea;border-left:4px solid var(--ac);border-radius:var(--r);background:#eef4fb;font-size:.86rem;line-height:1.5;color:var(--text)}
 .upd b{color:var(--ac-h)}
 .upd a{color:var(--ac);font-weight:600;white-space:nowrap}
+/* Udemy box: collapsed on phones and tablets until "Show courses" is tapped (index.html script) */
+.promo-x{display:none;margin-left:auto;padding:.3rem .75rem;border:0;border-radius:20px;background:#fff;color:#007a87;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+@media(max-width:859px){.promo-x{display:inline-block}.promo:not(.open) .promo-l{display:none}.promo:not(.open) .promo-t{margin-bottom:0}}

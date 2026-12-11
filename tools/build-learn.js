@@ -71,6 +71,8 @@ const SRC=path.join(contentDir,vendor,examId),LSRC=path.join(SRC,'learn');
 const ctx={};vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(SRC,'config.js'),'utf8')+';this.EXAM=EXAM;',ctx);
 const EXAM=ctx.EXAM;
+// What the exam calls its parts (copy.domainWord, e.g. GAIL "section"); default "domain".
+const DW=(EXAM.copy&&EXAM.copy.domainWord)||'domain',DWC=DW[0].toUpperCase()+DW.slice(1),DL=DWC[0];
 // Exams that use this guide: this one, plus any sibling whose config says shares:'<this exam>'
 // (e.g. a newer version). learn.js checks each one's return point for "Back to ...".
 const USERS=[{p:EXAM.storagePrefix,u:EXAM.path}];
@@ -469,23 +471,24 @@ pages.push({url:learnPath,html:page({
 <p class="lead">${esc(OUT.intro)}</p>
 ${NAV.byline(examId)}
 <div class="progress js-only"><div class="bar"><i data-bar="all"></i></div><span data-prog="all" data-total="${lessons.length}"></span> lessons complete</div>
+${(f=>f?`<p class="start-l"><a class="start-b" data-start href="${f.url}">Start with lesson ${f.id}: ${esc(f.title)} &rarr;</a></p>`:'')(lessons.find(l=>l.html))}
 ${ARTS.map(a=>`<a class="cs-card" href="${a.url}"><span class="cs-ck">${esc(a.tag)}</span><b>${esc(a.title)}</b><span>${esc(a.summary)}</span></a>`).join('')}
 ${cheat?`<a class="cs-card" href="${csPath}"><span class="cs-ck">Before the exam</span><b>Cheat sheet</b><span>${esc(cheat.summary)}</span></a>`:''}
 ${GLOSS.length?`<a class="cs-card" href="${glossPath}"><span class="cs-ck">Look it up</span><b>Glossary</b><span>${GLOSS.length} key terms in plain English, each linked to the lessons that teach it.</span></a>`:''}
 <div class="dgrid">${OUT.domains.map(d=>`<a class="dcard" href="${d.url}" style="--dc:${d.color};--dt:${d.tint}">
- <div class="dc-top"><span class="dc-n">Domain ${d.n}</span><span class="dc-w">${d.weight}% of the exam</span></div>
+ <div class="dc-top"><span class="dc-n">${DWC} ${d.n}</span><span class="dc-w">${d.weight}% of the exam</span></div>
  <h2>${esc(d.name)}</h2><p>${esc(d.blurb)}</p>
  <div class="dc-foot"><span>${d.lessons.length} lessons</span><span class="js-only" data-prog="d${d.n}" data-total="${d.lessons.length}"></span></div></a>`).join('\n')}</div>
 ${casesIndex?'<p class="after">Every lesson ends with a short exercise set in one of '+WORDS[Object.keys(CASES).length]+' fictional companies. Their facts are on the <a href="'+casesPath+'">case studies</a> page.</p>':''}${OUT.outOfScope?'\n<section class="oos"><h2>Not on the exam</h2><p>'+inline(OUT.outOfScope.intro)+'</p><ul>'+OUT.outOfScope.items.map(t=>'<li>'+inline(t)+'</li>').join('')+'</ul></section>':''}
-<p class="after">Ready to test yourself? The <a href="${testsPath}">${esc(EXAM.code)} practice tests</a> cover the same ${WORDS[OUT.domains.length]} domains, with a rationale and documentation link for every question.</p>`})});
+<p class="after">Ready to test yourself? The <a href="${testsPath}">${esc(EXAM.code)} practice tests</a> cover the same ${WORDS[OUT.domains.length]} ${DW}s, with a rationale and documentation link for every question.</p>`})});
 // Domain pages
 OUT.domains.forEach((d,di)=>{
   const prev=OUT.domains[di-1],next=OUT.domains[di+1];
   pages.push({url:d.url,html:page({
-    title:'Domain '+d.n+': '+d.name+' - '+EXAM.code+' Learning Guide',desc:d.blurb,url:d.url,domainColor:d,
-    crumbs:[[EXAM.code,testsPath],['Learning guide',learnPath],['Domain '+d.n]],
-    jsonld:orgJson('CollectionPage','Domain '+d.n+': '+d.name,d.url,d.blurb),
-    main:`<div class="tag">Domain ${d.n} &middot; ${d.weight}% of the exam</div>
+    title:DWC+' '+d.n+': '+d.name+' - '+EXAM.code+' Learning Guide',desc:d.blurb,url:d.url,domainColor:d,
+    crumbs:[[EXAM.code,testsPath],['Learning guide',learnPath],[DWC+' '+d.n]],
+    jsonld:orgJson('CollectionPage',DWC+' '+d.n+': '+d.name,d.url,d.blurb),
+    main:`<div class="tag">${DWC} ${d.n} &middot; ${d.weight}% of the exam</div>
 <h1>${esc(d.name)}</h1>
 <p class="lead">${esc(d.blurb)}</p>
 <ol class="llist">${d.lessons.map(l=>`<li data-l="${l.id}">${l.html?'<a href="'+l.url+'">':'<div class="soon">'}<span class="lid">${l.id}</span><span class="lt"><b>${esc(l.title)}</b>${l.summary?'<span>'+esc(l.summary)+'</span>':'<span>Coming soon</span>'}</span>${l.html?'</a>':'</div>'}</li>`).join('\n')}</ol>
@@ -497,10 +500,10 @@ written.forEach(l=>{
   const mins=Math.max(3,Math.round(l.words/200));
   pages.push({url:l.url,html:page({
     title:l.id+' '+l.title+' - '+EXAM.code+' Learning Guide',desc:l.summary,url:l.url,lesson:l.id,domainColor:d,
-    crumbs:[[EXAM.code,testsPath],['Learning guide',learnPath],['Domain '+d.n,d.url],['Lesson '+l.id]],
+    crumbs:[[EXAM.code,testsPath],['Learning guide',learnPath],[DWC+' '+d.n,d.url],['Lesson '+l.id]],
     jsonld:orgJson('LearningResource',l.title,l.url,l.summary,{learningResourceType:'Lesson',timeRequired:'PT'+mins+'M',
       teaches:l.task,isPartOf:{'@type':'Course',name:EXAM.code+' Learning Guide',url:SITE+learnPath}}),
-    main:`<div class="tag">Domain ${d.n} &middot; Lesson ${l.id} &middot; ${mins} min read</div>
+    main:`<div class="tag">${DWC} ${d.n} &middot; Lesson ${l.id} &middot; ${mins} min read</div>
 <h1>${esc(l.title)}</h1>
 ${l.open?'<div class="open">'+l.open+'</div>':''}<div class="task"><span>${esc(OUT.taskLabel||'Exam task')}</span>${esc(l.task)}${l.desc?'<p class="task-d">'+esc(l.desc)+'</p>':''}</div>
 ${l.open?'':'<p class="lead">'+esc(l.summary)+'</p>'}
@@ -529,8 +532,8 @@ ${NAV.byline(examId)}
 ${searchBox().replace('class="ls js-only"','class="ls ls-wide js-only"')}
 <div class="cs-act js-only"><button type="button" class="btn" data-print>Print or save as PDF</button><span>Numbers like <a class="cs-l" href="${written[0].url}">${written[0].id}</a> open the lesson behind each point.</span></div>
 <div class="cs-glance"><div><b>${bp.questionCount}</b>items</div><div><b>${Math.round(bp.durationSec/60)}</b>minutes</div><div><b>${bp.passScaled}</b>to pass, of ${bp.scaledMax}</div>
-<ul>${OUT.domains.map(d=>`<li style="--dc:${d.color}"><b>D${d.n}</b> ${esc(d.name)} <i>${d.weight}%</i></li>`).join('')}</ul></div>
-${cheat.sections.map(s=>`<section class="cs-s${s.d?'':' cs-x'}"${s.d?` style="--dc:${s.d.color};--dt:${s.d.tint}"`:''}><h2 id="${slugify(s.h)}">${s.d?`<span>Domain ${s.d.n} &middot; ${s.d.weight}%</span>`+esc(s.d.name):esc(s.h)}</h2>${s.html}</section>`).join('\n')}
+<ul>${OUT.domains.map(d=>`<li style="--dc:${d.color}"><b>${DL}${d.n}</b> ${esc(d.name)} <i>${d.weight}%</i></li>`).join('')}</ul></div>
+${cheat.sections.map(s=>`<section class="cs-s${s.d?'':' cs-x'}"${s.d?` style="--dc:${s.d.color};--dt:${s.d.tint}"`:''}><h2 id="${slugify(s.h)}">${s.d?`<span>${DWC} ${s.d.n} &middot; ${s.d.weight}%</span>`+esc(s.d.name):esc(s.h)}</h2>${s.html}</section>`).join('\n')}
 <p class="after">Unsure about a point? Open its lesson from the number beside it. Ready to check yourself? Take the <a href="${testsPath}">${esc(EXAM.code)} practice tests</a>.</p>`})});
 }
 
@@ -615,7 +618,7 @@ const resPath=examPath+'resources/';
 <h1>Study resources</h1>
 <p class="lead">The ${nDocs} documentation pages the ${esc(EXAM.code)} lessons are built on, grouped by exam domain, with the lessons that cite each one.${ho.length?' Then runnable notebooks from Anthropic\'s Claude Cookbook for hands-on practice.':''}</p>
 ${official.length?'<section class="res-s"><h2 id="official">Official exam information</h2><ul class="res">'+official.map(s=>'<li><a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.label)+'</a></li>').join('')+'</ul></section>':''}
-${doms.map(({d,g})=>`<section class="res-s" style="--dc:${d.color}"><h2 id="domain-${d.n}"><span>Domain ${d.n}</span>${esc(d.name)}</h2>${list(g)}</section>`).join('\n')}
+${doms.map(({d,g})=>`<section class="res-s" style="--dc:${d.color}"><h2 id="domain-${d.n}"><span>${DWC} ${d.n}</span>${esc(d.name)}</h2>${list(g)}</section>`).join('\n')}
 ${ho.length?'<section class="res-s"><h2 id="hands-on"><span>Go hands-on</span>Claude Cookbook notebooks</h2><p class="ho-p">Optional and needs a Claude API key. Each notebook builds a pattern from the lessons listed beside it.</p>'+list(ho)+'</section>':''}
 <p class="after">Learning the topics? Start with the <a href="${learnPath}">${esc(EXAM.code)} learning guide</a>.${cheat?` Revising before the exam? Read the <a href="${csPath}">cheat sheet</a>.`:''} Ready to test yourself? Take the <a href="${testsPath}">practice tests</a>.</p>`})});
 }

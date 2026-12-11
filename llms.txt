@@ -82,11 +82,11 @@ Follows the AWS exam guide 1.2: AI, ML and generative AI basics, foundation mode
 
 Follows the Google Cloud exam guide: gen AI fundamentals, Google Cloud's gen AI offerings, techniques to improve model output, and business strategies for a successful gen AI solution. Exam: 50 items, 90 minutes, fee $99 USD.
 
-- [Learning guide](https://certprep.pratechlabs.com/google/gail/learn/): 15 lessons, one per exam section, across 4 domains
+- [Learning guide](https://certprep.pratechlabs.com/google/gail/learn/): 15 lessons, one per exam subsection, across 4 sections
 - [Practice tests](https://certprep.pratechlabs.com/google/gail/): 100 questions in 2 fixed tests of 50, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/google/gail/learn/cheat-sheet/): a printable summary of every domain
+- [Cheat sheet](https://certprep.pratechlabs.com/google/gail/learn/cheat-sheet/): a printable summary of every section
 - [Glossary](https://certprep.pratechlabs.com/google/gail/learn/glossary/): 76 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/google/gail/resources/): official documentation for each domain
+- [Resources](https://certprep.pratechlabs.com/google/gail/resources/): official documentation for each section
 
 ## Optional
 

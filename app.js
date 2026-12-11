@@ -12,6 +12,8 @@ const IC={plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 // shape, so existing call sites are untouched.
 const PALETTE=[['#0097A7','#E8F6F8'],['#2E86C1','#D6EAF8'],['#5B38B6','#F0EBF9'],['#C0522A','#FDF0EB'],['#1B4F8A','#EEF5FB'],['#0E7C66','#E6F4F1'],['#8E44AD','#F3EAF7'],['#B7791F','#FBF3E2'],['#2C7A7B','#E6F4F4'],['#9B2C2C','#FBEAEA']];
 const EX=EXAM;
+// What the exam calls its parts: "domain" by default; an exam can set copy.domainWord (GAIL: "section").
+const DW=(EX.copy&&EX.copy.domainWord)||'domain',DWC=DW[0].toUpperCase()+DW.slice(1),DL=DWC[0];
 const EXAM_ID=EX.id;
 // Largest-remainder apportionment so the picks always total questionCount
 // exactly, whatever the weights are. An explicit `pick` wins over the weight.
@@ -291,7 +293,7 @@ function renderGrid(q,opts,S,card,graded,revealed,showAns,allowSel){
 function renderQCard(q,opts){
   var S=opts.state||st;var showAns=opts.showAnswer===true;var allowSel=opts.allowSelect!==false;var showAdmin=opts.showAdmin;
   var card=E('div',{className:'qc'+(q.custom?' cust':''),'data-q':q.id});var d=DM[q.domain];var tl=q.type==='yn'?'Yes / No':q.type==='match'?'Match':q.type==='multi'?'Select '+(q.select||2):'Select one';
-  var qh=E('div',{className:'qh'},E('span',{className:'qn'},q.id),E('span',{className:'badge',style:{background:domainTint(q.domain),color:domainColor(q.domain)}},'D'+q.domain),E('span',{className:'badge b-type'},tl));
+  var qh=E('div',{className:'qh'},E('span',{className:'qn'},q.id),E('span',{className:'badge',style:{background:domainTint(q.domain),color:domainColor(q.domain)}},DL+q.domain),E('span',{className:'badge b-type'},tl));
   if(q.difficulty)qh.appendChild(E('span',{className:'badge b-type'},q.difficulty.charAt(0).toUpperCase()+q.difficulty.slice(1)));
   if(q.custom&&showAdmin){qh.appendChild(E('span',{className:'badge b-custom'},'Custom'));var rt=E('div',{className:'qhr'});rt.appendChild(E('button',{className:'btn btn-g btn-sm',innerHTML:IC.edit,onClick:()=>{st.modal={t:'eq',q};render();}}));rt.appendChild(E('button',{className:'btn btn-g btn-sm',innerHTML:IC.trash,style:{color:'var(--danger)'},onClick:()=>{if(confirm('Delete?')){CQ=CQ.filter(c=>c.id!==q.id);saveData();render();}}}));qh.appendChild(rt);}
   if(opts.flaggable){var isFl=S.pflag[q.id];qh.appendChild(E('button',{className:'btn btn-g btn-sm',innerHTML:IC.flag,style:isFl?{color:'#C0522A'}:{},onClick:()=>{S.pflag[q.id]=!S.pflag[q.id];render();}}));}
@@ -410,7 +412,7 @@ function renderQCard(q,opts){
     card.appendChild(actions);
   }
   return card;}
-function renderDomainScores(sc){const sm=E('div',{className:'score-s'},E('h3',null,'Score by Domain'));const rs=E('div',{className:'ds'});Object.entries(DM).forEach(([d,info])=>{const dd=sc.ds[d];const dp=dd.a?Math.round(dd.c/dd.a*100):0;rs.appendChild(E('div',{className:'dsr'},E('span',{className:'dn'},'D'+d+': '+info.n),E('div',{className:'db'},E('div',{className:'dbf',style:'width:'+dp+'%;background:'+domainColor(d)})),E('span',{className:'dp',style:'color:'+domainColor(d)},dd.a?dp+'%':'-')));});sm.appendChild(rs);return sm;}
+function renderDomainScores(sc){const sm=E('div',{className:'score-s'},E('h3',null,'Score by '+DWC));const rs=E('div',{className:'ds'});Object.entries(DM).forEach(([d,info])=>{const dd=sc.ds[d];const dp=dd.a?Math.round(dd.c/dd.a*100):0;rs.appendChild(E('div',{className:'dsr'},E('span',{className:'dn'},DL+d+': '+info.n),E('div',{className:'db'},E('div',{className:'dbf',style:'width:'+dp+'%;background:'+domainColor(d)})),E('span',{className:'dp',style:'color:'+domainColor(d)},dd.a?dp+'%':'-')));});sm.appendChild(rs);return sm;}
 
 // Views
 // A returning reader of the learning guide gets one compact line above the tests: lesson
@@ -455,7 +457,7 @@ function renderTryCard(){const pool=tryPool();if(!pool.length)return null;
  acts.appendChild(E('button',{type:'button',className:'btn btn-p',onClick:()=>PROG.cur&&PROG.cur.t===1?resumePractice():startPractice(1)},(PROG.cur&&PROG.cur.t===1?'Resume ':'Start ')+FIXED[0].title+' (Exam mode)'));
  p.appendChild(acts);return p;}
 function renderDomainCards(){const p=E('section',{className:'panel',style:{margin:'0 0 1rem'}});
- p.appendChild(E('h2',{className:'ov-h'},'Exam Domains'));
+ p.appendChild(E('h2',{className:'ov-h'},'Exam '+DWC+'s'));
  p.appendChild(E('p',{className:'ov-p'},EX.copy.domainsIntro));
  const g=E('div',{className:'dom-cards'});
  Object.keys(EX.domains).forEach((k,i)=>{const D=EX.domains[k],c=domainColor(k,i),n=lessonsIn(k).length,u=domainUrl(k);
@@ -471,12 +473,12 @@ function renderIncluded(){const p=E('section',{className:'panel',style:{margin:'
  p.appendChild(E('h2',{className:'ov-h'},'What\'s included, free'));
  const ul=E('ul',{className:'incl'}),li=(...k)=>ul.appendChild(E('li',null,...k));
  if(LESSONS.length){li(E('a',{href:LEARN.u},'Learning guide'),': '+LESSONS.length+' lessons, one per exam objective, with check questions and exercises');
-  li(E('a',{href:LEARN.u+'cheat-sheet/'},'Cheat sheet'),': every domain on three printable pages or fewer');}
+  li(E('a',{href:LEARN.u+'cheat-sheet/'},'Cheat sheet'),': every '+DW+' on three printable pages or fewer');}
  const nt=FIXED.length;
  li(BQ.length+' original practice questions'+(nt?' in '+nt+' fixed '+(nt===1?'test':'tests')+' of '+FIXED[0].ids.length+', plus Random Mix':''));
- li('Study mode (self-paced) and Exam mode (timed, scored by domain)');
+ li('Study mode (self-paced) and Exam mode (timed, scored by '+DW+')');
  li('Every answer explained, with a documentation link'+(LESSONS.length?' and the matching lesson':''));
- li('Readiness by domain and a retry list of the questions you missed');
+ li('Readiness by '+DW+' and a retry list of the questions you missed');
  li('Progress saved as you go; sign in (optional) to continue on another device');
  p.appendChild(ul);
  p.appendChild(E('p',{style:{fontSize:'.76rem',color:'var(--text-m)',lineHeight:'1.6',marginTop:'.6rem'}},EX.copy.disclaimer));
@@ -531,7 +533,7 @@ function renderHome(){const app=document.getElementById('app');app.innerHTML='';
  main.appendChild(E('div',{className:'tm-k'},T?'Test '+T.n+' of '+FIXED.length:isMix?'Exam mode only':'Question bank'));
  main.appendChild(E('h3',{className:'tm-h'},T?T.title:isMix?'Random Mix':'All Questions'));
  const shortT=T&&T.ids.length<qn;
- main.appendChild(E('p',{className:'tm-p'},T?(shortT?'A shorter test: the '+T.ids.length+' questions that are not in the other tests, so its domain mix differs from the real exam. The timer is scaled to match.':'A fixed set of '+T.ids.length+' questions in the exam\'s domain proportions'+(FIXED.length>1?', with no question shared with the other tests':'')+'.')+' Take it as many times as you like, in either mode.':isMix?EX.copy.practiceCard:'Every question in the bank, grouped by domain.'));
+ main.appendChild(E('p',{className:'tm-p'},T?(shortT?'A shorter test: the '+T.ids.length+' questions that are not in the other tests, so its '+DW+' mix differs from the real exam. The timer is scaled to match.':'A fixed set of '+T.ids.length+' questions in the exam\'s '+DW+' proportions'+(FIXED.length>1?', with no question shared with the other tests':'')+'.')+' Take it as many times as you like, in either mode.':isMix?EX.copy.practiceCard:'Every question in the bank, grouped by '+DW+'.'));
  main.appendChild(E('h4',{className:'tm-h2'},'Choose a mode to begin'));
  const modes=E('div',{className:'mode2-grid'});
  const fact=(icon,label,value)=>E('div',{className:'m2f'},E('span',{className:'m2f-l'},icon+' '+label),E('span',{className:'m2f-v'},value));
@@ -543,9 +545,9 @@ function renderHome(){const app=document.getElementById('app');app.innerHTML='';
   c.appendChild(E('div',{className:'m2-s'},status||''));return c;};
  const nq=T?T.ids.length:isMix?qn:allQ().length;
  if(!isMix)modes.appendChild(mcard('Study mode','Self-paced, with the answer and rationale after each question.',
-  [fact('\u2630','Questions',String(nq)),fact('\u23F1','Duration','None'),fact('\u2691','Target','None')],(ss=>ss?'Answered '+ss.done+' of '+nq+' \u00b7 '+ss.c+' correct':'')(studyStats(cur)),()=>startStudy(cur),'study'));
+  [fact('\u2630','Questions',String(nq)),fact('\u23F1','Duration','Untimed'),fact('\u2691','Target','No target')],(ss=>ss?'Answered '+ss.done+' of '+nq+' \u00b7 '+ss.c+' correct':'')(studyStats(cur)),()=>startStudy(cur),'study'));
  if(T||cur===0){const at=attemptsFor(cur),last=at[at.length-1],best=at.reduce((m,a)=>Math.max(m,pctOf(a)),0),live=PROG.cur&&PROG.cur.t===cur;
-  modes.appendChild(mcard('Exam mode','Timed like the real exam, scored by domain at the end.',
+  modes.appendChild(mcard('Exam mode','Timed like the real exam, scored by '+DW+' at the end.',
    [fact('\u2630','Questions',String(T?T.ids.length:qn)),fact('\u23F1','Duration',hm(Math.round(testSecs(cur)/60))),fact('\u2691','Target',EX.blueprint.tiers.pass+'%')],
    live?'In progress: select to resume':at.length?'Best '+best+'% · Last '+pctOf(last)+'% · '+at.length+(at.length===1?' attempt':' attempts'):'Not taken yet',
    ()=>live?resumePractice():startPractice(cur),'exam'));}
@@ -705,13 +707,13 @@ function renderReadiness(){const R=readiness(),DT=EX.blueprint.domainThreshold,P
  line.appendChild(E('span',{className:'pl-sep','aria-hidden':'true'},'·'));
  const tog=E('button',{type:'button','aria-expanded':'false'});line.appendChild(tog);
  const box=E('div',{className:'panel ready'});
- const setOpen=open=>{if(open)homeOpen.add('ready');else homeOpen.delete('ready');box.style.display=open?'block':'none';tog.setAttribute('aria-expanded',String(open));tog.textContent=open?'Hide by domain':'Show by domain';};
+ const setOpen=open=>{if(open)homeOpen.add('ready');else homeOpen.delete('ready');box.style.display=open?'block':'none';tog.setAttribute('aria-expanded',String(open));tog.textContent=open?'Hide by '+DW:'Show by '+DW;};
  setOpen(homeOpen.has('ready'));tog.addEventListener('click',()=>setOpen(!homeOpen.has('ready')));
  wrap.appendChild(line);wrap.appendChild(box);
- box.appendChild(E('div',{className:'rd-head'},E('h2',null,'Readiness by Domain')));
- box.appendChild(E('p',{className:'rd-intro'},'Based on your latest answer to each question, in Study mode, Exam mode and retries. Aim for '+DT+'%+ in every domain. A domain gets a verdict once you have answered '+READY_MIN+' of its questions.'));
+ box.appendChild(E('div',{className:'rd-head'},E('h2',null,'Readiness by '+DWC)));
+ box.appendChild(E('p',{className:'rd-intro'},'Based on your latest answer to each question, in Study mode, Exam mode and retries. Aim for '+DT+'%+ in every '+DW+'. A '+DW+' gets a verdict once you have answered '+READY_MIN+' of its questions.'));
  if(R.overall!==null){const n=R.rows.length;box.appendChild(E('div',{className:'rd-overall'},E('span',null,'Weighted by the exam blueprint'),E('strong',{className:R.overall>=P?'ok':''},R.overall+'%'),
-  E('span',null,'target '+P+'%'+(R.rated<n?' · '+R.rated+' of '+n+' domains rated so far':''))));}
+  E('span',null,'target '+P+'%'+(R.rated<n?' · '+R.rated+' of '+n+' '+DW+'s rated so far':''))));}
  const label={ok:'On track',close:'Close',work:'Needs work',none:'Not enough yet'};
  R.rows.forEach(r=>{const c=domainColor(r.d),row=E('div',{className:'rd-row'});
   row.appendChild(E('span',{className:'rd-d',style:{color:c}},'D'+r.d));
@@ -772,7 +774,7 @@ function renderReport(){const app=document.getElementById('app');app.innerHTML='
  // Compare with the attempt before this one on the same test (this run is the last saved).
  const prevs=attemptsFor(st.ptest),prev=prevs.length>1?prevs[prevs.length-2]:null;
  if(prev){const dlt=pct-pctOf(prev);rpt.appendChild(E('p',{className:'vs-prev '+(dlt>0?'up':dlt<0?'down':'same')},(dlt>0?'Up '+dlt+' points':dlt<0?'Down '+(-dlt)+' points':'Same score')+' from your previous attempt ('+pctOf(prev)+'%, '+new Date(prev.d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+')'+(st.ptest?'':'. Random mixes differ, so treat this as a rough guide.')));}
- rpt.appendChild(E('p',{style:{fontSize:'.78rem',color:'var(--text-m)',margin:'0 0 .75rem',lineHeight:'1.5'}},'The real exam uses scaled scoring where questions carry different weights. Target '+T.pass+'%+ overall and '+DT+'%+ in every domain for a confident pass.'));
+ rpt.appendChild(E('p',{style:{fontSize:'.78rem',color:'var(--text-m)',margin:'0 0 .75rem',lineHeight:'1.5'}},'The real exam uses scaled scoring where questions carry different weights. Target '+T.pass+'%+ overall and '+DT+'%+ in every '+DW+' for a confident pass.'));
  const weakD=[];Object.entries(sc.ds).forEach(([d,dd])=>{if(dd.a>0&&(dd.c/dd.a)<DT/100)weakD.push('D'+d+': '+DM[d].n+' ('+Math.round(dd.c/dd.a*100)+'%)');});
  if(weakD.length){const wd=E('div',{style:{textAlign:'left',padding:'.6rem .8rem',margin:'.5rem 0',borderRadius:'8px',background:'#FDF0EB',border:'1px solid #e8a88a',fontSize:'.78rem',color:'#C0522A',lineHeight:'1.5'}});wd.appendChild(E('strong',null,'Focus areas (below '+DT+'%): '));wd.appendChild(document.createTextNode(weakD.join(', ')));rpt.appendChild(wd);}
  rpt.appendChild(renderDomainScores(sc));rpt.appendChild(renderShare(pct,tier==='pass'));rpt.appendChild(renderHelpful());ct.appendChild(rpt);
@@ -827,11 +829,11 @@ function startStudy(n){n=typeof n==='number'&&FIXED[n-1]?n:0;
 function renderStudy(){saveStudy();const app=document.getElementById('app');app.innerHTML='';const aq=studySet(st.stest);const as=allS();const sc=calcScore(aq);
  app.appendChild(E('div',{className:'hdr'},E('h1',null,studyTitle(st.stest)),E('div',{className:'sub'},aq.length+' Questions - Self-paced'),E('div',{className:'hdr-actions'},E('button',{className:'btn-h',onClick:()=>{go('home');}},E('span',{innerHTML:IC.home}),'Home'),E('button',{className:'btn-h',onClick:()=>{if(!confirm('Clear your saved answers for '+studyTitle(st.stest).replace(': Study','')+' and start studying it again?'))return;st.rev={};st.sel={};st.sub={};st.as=0;render();window.scrollTo(0,0);}},E('span',{innerHTML:IC.reset}),'Reset'))));
  const nav=E('div',{className:'nav'});nav.appendChild(E('button',{className:'nav-t'+(st.as===0?' on':''),onClick:()=>{st.as=0;render();}},'All',E('span',{className:'tc'},String(aq.length))));
- Object.entries(DM).forEach(([id,d])=>{const cnt=aq.filter(q=>q.domain===Number(id)).length;nav.appendChild(E('button',{className:'nav-t'+(st.as===Number(id)?' on':''),onClick:()=>{st.as=Number(id);render();}},'D'+id+': '+(EX.domains[id].short||d.n.split(' ')[0]),E('span',{className:'tc'},String(cnt))));});app.appendChild(nav);
+ Object.entries(DM).forEach(([id,d])=>{const cnt=aq.filter(q=>q.domain===Number(id)).length;nav.appendChild(E('button',{className:'nav-t'+(st.as===Number(id)?' on':''),onClick:()=>{st.as=Number(id);render();}},DL+id+': '+(EX.domains[id].short||d.n.split(' ')[0]),E('span',{className:'tc'},String(cnt))));});app.appendChild(nav);
  const fl=st.as===0?aq:aq.filter(q=>q.domain===st.as);const pct=Math.round(sc.at/Math.max(sc.tot,1)*100);
  app.appendChild(E('div',{className:'prog'},E('div',{className:'prog-bar'},E('div',{className:'prog-fill',style:'width:'+pct+'%'})),E('span',{className:'prog-lbl'},sc.at+'/'+sc.tot)));
  const ct=E('div',{className:'container'});if(sc.at>0)ct.appendChild(renderDomainScores(sc));
- if(st.as===0){let ld=0;fl.forEach(q=>{if(q.domain!==ld){ld=q.domain;const d=DM[q.domain];ct.appendChild(E('div',{className:'sc-hdr'},E('div',null,E('h2',null,'Domain '+q.domain+': '+d.n),E('p',null,(EX.domains[q.domain]||{}).keywords||''))));}ct.appendChild(renderQCard(q,{showAdmin:true}));});}else{fl.forEach(q=>ct.appendChild(renderQCard(q,{showAdmin:true})));}
+ if(st.as===0){let ld=0;fl.forEach(q=>{if(q.domain!==ld){ld=q.domain;const d=DM[q.domain];ct.appendChild(E('div',{className:'sc-hdr'},E('div',null,E('h2',null,DWC+' '+q.domain+': '+d.n),E('p',null,(EX.domains[q.domain]||{}).keywords||''))));}ct.appendChild(renderQCard(q,{showAdmin:true}));});}else{fl.forEach(q=>ct.appendChild(renderQCard(q,{showAdmin:true})));}
  if(!fl.length)ct.appendChild(E('div',{className:'empty'},'No questions found.'));
  app.appendChild(ct);}
 

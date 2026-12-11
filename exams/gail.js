@@ -18,6 +18,7 @@ const EXAM={
    passNote:'Google does not publish a passing score. This site uses 75% as its target.'},
   exportNames:{backup:'gail-backup.json',template:'gail-question-template.csv'},
   copy:{
+   domainWord:'section',
    tipsIntro:'How to read your results and where to spend study time.',
    studyCard:' questions with answers, rationales, and Google Cloud documentation links. Filter by section.',
    practiceCard:'A fresh set of 50 questions drawn at random from both tests\' questions in the exam\'s section proportions, with a 90-minute timer.',

@@ -10,6 +10,27 @@
   function save(p){try{localStorage.setItem(key,JSON.stringify(p));}catch(e){}if(window.cpSync)window.cpSync(key);}
   var P=load();
 
+  // Diagrams: an "Enlarge" button (and a tap on the picture) opens a full-screen copy at a readable
+  // size; it scrolls sideways on phones. Close with the button, Escape or Back.
+  document.querySelectorAll('.fig').forEach(function(fig){
+    var svg=fig.querySelector('svg');if(!svg)return;
+    var b=document.createElement('button');b.type='button';b.className='fz-b';b.textContent='\u2922 Enlarge diagram';
+    (fig.querySelector('figcaption')||svg).insertAdjacentElement('afterend',b);
+    function open(){
+      var ov=document.createElement('div'),x=document.createElement('button'),h=document.createElement('span'),c=svg.cloneNode(true);
+      var vb=(svg.getAttribute('viewBox')||'').split(/[ ,]+/),w=+vb[2]||svg.getBoundingClientRect().width;
+      c.style.width=Math.max(w*1.5,Math.min(window.innerWidth-32,w*2.2))+'px';
+      ov.className='fz';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',svg.getAttribute('aria-label')||'Diagram');
+      x.type='button';x.className='fz-x';x.textContent='Close \u00d7';h.className='fz-h';h.textContent=window.innerWidth<700?'Scroll or pinch to see it all':'';
+      ov.appendChild(h);ov.appendChild(x);ov.appendChild(c);document.body.appendChild(ov);document.body.classList.add('fz-on');
+      try{history.pushState({fz:1},'');}catch(e){}
+      function close(back){if(!ov.parentNode)return;ov.remove();document.body.classList.remove('fz-on');document.removeEventListener('keydown',key);window.removeEventListener('popstate',pop);if(back)try{history.back();}catch(e){}b.focus();}
+      function key(e){if(e.key==='Escape')close(true);}function pop(){close(false);}
+      x.onclick=function(){close(true);};document.addEventListener('keydown',key);window.addEventListener('popstate',pop);x.focus();
+    }
+    b.addEventListener('click',open);svg.addEventListener('click',open);
+  });
+
   function paint(){
     var done=P.done,all=0;
     document.querySelectorAll('[data-l]').forEach(function(el){el.classList.toggle('done',!!done[el.getAttribute('data-l')]);});
@@ -24,6 +45,11 @@
       var t=document.querySelector('[data-prog="'+el.getAttribute('data-bar')+'"]');
       var tot=t?+t.getAttribute('data-total'):1;el.style.width=Math.round(100*(counts[el.getAttribute('data-bar')]||0)/tot)+'%';
     });
+    // Guide overview: "Start with lesson 1.1" becomes "Continue with" the first lesson not yet done.
+    var sb=document.querySelector('[data-start]');
+    if(sb&&all){var nx=null;document.querySelectorAll('li[data-l]').forEach(function(li){if(!nx&&!done[li.getAttribute('data-l')]&&li.querySelector('a'))nx=li;});
+      if(nx){var a=nx.querySelector('a'),id=nx.getAttribute('data-l'),lid=a.querySelector('.lid');sb.href=a.getAttribute('href');sb.textContent='Continue with lesson '+id+': '+(a.textContent.slice(lid?lid.textContent.length:0)).trim()+' \u2192';}
+      else sb.parentNode.hidden=true;}
     document.querySelectorAll('[data-done]').forEach(function(b){
       var on=!!done[b.getAttribute('data-done')];
       b.classList.toggle('is-done',on);b.textContent=on?'Completed':'Mark complete';
