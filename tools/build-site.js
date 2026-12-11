@@ -11,6 +11,7 @@
 //   <!--exam-tabs <exam-id> <learn|tests|resources>-->...<!--/exam-tabs-->
 //   <!--cert-list [vendor-id]-->...<!--/cert-list-->
 //   <!--site-footer-->...<!--/site-footer-->
+//   <!--faq-ld-->...<!--/faq-ld-->                FAQPage JSON-LD built from the page's own <section class="faq">
 //   <!--exam-faq <exam-id>-->...<!--/exam-faq-->   (exam shells' crawler block: EXAM.copy.faq as
 //                                                 static text plus FAQPage JSON-LD; the app renders the same list)
 // Pages: index.html, every <vendor>/index.html and every live exam shell. Writes /resources/
@@ -447,7 +448,14 @@ function examFaq(id){const f=path.join(ROOT,'exams',id+'.js');if(!fs.existsSync(
   const ld={'@context':'https://schema.org','@type':'FAQPage',mainEntity:F.map(x=>({'@type':'Question',name:x.q,acceptedAnswer:{'@type':'Answer',text:x.a}}))};
   return '\n  <h2>'+esc(EX.code)+' exam FAQ</h2>\n'+F.map(x=>'  <h3>'+esc(x.q)+'</h3>\n  <p>'+esc(x.a)+'</p>\n').join('')+
     '  <script type="application/ld+json">'+JSON.stringify(ld).split('<').join('\\u003c')+'</script>\n  ';}
-const RE=/<!--(site-icons|site-header|site-footer|exam-tabs|exam-faq|cert-list)([^>]*?)-->[\s\S]*?<!--\/\1-->/g;
+// FAQPage JSON-LD for a hand-written page (hub, vendor pages), read from the page's own
+// <section class="faq"> so the structured data always matches the visible questions.
+function pageFaqLd(src){const sec=(src.match(/<section class="faq">([\s\S]*?)<\/section>/)||[])[1];if(!sec)return null;
+  const txt=h=>h.replace(/<[^>]+>/g,'').replace(/&rarr;/g,'\u2192').replace(/&middot;/g,'\u00b7').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+  const Q=[...sec.matchAll(/<details[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)].map(m=>({q:txt(m[1]),a:txt(m[2])}));if(!Q.length)return null;
+  const ld={'@context':'https://schema.org','@type':'FAQPage',mainEntity:Q.map(x=>({'@type':'Question',name:x.q,acceptedAnswer:{'@type':'Answer',text:x.a}}))};
+  return '<script type="application/ld+json">'+JSON.stringify(ld).split('<').join('\\u003c')+'</script>';}
+const RE=/<!--(site-icons|site-header|site-footer|exam-tabs|exam-faq|cert-list|faq-ld)([^>]*?)-->[\s\S]*?<!--\/\1-->/g;
 for(const p of pages){
   const f=path.join(ROOT,p);
   if(!fs.existsSync(f)){errors.push(p+': missing');continue;}
@@ -458,6 +466,7 @@ for(const p of pages){
     else if(kind==='site-header')body=N.siteHeader();
     else if(kind==='site-footer')body=N.siteFooter();
     else if(kind==='cert-list')body=N.certList(a[0]);
+    else if(kind==='faq-ld'){const b=pageFaqLd(src);if(b===null){errors.push(p+': faq-ld marker but no FAQ section');return _;}body=b;}
     else if(kind==='exam-faq'){const b=examFaq(a[0]);if(b===null){errors.push(p+': exam-faq for unknown exam '+a[0]);return _;}body=b;}
     else{if(!N.exam(a[0])){errors.push(p+': exam-tabs for unknown exam '+a[0]);return _;}body=N.examTabs(a[0],a[1]);}
     return '<!--'+kind+args+'-->'+body+'<!--/'+kind+'-->';});
