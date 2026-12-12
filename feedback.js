@@ -13,6 +13,8 @@
     WAIT=60*1000,LAST='cp-fb-at';
   var CATS=[['content','A mistake in the content'],['guide','Learning guide or lesson'],['cheat','Cheat sheet'],['tests','Practice tests or questions'],['site','Something not working'],['idea','A suggestion'],['other','Something else']];
   var WHY=['Too hard','A question or answer looks wrong','Unclear wording','Not like the real exam','Too long','Something did not work'];
+  // Picking 'Not like the real exam' shows a short prompt for what felt different (free text only).
+  var REAL='Not like the real exam';
   var EXAMS={'ccar-f':'CCAR-F','ccar-p':'CCAR-P Version 1.0','ccar-p-v2':'CCAR-P Version 1.1','ccdv-p':'CCDV-P','ccao-f':'CCAO-F','ccdv-f':'CCDV-F','aif-c01':'AIF-C01','gail':'GAIL'};
 
   // Where the reader is: an area label for the admin list, and the category to preselect.
@@ -39,13 +41,16 @@
     // One-click reasons, shown for Okay/Poor on the results prompt only.
     var whyBox=el('div',{'class':'fb-rate fb-why',role:'radiogroup','aria-label':'Main reason'});
     WHY.forEach(function(t,i){var id='fb-w'+i;whyBox.appendChild(el('label',{'for':id,'class':'fb-ro'},[el('input',{type:'radio',name:'fb-why',value:t,id:id}),el('span',{text:t})]));});
-    var whyWrap=el('div',{hidden:''},[el('div',{'class':'fb-l',text:'What was the main reason? (optional)'}),whyBox]);
+    var diffWrap=el('p',{'class':'fb-pv',hidden:'',text:'Tell us in a few words below what felt different, for example the topics, question length or question types. Please do not share actual exam questions.'});
+    var whyWrap=el('div',{hidden:''},[el('div',{'class':'fb-l',text:'What was the main reason? (optional)'}),whyBox,diffWrap]);
     function why(){var r=rating.querySelector('input:checked'),w=whyBox.querySelector('input:checked');return o.quick&&r&&+r.value<3&&w?w.value:'';}
-    function showWhy(){var r=rating.querySelector('input:checked');whyWrap.hidden=!(o.quick&&r&&+r.value<3);}
-    rating.addEventListener('change',showWhy);showWhy();
+    function showWhy(){var r=rating.querySelector('input:checked'),w=whyBox.querySelector('input:checked');whyWrap.hidden=!(o.quick&&r&&+r.value<3);
+      var real=!!(w&&w.value===REAL);diffWrap.hidden=!real;msg.placeholder=real?'What felt different from the real exam? Topics, question length, question types...':hint;}
+    rating.addEventListener('change',showWhy);whyBox.addEventListener('change',showWhy);
     var cat=el('select',{id:'fb-cat',name:'category'});
     CATS.forEach(function(c){var o=el('option',{value:c[0],text:c[1]});if(c[0]===w.cat)o.selected=true;cat.appendChild(o);});
     var msg=el('textarea',{id:'fb-msg',name:'message',rows:'5',maxlength:'2000',required:'',placeholder:'What should we know? If it is about a question or lesson, mention its number.'});
+    var hint=o.placeholder||msg.placeholder;msg.placeholder=hint;showWhy();
     var mail=el('input',{id:'fb-mail',name:'email',type:'email',maxlength:'200',autocomplete:'email',placeholder:'Only if you would like a reply'});
     // Bots fill every field; people never see this one.
     var trap=el('input',{name:'website',type:'text',tabindex:'-1',autocomplete:'off','class':'fb-hp','aria-hidden':'true'});
@@ -93,6 +98,6 @@
     if(dlg&&dlg.parentNode)dlg.parentNode.removeChild(dlg);
     dlg=build(o);
     if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
-    var m=dlg.querySelector('#fb-msg');if(m){if(o&&o.placeholder)m.placeholder=o.placeholder;m.focus();}
+    var m=dlg.querySelector('#fb-msg');if(m)m.focus();
   }};
 })();
