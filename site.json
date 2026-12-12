@@ -155,7 +155,8 @@
    ]
   }
  ],
- "general": [
+ "general": {
+ "claude": [
   {
    "url": "https://platform.claude.com/docs/en/home",
    "label": "Claude Developer Platform documentation"
@@ -173,7 +174,19 @@
    "label": "Anthropic Claude Cookbook (runnable notebooks)"
   }
  ],
- "official": [
+ "aws": [
+  {"url": "https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html", "label": "Amazon Bedrock user guide"},
+  {"url": "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html", "label": "Amazon SageMaker AI developer guide"},
+  {"url": "https://skillbuilder.aws/", "label": "AWS Skill Builder (official AWS training)"}
+ ],
+ "google": [
+  {"url": "https://cloud.google.com/vertex-ai/generative-ai/docs/overview", "label": "Google Cloud generative AI documentation (Gemini models)"},
+  {"url": "https://cloud.google.com/gemini-enterprise/docs", "label": "Gemini Enterprise documentation"},
+  {"url": "https://www.cloudskillsboost.google/paths/1951", "label": "Google Skills: Generative AI Leader learning path"}
+ ]
+ },
+ "official": {
+ "claude": [
   {
    "url": "https://anthropic-partners.skilljar.com/page/partner-certifications",
    "label": "Anthropic: Claude certifications (exams, exam guides, prep courses and registration)"
@@ -194,5 +207,19 @@
    "url": "https://claude.com/partners",
    "label": "Claude Partner Network (registration requires a partner organization)"
   }
+ ],
+ "aws": [
+  {"url": "https://aws.amazon.com/certification/", "label": "AWS Certification: all AWS certifications, exam guides and registration"},
+  {"url": "https://aws.amazon.com/certification/certified-ai-practitioner/", "label": "AWS: AWS Certified AI Practitioner (format, cost, registration, validity)"},
+  {"url": "https://aws.amazon.com/certification/policies/before-testing/", "label": "AWS Certification policies: before testing (scheduling, retakes)"},
+  {"url": "https://aws.amazon.com/certification/recertification/", "label": "AWS Certification: recertification"},
+  {"url": "https://www.pearsonvue.com/us/en/aws.html", "label": "Pearson VUE: schedule, reschedule or cancel an AWS exam"}
+ ],
+ "google": [
+  {"url": "https://cloud.google.com/learn/certification", "label": "Google Cloud: all Google Cloud certifications"},
+  {"url": "https://cloud.google.com/learn/certification/generative-ai-leader", "label": "Google Cloud: Generative AI Leader certification (format, cost, registration, renewal)"},
+  {"url": "https://services.google.com/fh/files/misc/generative_ai_leader_exam_guide_english.pdf", "label": "Google Cloud: Generative AI Leader exam guide (sections and topics)"},
+  {"url": "https://support.google.com/cloud-certification/", "label": "Google Cloud Certification Help: scheduling, policies and retakes"}
  ]
+ }
 }

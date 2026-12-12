@@ -37,6 +37,11 @@ if(contentDir)for(const v of fs.readdirSync(contentDir))for(const x of N.exams()
 // ---- site-wide Resources page ----
 const V=(fs.readFileSync(path.join(ROOT,'index.html'),'utf8').match(/site\.css\?v=([\w]+)/)||[])[1]||'1';
 const liveExams=N.exams().filter(N.live);
+// Site-wide link lists (site.json official/general) are keyed by vendor id and shown under a
+// heading per vendor, in site.json vendor order. A plain array still renders as one list.
+function resGroups(m){const li=a=>'  <ul class="res-g">\n'+a.map(g=>'    <li><a href="'+esc(g.url)+'" target="_blank" rel="noopener">'+esc(g.label)+'</a></li>').join('\n')+'\n  </ul>';
+  if(!m)return '';if(Array.isArray(m))return li(m);
+  return SITE.vendors.filter(v=>m[v.id]&&m[v.id].length).map(v=>'  <h3 class="res-v" style="font-size:.85rem;font-weight:700;color:#1B4F8A;margin:.9rem 0 0">'+esc(v.name)+'</h3>\n'+li(m[v.id])).join('\n');}
 const resHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -68,15 +73,11 @@ const resHtml=`<!DOCTYPE html>
 </div>
 <div class="container">
   <div class="cl-vh"><h2>Official certification information</h2></div>
-  <ul class="res-g">
-${(SITE.official||[]).map(g=>`    <li><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.label)}</a></li>`).join('\n')}
-  </ul>
+${resGroups(SITE.official)}
   <div class="cl-vh"><h2>By certification</h2></div>
 ${liveExams.filter(x=>!x.preview).map(x=>{const vs=x.version?String(x.version).replace(/^Version */,"v"):"",two=liveExams.filter(y=>!y.preview&&y.code===x.code).length>1;return `  <div class="cert-row"><div class="cr-m"><div class="cr-t"><span class="cr-c">${esc(x.code)}</span><span class="cr-l">${esc(x.level)}</span>${vs?'<span class="cr-l">'+esc(vs)+'</span>':""}</div><h3>${esc(x.name)}${x.version?" ("+esc(x.version)+")":""}</h3><p>Every documentation page the ${esc(x.code)} lessons cite, grouped by the exam's ${x.counts.domains} domains${x.vendor.id==="claude"?", plus runnable notebooks":""}.</p></div><div class="cr-a"><a class="cr-b cr-p" href="${x.resources}">${esc(x.code)}${two?" "+esc(vs):""} resources</a></div></div>`;}).join('\n')}
   <div class="cl-vh"><h2>Official documentation</h2></div>
-  <ul class="res-g">
-${SITE.general.map(g=>`    <li><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.label)}</a></li>`).join('\n')}
-  </ul>
+${resGroups(SITE.general)}
   <div class="notice">
     <strong>Important Note</strong>
     <p>These are links to public documentation from the certification providers, collected as an independent study aid. ${esc(SITE.name)} is not affiliated with or endorsed by Anthropic or any other certification provider.</p>
