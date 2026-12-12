@@ -175,3 +175,6 @@ a.ab-b:hover{border-color:#1B4F8A}
 /* Udemy box: collapsed on phones and tablets until "Show courses" is tapped (index.html script) */
 .promo-x{display:none;margin-left:auto;padding:.3rem .75rem;border:0;border-radius:20px;background:#fff;color:#007a87;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
 @media(max-width:859px){.promo-x{display:inline-block}.promo:not(.open) .promo-l,.promo:not(.open) .promo-all{display:none}.promo:not(.open) .promo-t{margin-bottom:0}}
+
+/* Home: the search box is the first thing under the hero since the coupon box moved below the certifications (2026-12-12). */
+.container>.cl-f:first-child{margin-top:1rem}
