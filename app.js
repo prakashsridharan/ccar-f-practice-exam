@@ -439,23 +439,28 @@ function renderStats(){const B=EX.blueprint,s=E('div',{className:'ov-stats','ari
  if(B.passScaled)tile(B.passScaled+' / '+B.scaledMax,'Pass mark');else tile(B.tiers.pass+'%','Our target');
  if(B.fee)tile(B.fee,'Exam fee');
  return s;}
-// One real question from published Test 1, answered in place. It keeps its own
-// state (tryS), so it can never touch a study or exam run's answers, but a
-// submitted answer is graded like any other and counts in Readiness.
-let tryId=null;const tryS={sel:{},sub:{},rev:{},pflag:{}};
-function tryPool(){const T=FIXED[0];if(!T)return[];const by=new Map(allQ().map(q=>[q.id,q]));return T.ids.map(id=>by.get(id)).filter(Boolean);}
-function pickTry(skip){const pool=tryPool();if(!pool.length)return null;const ql=PROG.ql||{};
- let c=pool.filter(q=>!ql[q.id]&&q.id!==skip);if(!c.length)c=pool.filter(q=>q.id!==skip);if(!c.length)c=pool;
- return c[Math.floor(Math.random()*c.length)].id;}
-function renderTryCard(){const pool=tryPool();if(!pool.length)return null;
- if(!tryId||!pool.some(q=>q.id===tryId))tryId=pickTry();const q=pool.find(q=>q.id===tryId);
+// Ten fixed sample questions from published Test 1, answered in place and shown
+// in order (TRY_N, spread over the domains round-robin in Test 1 order). They
+// keep their own state (tryS), so they never touch a study or exam run, but a
+// submitted answer is graded like any other and counts in Readiness. After the
+// tenth the card points to the full test instead of repeating.
+const TRY_N=10;let tryI=null;const tryS={sel:{},sub:{},rev:{},pflag:{}};
+function tryPool(){const T=FIXED[0];if(!T)return[];const by=new Map(allQ().map(q=>[q.id,q]));
+ const qs=T.ids.map(id=>by.get(id)).filter(Boolean),g=new Map();qs.forEach(q=>{if(!g.has(q.domain))g.set(q.domain,[]);g.get(q.domain).push(q);});
+ const ds=[...g.keys()].sort((x,y)=>x-y),out=[];while(out.length<Math.min(TRY_N,qs.length))ds.forEach(d=>{const l=g.get(d);if(l.length&&out.length<TRY_N)out.push(l.shift());});return out;}
+function firstTry(){const pool=tryPool(),ql=PROG.ql||{};const i=pool.findIndex(q=>!ql[q.id]);return i<0?0:i;}
+function renderTryCard(){const pool=tryPool();if(!pool.length)return null;if(tryI===null)tryI=firstTry();
+ const n=pool.length,cur=PROG.cur&&PROG.cur.t===1,start=E('button',{type:'button',className:'btn btn-p',onClick:()=>cur?resumePractice():startPractice(1)},(cur?'Resume ':'Start ')+FIXED[0].title+' (Exam mode)');
  const p=E('section',{className:'panel try-card','aria-label':'Try a question'});
- p.appendChild(E('div',{className:'try-h'},E('h2',null,'Try a question'),E('span',null,'From '+FIXED[0].title)));
+ if(tryI>=n){p.appendChild(E('div',{className:'try-h'},E('h2',null,'Try a question'),E('span',null,n+' samples from '+FIXED[0].title)));
+  p.appendChild(E('p',{className:'ov-p'},'That was the last of the '+n+' sample questions. For more, take '+FIXED[0].title+' in Exam mode ('+FIXED[0].ids.length+' questions, timed) or open it in Study mode.'));
+  const acts=E('div',{className:'try-acts'});acts.appendChild(E('button',{type:'button',className:'btn btn-g',onClick:()=>{tryS.sel={};tryS.sub={};tryS.rev={};tryI=0;render();}},'Start the samples again'));acts.appendChild(start);p.appendChild(acts);return p;}
+ const q=pool[tryI];
+ p.appendChild(E('div',{className:'try-h'},E('h2',null,'Try a question'),E('span',null,'Sample '+(tryI+1)+' of '+n+' from '+FIXED[0].title)));
  p.appendChild(renderQCard(q,{state:tryS}));
  const acts=E('div',{className:'try-acts'});
- acts.appendChild(E('button',{type:'button',className:'btn btn-g',onClick:()=>{const old=tryId;delete tryS.sel[old];delete tryS.sub[old];delete tryS.rev[old];tryId=pickTry(old);render();}},'Another question'));
- acts.appendChild(E('button',{type:'button',className:'btn btn-p',onClick:()=>PROG.cur&&PROG.cur.t===1?resumePractice():startPractice(1)},(PROG.cur&&PROG.cur.t===1?'Resume ':'Start ')+FIXED[0].title+' (Exam mode)'));
- p.appendChild(acts);return p;}
+ acts.appendChild(E('button',{type:'button',className:'btn btn-g',onClick:()=>{tryI++;render();}},tryI+1<n?'Next sample':'Finish samples'));
+ acts.appendChild(start);p.appendChild(acts);return p;}
 function renderDomainCards(){const p=E('section',{className:'panel',style:{margin:'0 0 1rem'}});
  p.appendChild(E('h2',{className:'ov-h'},'Exam '+DWC+'s'));
  p.appendChild(E('p',{className:'ov-p'},EX.copy.domainsIntro));

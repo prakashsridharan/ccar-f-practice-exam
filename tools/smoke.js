@@ -45,10 +45,13 @@ ok('home overview: stats, try a question, domains, FAQ',()=>{run('renderHome()')
  const st_=find(app,n=>n.className==='ov-stats');if(!st_)throw new Error('no stats strip');const sv=text(st_);
  [run('BQ.length'),run('FIXED.length'),run('EX.blueprint.questionCount'),(run('EX.blueprint.passScaled')||run('EX.blueprint.tiers.pass'))].forEach(v=>{if(!sv.includes(String(v)))throw new Error('stats lack '+v)});
  if(run('LESSONS.length')&&!sv.includes(String(run('LESSONS.length'))))throw new Error('stats lack lesson count');
- const t1=new Set(run('FIXED[0].ids'));if(!t1.has(run('tryId')))throw new Error('sample '+run('tryId')+' not in Test 1');
- if(run('tryPool().some(q=>!FIXED[0].ids.includes(q.id))'))throw new Error('sample pool outside Test 1');
- for(let i=0;i<20;i++){const id=run('tryId=pickTry(tryId)');if(!t1.has(id))throw new Error('picked '+id);}
- run("tryS.sel[tryId]=[allQ().find(q=>q.id===tryId).answer[0]];renderHome()");if(run('st.sel[tryId]'))throw new Error('sample answer leaked into st');run('tryS.sel={}');
+ const t1=new Set(run('FIXED[0].ids')),pool=run('tryPool().map(q=>q.id)');
+ if(pool.length!==Math.min(10,t1.size))throw new Error('sample pool is '+pool.length+', want 10');if(new Set(pool).size!==pool.length)throw new Error('duplicate samples');
+ pool.forEach(id=>{if(!t1.has(id))throw new Error('sample '+id+' not in Test 1')});if(String(run('tryPool().map(q=>q.id)'))!==String(pool))throw new Error('sample pool not stable');
+ const seen=[];run('tryI=0');for(let k=0;k<pool.length;k++){run('renderHome()');seen.push(run('tryPool()[tryI].id'));run('tryI++');}
+ if(new Set(seen).size!==pool.length)throw new Error('samples repeat while stepping');
+ run('renderHome()');if(!text(run("document.getElementById('app')")).includes('last of the'))throw new Error('no end message after the last sample');run('tryI=0');
+ run("tryS.sel[tryPool()[0].id]=[tryPool()[0].answer[0]];renderHome()");if(run('st.sel[tryPool()[0].id]'))throw new Error('sample answer leaked into st');run('tryS.sel={}');
  const faq=run('EX.copy.faq||[]');let nd=0;const cnt=n=>{if(n.tagName==='DETAILS')nd++;(n.children||[]).forEach(cnt);};cnt(app);
  if(nd!==faq.length)throw new Error('FAQ items '+nd+' != '+faq.length);
  if(faq.length){const m=html.match(/<script type="application\/ld\+json">\s*(\{[^<]*"FAQPage"[^<]*\})\s*<\/script>/);if(!m)throw new Error('shell has no FAQPage JSON-LD');
