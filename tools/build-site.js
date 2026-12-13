@@ -80,7 +80,7 @@ ${liveExams.filter(x=>!x.preview).map(x=>{const vs=x.version?String(x.version).r
 ${resGroups(SITE.general)}
   <div class="notice">
     <strong>Important Note</strong>
-    <p>These are links to public documentation from the certification providers, collected as an independent study aid. ${esc(SITE.name)} is not affiliated with or endorsed by Anthropic or any other certification provider.</p>
+    <p>These are links to public documentation from the certification providers, collected as an independent study aid. ${esc(SITE.name)} is not affiliated with or endorsed by Anthropic, AWS, Google or any other certification provider.</p>
   </div>
 </div>
 <!--site-footer--><!--/site-footer-->
@@ -164,7 +164,7 @@ const privHtml=`<!DOCTYPE html>
 
   <div class="notice">
     <strong>Important Note</strong>
-    <p>${esc(SITE.name)} is an independent study aid, not affiliated with or endorsed by Anthropic or any other certification provider.</p>
+    <p>${esc(SITE.name)} is an independent study aid, not affiliated with or endorsed by Anthropic, AWS, Google or any other certification provider.</p>
   </div>
 </div>
 <!--site-footer--><!--/site-footer-->
@@ -244,7 +244,7 @@ if(A){
   <p>Use the Feedback button on any page, or email <a href="mailto:${CONTACT}">${CONTACT}</a>. Corrections are made as soon as they are checked.</p>
   <div class="notice">
     <strong>Important Note</strong>
-    <p>${esc(SITE.name)} is an independent study aid, not affiliated with or endorsed by Anthropic or any other certification provider.</p>
+    <p>${esc(SITE.name)} is an independent study aid, not affiliated with or endorsed by Anthropic, AWS, Google or any other certification provider.</p>
   </div>
 </div>
 <!--site-footer--><!--/site-footer-->
