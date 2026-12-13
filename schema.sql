@@ -189,9 +189,13 @@ GRANT EXECUTE ON FUNCTION is_admin() TO anon, authenticated;
 -- they record visits too, each with a fresh visitor ID. They are kept in the table but counted
 -- apart, by user agent. Note 'linkedinbot', not 'linkedin': the LinkedIn app's own browser
 -- (real people opening a shared post) has "LinkedInApp" in its user agent.
+-- 2026-12-13: Meta's crawler ("... Chrome/145 Safari/537.36 (compatible; meta-webindexer/...)")
+-- has no "bot" in its name and was about 870 of the ~3,000 weekly visitors, one fresh ID per
+-- lesson page. "(compatible;" catches crawlers that append their name to a browser user agent;
+-- current real browsers do not use it. Lightpanda is a headless browser.
 CREATE OR REPLACE FUNCTION is_crawler(p_ua TEXT)
 RETURNS BOOLEAN LANGUAGE sql IMMUTABLE AS $f$
-  SELECT COALESCE(p_ua, '') ~* '(bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|python|curl|wget|java/|go-http|phantom|selenium|puppeteer|playwright)';
+  SELECT COALESCE(p_ua, '') ~* '(bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|python|curl|wget|java/|go-http|phantom|selenium|puppeteer|playwright|webindexer|lightpanda|\(compatible;)';
 $f$;
 
 -- Dropped and recreated rather than CREATE OR REPLACE: adding a parameter
