@@ -65,7 +65,7 @@ function admInit(){
       var meta=document.createElement('div');meta.className='adm-fm';
       var a=document.createElement('a');a.href=f.path||'/';a.target='_blank';a.rel='noopener';a.textContent=f.area||f.path||'page';
       meta.appendChild(document.createTextNode(String(f.created_at||'').replace('T',' ').slice(0,16)+' · '));meta.appendChild(a);
-      meta.appendChild(document.createTextNode(' · '+(CAT[f.category]||f.category)+(f.rating?' · '+RATE[f.rating]:'')));
+      meta.appendChild(document.createTextNode(' · '+(CAT[f.category]||f.category)+(f.rating?' · '+RATE[f.rating]:'')+(f.quote?' · OK to quote':'')));
       var m=document.createElement('p');m.className='adm-fx';m.textContent=f.message;
       var foot=document.createElement('div');foot.className='adm-ff';
       if(f.email){var e=document.createElement('a');e.href='mailto:'+f.email+'?subject='+encodeURIComponent('Re: your CertPrep feedback');e.textContent='Reply to '+f.email;foot.appendChild(e);}
@@ -77,7 +77,7 @@ function admInit(){
   document.querySelectorAll('.adm-fbf[data-f]').forEach(function(b){b.addEventListener('click',function(){fbFilter=b.getAttribute('data-f');
     document.querySelectorAll('.adm-fbf[data-f]').forEach(function(x){x.classList.toggle('on',x===b);});drawFb();});});
   document.getElementById('adm-fbcsv').addEventListener('click',function(){if(!FB||!FB.length)return;
-    var cols=['created_at','status','area','path','page_title','category','rating','message','email'];
+    var cols=['created_at','status','area','path','page_title','category','rating','message','email','quote'];
     var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';};
     var csv=[cols.join(',')].concat(FB.map(function(f){return cols.map(function(c){return q(f[c]);}).join(',');})).join('\n');
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='certprep-feedback-'+new Date().toISOString().slice(0,10)+'.csv';

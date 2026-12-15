@@ -364,6 +364,8 @@ CREATE TABLE IF NOT EXISTS feedback (
   ua          TEXT NOT NULL DEFAULT '' CHECK (char_length(ua) <= 200),
   status      TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','done'))
 );
+-- 2026-12-15: the sender ticked "OK to show this comment on the site" (no name or email shown).
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS quote BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE feedback ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Anyone can send feedback" ON feedback;
 CREATE POLICY "Anyone can send feedback" ON feedback FOR INSERT TO anon, authenticated WITH CHECK (status = 'new');
@@ -375,7 +377,7 @@ CREATE OR REPLACE FUNCTION feedback_list(p_days INT DEFAULT 365)
 RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT CASE WHEN is_admin() THEN COALESCE((
     SELECT json_agg(f ORDER BY f.created_at DESC) FROM (
-      SELECT id, created_at, path, page_title, area, rating, category, message, email, status
+      SELECT id, created_at, path, page_title, area, rating, category, message, email, status, quote
       FROM feedback WHERE created_at > now() - make_interval(days => p_days)
       ORDER BY created_at DESC LIMIT 500) f), '[]'::json) END;
 $$;

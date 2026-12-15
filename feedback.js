@@ -51,6 +51,11 @@
     CATS.forEach(function(c){var o=el('option',{value:c[0],text:c[1]});if(c[0]===w.cat)o.selected=true;cat.appendChild(o);});
     var msg=el('textarea',{id:'fb-msg',name:'message',rows:'5',maxlength:'2000',required:'',placeholder:'What should we know? If it is about a question or lesson, mention its number.'});
     var hint=o.placeholder||msg.placeholder;msg.placeholder=hint;showWhy();
+    // Consent to quote (2026-12-15): shown only once there is a comment; unticked by default.
+    var quote=el('input',{type:'checkbox',id:'fb-quote',name:'quote'});
+    var quoteWrap=el('label',{'for':'fb-quote','class':'fb-pv',hidden:'',style:'display:flex;gap:.45rem;align-items:flex-start;color:#1A2E45;font-size:.8rem;cursor:pointer'},[quote,el('span',{text:'OK to show this comment on the site (without your name or email)'})]);
+    function showQuote(){var on=msg.value.trim().length>=3;quoteWrap.hidden=!on;if(on)quoteWrap.style.display='flex';else{quoteWrap.style.display='none';quote.checked=false;}}
+    msg.addEventListener('input',showQuote);showQuote();
     var mail=el('input',{id:'fb-mail',name:'email',type:'email',maxlength:'200',autocomplete:'email',placeholder:'Only if you would like a reply'});
     // Bots fill every field; people never see this one.
     var trap=el('input',{name:'website',type:'text',tabindex:'-1',autocomplete:'off','class':'fb-hp','aria-hidden':'true'});
@@ -60,14 +65,16 @@
       el('p',{'class':'fb-where',text:'About: '+w.area+(o.about?' · '+o.about:document.title?' · '+document.title.split(' - ')[0]:'')}),
       el('div',{'class':'fb-l',text:'How was it? (optional)'}),rating,whyWrap,
       el('label',{'class':'fb-l','for':'fb-cat',text:'What is it about?'}),cat,
-      el('label',{'class':'fb-l','for':'fb-msg',text:'Your feedback'}),msg,
+      el('label',{'class':'fb-l','for':'fb-msg',text:'Your feedback'}),msg,quoteWrap,
       el('label',{'class':'fb-l','for':'fb-mail',text:'Email (optional)'}),mail,trap,
       el('p',{'class':'fb-pv',text:'We store your message, this page’s address and, only if you add it, your email. See the privacy page.'}),
       el('div',{'class':'fb-acts'},[el('button',{type:'button','class':'fb-cancel',text:'Cancel'}),send]),note]);
     var box=el('dialog',{'class':'fb-d','aria-labelledby':'fb-t'},[
       el('div',{'class':'fb-hd'},[el('h2',{id:'fb-t',text:'Send feedback'}),el('button',{type:'button','class':'fb-x','aria-label':'Close',text:'×'})]),form]);
     function row(m){var r=rating.querySelector('input:checked');return{path:(location.pathname+location.hash).slice(0,300),page_title:(document.title||'').slice(0,200),area:w.area.slice(0,60),
-      rating:r?+r.value:null,category:cat.value,message:m.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200)};}
+      rating:r?+r.value:null,category:cat.value,message:m.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200),quote:quote.checked&&m.length>=3&&!/^\(Rating only/.test(m)};}
+    // The quote column (schema.sql section 6) may not exist yet: send it only when ticked, and on a 400 retry without it.
+    function postRow(x){if(!x.quote)delete x.quote;return post(x).then(function(res){if(res.status===400&&'quote' in x){delete x.quote;return post(x);}return res;});}
     function close(){box.close();}
     box.querySelector('.fb-x').addEventListener('click',close);
     form.querySelector('.fb-cancel').addEventListener('click',close);
@@ -82,7 +89,7 @@
       if(Date.now()-last<WAIT){note.textContent='Thanks, we have just received feedback from you. Please wait a minute before sending more.';note.classList.add('err');return;}
       if(trap.value){sent=true;done();return;}// quietly drop bot submissions
       send.disabled=true;note.textContent='Sending...';
-      post(row(text.length<3?'(Rating only'+(o.about?', '+o.about:'')+(why()?'; reason: '+why():'')+')':((o.about?o.about+': ':'')+(why()?'['+why()+'] ':'')+text).trim()))
+      postRow(row(text.length<3?'(Rating only'+(o.about?', '+o.about:'')+(why()?'; reason: '+why():'')+')':((o.about?o.about+': ':'')+(why()?'['+why()+'] ':'')+text).trim()))
         .then(function(res){if(!res.ok)throw new Error(res.status);sent=true;try{localStorage.setItem(LAST,String(Date.now()));}catch(x){}done();})
         .catch(function(){send.disabled=false;note.textContent='Sorry, it could not be sent right now. Please try again, or email contact@pratechlabs.com.';note.classList.add('err');});
     });
