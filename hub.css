@@ -178,3 +178,8 @@ a.ab-b:hover{border-color:#1B4F8A}
 
 /* Home: the search box is the first thing under the hero since the coupon box moved below the certifications (2026-12-12). */
 .container>.cl-f:first-child{margin-top:1rem}
+/* Gumroad strip in the coupon box: full width, links side by side (2026-12-16) */
+.promo-g{grid-column:1/-1}
+.promo-g h3 small{font-size:.72rem;font-weight:500;color:var(--text-2);margin-left:.35rem}
+.promo-gl{display:grid;grid-template-columns:1fr;gap:0 1.4rem}
+@media(min-width:620px){.promo-gl{grid-template-columns:1fr 1fr}.promo-gl .promo-b+.promo-b{border-top:0}}
