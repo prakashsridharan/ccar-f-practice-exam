@@ -183,3 +183,7 @@ a.ab-b:hover{border-color:#1B4F8A}
 .promo-g h3 small{font-size:.72rem;font-weight:500;color:var(--text-2);margin-left:.35rem}
 .promo-gl{display:grid;grid-template-columns:1fr;gap:0 1.4rem}
 @media(min-width:620px){.promo-gl{grid-template-columns:1fr 1fr}.promo-gl .promo-b+.promo-b{border-top:0}}
+.promo-g h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem .35rem}
+.promo-g h3 small{margin-left:0}
+.promo-ga{margin-left:auto;font-size:.74rem;font-weight:700;color:#C0522A;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.promo-ga:hover{color:var(--ac-h)}
