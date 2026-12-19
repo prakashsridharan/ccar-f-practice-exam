@@ -111,7 +111,7 @@ if(ARTS.length){
     author:{'@type':'Person',name:AU},
     mainEntity:{'@type':'ItemList',itemListElement:ARTS.map((a,i)=>({'@type':'ListItem',position:i+1,
       item:Object.assign({'@type':kindOf(a)==='Post'?'SocialMediaPosting':'Article',headline:a.title,url:a.url,author:{'@type':'Person',name:AU},publisher:{'@type':'Organization',name:platOf(a)}},a.date?{datePublished:a.date}:{})}))}};
-  const arDesc='Articles by '+AU+' on AI certifications and enterprise AI, published on '+PLATS+'.';
+  const arDesc='Articles by '+AU+' on AI, certifications, enterprise architecture and more, published on '+PLATS+'.';
   const arHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -140,7 +140,7 @@ if(ARTS.length){
 <!--site-header--><!--/site-header-->
 <div class="hdr">
   <h1>Articles</h1>
-  <div class="sub">Articles and posts on certification preparation and enterprise AI, published on ${esc(PLATS)}. Each opens on its own site in a new tab.</div>
+  <div class="sub">Articles and posts on AI, certifications, enterprise architecture and more, published on ${esc(PLATS)}. Each opens on its own site in a new tab.</div>
 </div>
 <div class="container">
 ${ARTS.map(a=>{const pl=platOf(a),d=fmtD(a.date),k=kindOf(a);return `  <div class="cert-row"><div class="cr-m"><div class="cr-t"><span class="cr-c">${esc(pl)}</span><span class="cr-l">${esc(k)}</span>${d?'<span class="cr-l">'+esc(d)+'</span>':''}</div><h3>${esc(a.title)}</h3>${a.summary?'<p>'+esc(a.summary)+'</p>':''}</div><div class="cr-a"><a class="cr-b cr-p" href="${esc(a.url)}" target="_blank" rel="noopener me" data-art data-course="${esc(pl+': '+a.title)}">Read the ${esc(k.toLowerCase())}</a></div></div>`;}).join('\n')}
