@@ -102,13 +102,15 @@ for(const [i,a] of ARTS.entries()){
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const fmtD=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[3])+' '+MON[m[2]-1]+' '+m[1]:'';};
 const platOf=a=>a.platform||(/linkedin\.com/.test(a.url)?'LinkedIn':/medium\.com/.test(a.url)?'Medium':'Article');
+// kind: 'Article' or 'Post'; set it in site.json, or it comes from the URL (LinkedIn /pulse/ and Medium are articles).
+const kindOf=a=>a.kind||(/linkedin\.com\/(posts|feed)\//.test(a.url)?'Post':'Article');
 const PLATS=[...new Set(ARTS.map(platOf))].join(' and ');
 const AU=SITE.author&&SITE.author.name||'Prakash Sridharan';
 if(ARTS.length){
   const arLd={'@context':'https://schema.org','@type':'CollectionPage',name:'Articles',url:URL_+'/articles/',
     author:{'@type':'Person',name:AU},
     mainEntity:{'@type':'ItemList',itemListElement:ARTS.map((a,i)=>({'@type':'ListItem',position:i+1,
-      item:Object.assign({'@type':'Article',headline:a.title,url:a.url,author:{'@type':'Person',name:AU},publisher:{'@type':'Organization',name:platOf(a)}},a.date?{datePublished:a.date}:{})}))}};
+      item:Object.assign({'@type':kindOf(a)==='Post'?'SocialMediaPosting':'Article',headline:a.title,url:a.url,author:{'@type':'Person',name:AU},publisher:{'@type':'Organization',name:platOf(a)}},a.date?{datePublished:a.date}:{})}))}};
   const arDesc='Articles by '+AU+' on AI certifications and enterprise AI, published on '+PLATS+'.';
   const arHtml=`<!DOCTYPE html>
 <html lang="en">
@@ -138,10 +140,10 @@ if(ARTS.length){
 <!--site-header--><!--/site-header-->
 <div class="hdr">
   <h1>Articles</h1>
-  <div class="sub">Posts on certification preparation and enterprise AI, published on ${esc(PLATS)}. Each opens on its own site in a new tab.</div>
+  <div class="sub">Articles and posts on certification preparation and enterprise AI, published on ${esc(PLATS)}. Each opens on its own site in a new tab.</div>
 </div>
 <div class="container">
-${ARTS.map(a=>{const pl=platOf(a),d=fmtD(a.date);return `  <div class="cert-row"><div class="cr-m"><div class="cr-t"><span class="cr-c">${esc(pl)}</span>${d?'<span class="cr-l">'+esc(d)+'</span>':''}</div><h3>${esc(a.title)}</h3>${a.summary?'<p>'+esc(a.summary)+'</p>':''}</div><div class="cr-a"><a class="cr-b cr-p" href="${esc(a.url)}" target="_blank" rel="noopener me" data-art data-course="${esc(pl+': '+a.title)}">Read on ${esc(pl)}</a></div></div>`;}).join('\n')}
+${ARTS.map(a=>{const pl=platOf(a),d=fmtD(a.date),k=kindOf(a);return `  <div class="cert-row"><div class="cr-m"><div class="cr-t"><span class="cr-c">${esc(pl)}</span><span class="cr-l">${esc(k)}</span>${d?'<span class="cr-l">'+esc(d)+'</span>':''}</div><h3>${esc(a.title)}</h3>${a.summary?'<p>'+esc(a.summary)+'</p>':''}</div><div class="cr-a"><a class="cr-b cr-p" href="${esc(a.url)}" target="_blank" rel="noopener me" data-art data-course="${esc(pl+': '+a.title)}">Read the ${esc(k.toLowerCase())}</a></div></div>`;}).join('\n')}
 </div>
 <!--site-footer--><!--/site-footer-->
 <script src="/site.js?v=${V}"></script>
