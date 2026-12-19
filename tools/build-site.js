@@ -92,7 +92,7 @@ fs.mkdirSync(path.join(ROOT,'resources'),{recursive:true});
 fs.writeFileSync(path.join(ROOT,'resources','index.html'),resHtml);
 
 // ---- Articles (/articles/): the author's own posts on LinkedIn, Medium and elsewhere, from site.json articles ----
-// Each entry: {title, url, platform, date: 'YYYY-MM-DD', summary}. Newest first. The page, its menu item,
+// Each entry: {title, url, platform, date: 'YYYY-MM-DD', summary, topic, mins, kind?, series?, part?}; a series is also a filter. Newest first. The page, its menu item,
 // footer link, sitemap entry and llms.txt line exist only while the list has entries.
 const ARTS=N.hasArticles()?SITE.articles.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))):[];
 for(const [i,a] of ARTS.entries()){
@@ -135,21 +135,21 @@ const AR_CSS=`<style>
 @media (prefers-reduced-motion:reduce){.ar-r{transition:none}}
 </style>`;
 function arBody(){
-  const meta=a=>[kindOf(a),platOf(a)].concat(a.mins?[a.mins+' min read']:[]);
+  const meta=a=>(a.series?[a.series+(a.part?' #'+a.part:'')]:[]).concat([kindOf(a),platOf(a)]).concat(a.mins?[a.mins+' min read']:[]);
   const link=(a,cls,text)=>'<a class="'+cls+'" href="'+esc(a.url)+'" target="_blank" rel="noopener me" data-art data-course="'+esc(platOf(a)+': '+a.title)+'">'+text+'</a>';
   const short=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[3])+' '+MON[m[2]-1].slice(0,3)+' '+m[1]:'';};
   // Filter order: site.json articleTopics first, then any other topic in the order it first appears.
-  const used=new Set(ARTS.map(a=>a.topic).filter(Boolean)),topics=[...new Set([...(SITE.articleTopics||[]).filter(t=>used.has(t)),...used])];
+  const used=new Set(ARTS.flatMap(a=>[a.topic,a.series]).filter(Boolean)),topics=[...new Set([...(SITE.articleTopics||[]).filter(t=>used.has(t)),...used])];
   return ''+
     '<div class="ar-h">'+(topics.length>1?'<div class="ar-t" role="group" aria-label="Filter by topic" hidden><button type="button" aria-pressed="true" data-t="">All</button>'+topics.map(t=>'<button type="button" aria-pressed="false" data-t="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div>':'')+'</div>\n'+
-    '<ul class="ar-l">\n'+ARTS.map(a=>'  <li class="ar-r" data-t="'+esc(a.topic||'')+'"><time datetime="'+esc(a.date||'')+'">'+esc(short(a.date))+'</time>'+
+    '<ul class="ar-l">\n'+ARTS.map(a=>'  <li class="ar-r" data-t="'+esc(a.topic||'')+'" data-s="'+esc(a.series||'')+'"><time datetime="'+esc(a.date||'')+'">'+esc(short(a.date))+'</time>'+
       '<div><h3>'+link(a,'',esc(a.title))+'</h3>'+(a.summary?'<p>'+esc(a.summary)+'</p>':'')+'</div>'+
       '<div class="ar-m">'+meta(a).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div></li>').join('\n')+'\n</ul>\n'+
     '<p class="ar-none" hidden>Nothing under this topic yet.</p>\n'+
     '<script>(function(){var g=document.querySelector(".ar-t");if(!g)return;g.hidden=false;var rows=[].slice.call(document.querySelectorAll(".ar-r")),none=document.querySelector(".ar-none");'+
     'g.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var t=b.getAttribute("data-t"),n=0;'+
     '[].forEach.call(g.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});'+
-    'rows.forEach(function(r){var on=!t||r.getAttribute("data-t")===t;r.hidden=!on;if(on)n++;});none.hidden=n>0;});})();</script>';
+    'rows.forEach(function(r){var on=!t||r.getAttribute("data-t")===t||r.getAttribute("data-s")===t;r.hidden=!on;if(on)n++;});none.hidden=n>0;});})();</script>';
 }
 if(ARTS.length){
   const arLd={'@context':'https://schema.org','@type':'CollectionPage',name:'Blog / Articles',url:URL_+'/articles/',
