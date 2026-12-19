@@ -106,6 +106,73 @@ const platOf=a=>a.platform||(/linkedin\.com/.test(a.url)?'LinkedIn':/medium\.com
 const kindOf=a=>a.kind||(/linkedin\.com\/(posts|feed)\//.test(a.url)?'Post':'Article');
 const PLATS=[...new Set(ARTS.map(platOf))].join(' and ');
 const AU=SITE.author&&SITE.author.name||'Prakash Sridharan';
+// Layout: the newest piece as a large card with the next two beside it, then every piece as a list row
+// (date | title and summary | type, platform, read time), filtered by topic chips (site.json topic).
+// Without JavaScript the chips stay hidden and every row shows. Styles are inline: only this page uses them.
+const AR_CSS=`<style>
+.ar{max-width:1080px;margin:0 auto;padding:1.5rem 1.25rem 2.5rem}
+.ar-top{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:1rem;margin-bottom:2.25rem}
+.ar-side{display:grid;gap:1rem}
+.ar-c{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid #dce1e8;border-radius:14px;padding:1.2rem 1.3rem;box-shadow:0 1px 2px rgba(26,46,69,.05),0 8px 24px -16px rgba(26,46,69,.25);transition:border-color .15s,box-shadow .15s}
+.ar-c:hover{border-color:#1B4F8A;box-shadow:0 1px 2px rgba(26,46,69,.08),0 14px 30px -16px rgba(26,46,69,.4)}
+.ar-c h3{font-size:1.02rem;line-height:1.35;color:#1A2E45;margin:.55rem 0 .45rem}
+.ar-c p{font-size:.86rem;line-height:1.55;color:#4a5a6e;margin:0 0 .8rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ar-c a.ar-x{position:absolute;inset:0;border-radius:14px}
+.ar-c a.ar-x:focus-visible{outline:3px solid #0097A7;outline-offset:2px}
+.ar-m{font:500 .7rem 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#5b6b80}
+.ar-f{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:1rem;font:500 .74rem 'JetBrains Mono',monospace;color:#5b6b80}
+.ar-f b{color:#1B4F8A;font-weight:600}
+.ar-big{background:linear-gradient(150deg,#1B4F8A 0%,#1A2E45 100%);border-color:#1B4F8A;color:#fff;padding:1.8rem 1.9rem;min-height:19rem}
+.ar-big .ar-m,.ar-big .ar-f{color:#c9d8ea}.ar-big .ar-f{border-top:1px solid rgba(255,255,255,.18);padding-top:.9rem}
+.ar-big .ar-f b{color:#7fd3dd}
+.ar-big h3{font-size:1.55rem;line-height:1.25;color:#fff;margin-top:auto;padding-top:2.5rem}
+.ar-big p{color:#dbe6f3;font-size:.95rem;-webkit-line-clamp:4}
+.ar-new{display:inline-block;background:#0097A7;color:#fff;border-radius:6px;padding:.18rem .5rem;margin-right:.5rem;font-weight:600}
+.ar-h{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin:0 0 .5rem}
+.ar-h h2{font-size:1.3rem;color:#1A2E45;margin:0}
+.ar-t{display:flex;flex-wrap:wrap;gap:.4rem}
+.ar-t button{font:600 .8rem Inter,sans-serif;color:#1A2E45;background:#fff;border:1px solid #cfd7e2;border-radius:999px;padding:.4rem .85rem;cursor:pointer}
+.ar-t button:hover{border-color:#1B4F8A}
+.ar-t button[aria-pressed="true"]{background:#1B4F8A;border-color:#1B4F8A;color:#fff}
+.ar-l{list-style:none;margin:0;padding:0;border-top:1px solid #dce1e8}
+.ar-r{position:relative;display:grid;grid-template-columns:7.5rem minmax(0,1fr) auto;gap:1.25rem;padding:1.05rem .6rem;border-bottom:1px solid #dce1e8;transition:background .15s}
+.ar-r:hover{background:rgba(27,79,138,.04)}
+.ar-r time{font:500 .78rem 'JetBrains Mono',monospace;color:#5b6b80;padding-top:.15rem}
+.ar-r h3{font-size:1rem;line-height:1.4;margin:0 0 .3rem}
+.ar-r h3 a{color:#1A2E45;text-decoration:none}.ar-r h3 a::after{content:"";position:absolute;inset:0}
+.ar-r:hover h3 a{color:#1B4F8A;text-decoration:underline}
+.ar-r p{font-size:.87rem;line-height:1.55;color:#4a5a6e;margin:0}
+.ar-r .ar-m{text-align:right;white-space:nowrap;padding-top:.2rem}
+.ar-r .ar-m span{display:block}
+.ar [hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ar-none{padding:1.5rem .6rem;color:#5b6b80;font-size:.9rem}
+@media(max-width:860px){.ar-top{grid-template-columns:1fr}.ar-big{min-height:0}.ar-big h3{padding-top:1.5rem;font-size:1.3rem}}
+@media(max-width:620px){.ar-r{grid-template-columns:1fr;gap:.35rem}.ar-r .ar-m{text-align:left;white-space:normal;order:-1}.ar-r .ar-m span{display:inline}.ar-r .ar-m span+span::before{content:"\\00a0\\00b7\\00a0"}.ar-r time{order:-2}}
+@media (prefers-reduced-motion:reduce){.ar-c,.ar-r{transition:none}}
+</style>`;
+function arBody(){
+  const meta=a=>[kindOf(a),platOf(a)].concat(a.mins?[a.mins+' min read']:[]);
+  const link=(a,cls,text)=>'<a class="'+cls+'" href="'+esc(a.url)+'" target="_blank" rel="noopener me" data-art data-course="'+esc(platOf(a)+': '+a.title)+'">'+text+'</a>';
+  const card=(a,big)=>'  <article class="ar-c'+(big?' ar-big':'')+'">'+
+    '<div class="ar-m">'+(big?'<span class="ar-new">Latest</span>':'')+esc(meta(a).join(' \u00b7 '))+'</div>'+
+    '<h3>'+esc(a.title)+'</h3>'+(a.summary?'<p>'+esc(a.summary)+'</p>':'')+
+    '<div class="ar-f"><span>'+esc(fmtD(a.date))+'</span><b>Read on '+esc(platOf(a))+' &rarr;</b></div>'+
+    link(a,'ar-x','<span class="vh">'+esc(a.title)+' (opens '+esc(platOf(a))+' in a new tab)</span>')+'</article>';
+  const short=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[3])+' '+MON[m[2]-1].slice(0,3)+' '+m[1]:'';};
+  const topics=[...new Set(ARTS.map(a=>a.topic).filter(Boolean))];
+  const top=ARTS.length>=3?'<div class="ar-top">\n'+card(ARTS[0],true)+'\n  <div class="ar-side">\n'+ARTS.slice(1,3).map(a=>card(a,false)).join('\n')+'\n  </div>\n</div>\n':'';
+  return top+
+    '<div class="ar-h"><h2>All articles and posts</h2>'+(topics.length>1?'<div class="ar-t" role="group" aria-label="Filter by topic" hidden><button type="button" aria-pressed="true" data-t="">All</button>'+topics.map(t=>'<button type="button" aria-pressed="false" data-t="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div>':'')+'</div>\n'+
+    '<ul class="ar-l">\n'+ARTS.map(a=>'  <li class="ar-r" data-t="'+esc(a.topic||'')+'"><time datetime="'+esc(a.date||'')+'">'+esc(short(a.date))+'</time>'+
+      '<div><h3>'+link(a,'',esc(a.title))+'</h3>'+(a.summary?'<p>'+esc(a.summary)+'</p>':'')+'</div>'+
+      '<div class="ar-m">'+meta(a).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div></li>').join('\n')+'\n</ul>\n'+
+    '<p class="ar-none" hidden>Nothing under this topic yet.</p>\n'+
+    '<script>(function(){var g=document.querySelector(".ar-t");if(!g)return;g.hidden=false;var rows=[].slice.call(document.querySelectorAll(".ar-r")),none=document.querySelector(".ar-none");'+
+    'g.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var t=b.getAttribute("data-t"),n=0;'+
+    '[].forEach.call(g.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});'+
+    'rows.forEach(function(r){var on=!t||r.getAttribute("data-t")===t;r.hidden=!on;if(on)n++;});none.hidden=n>0;});})();</script>';
+}
 if(ARTS.length){
   const arLd={'@context':'https://schema.org','@type':'CollectionPage',name:'Blog / Articles',url:URL_+'/articles/',
     author:{'@type':'Person',name:AU},
@@ -134,6 +201,7 @@ if(ARTS.length){
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/hub.css?v=${V}">
 <link rel="stylesheet" href="/site.css?v=${V}">
+${AR_CSS}
 <script type="application/ld+json">${JSON.stringify(arLd)}</script>
 </head>
 <body>
@@ -142,9 +210,9 @@ if(ARTS.length){
   <h1>Blog / Articles</h1>
   <div class="sub">Articles and posts on AI, certifications, enterprise architecture and more, published on ${esc(PLATS)}. Each opens on its own site in a new tab.</div>
 </div>
-<div class="container">
-${ARTS.map(a=>{const pl=platOf(a),d=fmtD(a.date),k=kindOf(a);return `  <div class="cert-row"><div class="cr-m"><div class="cr-t"><span class="cr-c">${esc(pl)}</span><span class="cr-l">${esc(k)}</span>${d?'<span class="cr-l">'+esc(d)+'</span>':''}</div><h3>${esc(a.title)}</h3>${a.summary?'<p>'+esc(a.summary)+'</p>':''}</div><div class="cr-a"><a class="cr-b cr-p" href="${esc(a.url)}" target="_blank" rel="noopener me" data-art data-course="${esc(pl+': '+a.title)}">Read the ${esc(k.toLowerCase())}</a></div></div>`;}).join('\n')}
-</div>
+<main class="ar">
+${arBody()}
+</main>
 <!--site-footer--><!--/site-footer-->
 <script src="/site.js?v=${V}"></script>
 </body>
