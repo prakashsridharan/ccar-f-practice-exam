@@ -107,7 +107,7 @@ const kindOf=a=>a.kind||(/linkedin\.com\/(posts|feed)\//.test(a.url)?'Post':'Art
 const PLATS=[...new Set(ARTS.map(platOf))].join(' and ');
 const AU=SITE.author&&SITE.author.name||'Prakash Sridharan';
 if(ARTS.length){
-  const arLd={'@context':'https://schema.org','@type':'CollectionPage',name:'Articles',url:URL_+'/articles/',
+  const arLd={'@context':'https://schema.org','@type':'CollectionPage',name:'Blog / Articles',url:URL_+'/articles/',
     author:{'@type':'Person',name:AU},
     mainEntity:{'@type':'ItemList',itemListElement:ARTS.map((a,i)=>({'@type':'ListItem',position:i+1,
       item:Object.assign({'@type':kindOf(a)==='Post'?'SocialMediaPosting':'Article',headline:a.title,url:a.url,author:{'@type':'Person',name:AU},publisher:{'@type':'Organization',name:platOf(a)}},a.date?{datePublished:a.date}:{})}))}};
@@ -117,7 +117,7 @@ if(ARTS.length){
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Articles - ${esc(SITE.name)}</title>
+<title>Blog / Articles - ${esc(SITE.name)}</title>
 <meta name="description" content="${esc(arDesc)}">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta name="author" content="${esc(AU)}">
@@ -125,7 +125,7 @@ if(ARTS.length){
 <meta property="og:type" content="website">
 <meta property="og:url" content="${URL_}/articles/">
 <meta property="og:site_name" content="${esc(SITE.name)}">
-<meta property="og:title" content="Articles - ${esc(SITE.name)}">
+<meta property="og:title" content="Blog / Articles - ${esc(SITE.name)}">
 <meta property="og:description" content="${esc(arDesc)}">
 <meta name="twitter:card" content="summary_large_image">
 <!--site-icons--><!--/site-icons-->
@@ -139,7 +139,7 @@ if(ARTS.length){
 <body>
 <!--site-header--><!--/site-header-->
 <div class="hdr">
-  <h1>Articles</h1>
+  <h1>Blog / Articles</h1>
   <div class="sub">Articles and posts on AI, certifications, enterprise architecture and more, published on ${esc(PLATS)}. Each opens on its own site in a new tab.</div>
 </div>
 <div class="container">
@@ -495,7 +495,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
   }
   L.push('## Optional','');
   L.push('- [Study resources]('+abs('/resources/')+'): official certification pages and general study links');
-  if(ARTS.length)L.push('- [Articles]('+abs('/articles/')+'): the author\'s posts on '+PLATS+'');
+  if(ARTS.length)L.push('- [Blog / Articles]('+abs('/articles/')+'): the author\'s posts on '+PLATS+'');
   if(A)L.push('- [About]('+abs('/about/')+'): who writes the guides and tests');
   L.push('- [Privacy]('+abs('/privacy/')+'): what the site records and why');
   const txt=L.join('\n').replace(/\n{3,}/g,'\n\n')+'\n';

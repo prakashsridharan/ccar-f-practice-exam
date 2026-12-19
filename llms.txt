@@ -91,6 +91,6 @@ Follows the Google Cloud exam guide: gen AI fundamentals, Google Cloud's gen AI 
 ## Optional
 
 - [Study resources](https://certprep.pratechlabs.com/resources/): official certification pages and general study links
-- [Articles](https://certprep.pratechlabs.com/articles/): the author's posts on LinkedIn and Medium
+- [Blog / Articles](https://certprep.pratechlabs.com/articles/): the author's posts on LinkedIn and Medium
 - [About](https://certprep.pratechlabs.com/about/): who writes the guides and tests
 - [Privacy](https://certprep.pratechlabs.com/privacy/): what the site records and why
