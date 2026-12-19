@@ -91,6 +91,68 @@ ${resGroups(SITE.general)}
 fs.mkdirSync(path.join(ROOT,'resources'),{recursive:true});
 fs.writeFileSync(path.join(ROOT,'resources','index.html'),resHtml);
 
+// ---- Articles (/articles/): the author's own posts on LinkedIn, Medium and elsewhere, from site.json articles ----
+// Each entry: {title, url, platform, date: 'YYYY-MM-DD', summary}. Newest first. The page, its menu item,
+// footer link, sitemap entry and llms.txt line exist only while the list has entries.
+const ARTS=N.hasArticles()?SITE.articles.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))):[];
+for(const [i,a] of ARTS.entries()){
+  if(!a.title||!/^https:\/\//.test(a.url||''))errors.push('site.json articles['+i+']: needs a title and an https url');
+  if(a.date&&!/^\d{4}-\d{2}-\d{2}$/.test(a.date))errors.push('site.json articles['+i+']: date must be YYYY-MM-DD');
+}
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fmtD=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[3])+' '+MON[m[2]-1]+' '+m[1]:'';};
+const platOf=a=>a.platform||(/linkedin\.com/.test(a.url)?'LinkedIn':/medium\.com/.test(a.url)?'Medium':'Article');
+const PLATS=[...new Set(ARTS.map(platOf))].join(' and ');
+const AU=SITE.author&&SITE.author.name||'Prakash Sridharan';
+if(ARTS.length){
+  const arLd={'@context':'https://schema.org','@type':'CollectionPage',name:'Articles',url:URL_+'/articles/',
+    author:{'@type':'Person',name:AU},
+    mainEntity:{'@type':'ItemList',itemListElement:ARTS.map((a,i)=>({'@type':'ListItem',position:i+1,
+      item:Object.assign({'@type':'Article',headline:a.title,url:a.url,author:{'@type':'Person',name:AU},publisher:{'@type':'Organization',name:platOf(a)}},a.date?{datePublished:a.date}:{})}))}};
+  const arDesc='Articles by '+AU+' on AI certifications and enterprise AI, published on '+PLATS+'.';
+  const arHtml=`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Articles - ${esc(SITE.name)}</title>
+<meta name="description" content="${esc(arDesc)}">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="author" content="${esc(AU)}">
+<link rel="canonical" href="${URL_}/articles/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${URL_}/articles/">
+<meta property="og:site_name" content="${esc(SITE.name)}">
+<meta property="og:title" content="Articles - ${esc(SITE.name)}">
+<meta property="og:description" content="${esc(arDesc)}">
+<meta name="twitter:card" content="summary_large_image">
+<!--site-icons--><!--/site-icons-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/hub.css?v=${V}">
+<link rel="stylesheet" href="/site.css?v=${V}">
+<script type="application/ld+json">${JSON.stringify(arLd)}</script>
+</head>
+<body>
+<!--site-header--><!--/site-header-->
+<div class="hdr">
+  <h1>Articles</h1>
+  <div class="sub">Posts on certification preparation and enterprise AI, published on ${esc(PLATS)}. Each opens on its own site in a new tab.</div>
+</div>
+<div class="container">
+${ARTS.map(a=>{const pl=platOf(a),d=fmtD(a.date);return `  <div class="cert-row"><div class="cr-m"><div class="cr-t"><span class="cr-c">${esc(pl)}</span>${d?'<span class="cr-l">'+esc(d)+'</span>':''}</div><h3>${esc(a.title)}</h3>${a.summary?'<p>'+esc(a.summary)+'</p>':''}</div><div class="cr-a"><a class="cr-b cr-p" href="${esc(a.url)}" target="_blank" rel="noopener me" data-art data-course="${esc(pl+': '+a.title)}">Read on ${esc(pl)}</a></div></div>`;}).join('\n')}
+</div>
+<!--site-footer--><!--/site-footer-->
+<script src="/site.js?v=${V}"></script>
+</body>
+</html>
+`;
+  if(arHtml.includes(EM))errors.push('articles: contains an em dash');
+  fs.mkdirSync(path.join(ROOT,'articles'),{recursive:true});
+  fs.writeFileSync(path.join(ROOT,'articles','index.html'),arHtml);
+}
+
 // ---- privacy policy (/privacy/): linked from the footer, the sign-in dialog and the account menu ----
 const PRIV_DATE='20 November 2026',CONTACT='contact@pratechlabs.com';// a GoDaddy alias; nothing can receive mail @certprep (its DNS name is a CNAME to GitHub Pages)
 const privHtml=`<!DOCTYPE html>
@@ -431,6 +493,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
   }
   L.push('## Optional','');
   L.push('- [Study resources]('+abs('/resources/')+'): official certification pages and general study links');
+  if(ARTS.length)L.push('- [Articles]('+abs('/articles/')+'): the author\'s posts on '+PLATS+'');
   if(A)L.push('- [About]('+abs('/about/')+'): who writes the guides and tests');
   L.push('- [Privacy]('+abs('/privacy/')+'): what the site records and why');
   const txt=L.join('\n').replace(/\n{3,}/g,'\n\n')+'\n';
@@ -439,7 +502,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
 }
 
 // ---- fill the marked regions ----
-const pages=['index.html','404.html','resources/index.html','privacy/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
+const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
   ...SITE.vendors.filter(v=>v.url).map(v=>v.url.replace(/^\//,'')+'index.html'),
   ...liveExams.map(x=>x.path.replace(/^\//,'')+'index.html')];
 // The exam FAQ comes from the generated exams/<id>.js, so the crawler copy can never drift
@@ -474,7 +537,9 @@ for(const p of pages){
   if(!out.includes('<!--site-header-->'))errors.push(p+': no <!--site-header--> marker');
   // The author meta, the site's own domain, the privacy contact address and the named author
   // (site.json author: About page, footer, bylines) are the allowed mentions.
-  const scan=out.replace(/<meta name="author"[^>]*>/,'').split(A?A.name:SITE.name).join('').split(A&&A.linkedin||SITE.name).join('').split(A&&A.udemy||SITE.name).join('').split('certprep.pratechlabs.com').join('').split(CONTACT).join('');
+  let scan=out.replace(/<meta name="author"[^>]*>/,'').split(A?A.name:SITE.name).join('').split(A&&A.linkedin||SITE.name).join('').split(A&&A.udemy||SITE.name).join('').split('certprep.pratechlabs.com').join('').split(CONTACT).join('');
+  // The Gumroad store address and the author's own article URLs (site.json articles) carry the name too.
+  for(const ok of ['prakashsridharan.gumroad.com',...ARTS.map(x=>esc(x.url))])scan=scan.split(ok).join('');
   if(scan.includes(EM)||scan.includes(EN))errors.push(p+': contains an em or en dash');
   for(const t of banned)if(new RegExp(t,'i').test(scan))errors.push(p+': contains a banned term');
   if(out!==src)fs.writeFileSync(f,out);
@@ -483,7 +548,7 @@ for(const p of pages){
 // ---- sitemap: /resources/ ----
 const smf=path.join(ROOT,'sitemap.xml');
 let sm=fs.readFileSync(smf,'utf8').replace(/\r\n/g,'\n');
-for(const [p,pr] of [['/resources/','0.6'],['/privacy/','0.2'],...(A?[['/about/','0.3']]:[]),...(cmpEx.length?[[CMP_PATH,'0.8']]:[])])
+for(const [p,pr] of [['/resources/','0.6'],...(ARTS.length?[['/articles/','0.5']]:[]),['/privacy/','0.2'],...(A?[['/about/','0.3']]:[]),...(cmpEx.length?[[CMP_PATH,'0.8']]:[])])
   if(!sm.includes('<loc>'+URL_+p+'</loc>'))
     sm=sm.replace('</urlset>','  <url>\n    <loc>'+URL_+p+'</loc>\n    <lastmod>'+new Date().toISOString().slice(0,10)+'</lastmod>\n    <changefreq>'+(pr==='0.2'?'yearly':'monthly')+'</changefreq>\n    <priority>'+pr+'</priority>\n  </url>\n</urlset>');
 fs.writeFileSync(smf,sm);

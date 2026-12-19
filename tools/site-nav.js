@@ -103,8 +103,10 @@ function siteHeader(){
     brand()+
     '<nav class="sh-nav" aria-label="Site"><a class="sh-a sh-w" href="/">Home</a><details class="sh-m"><summary>Certifications</summary><div class="sh-p"><a class="sh-all sh-top" href="/">All certifications &rarr;</a>'+groups+'</div></details>'+
     '<a class="sh-a sh-rs" href="/resources/">Resources</a>'+
+    // Articles: shown once site.json lists any (the page is built from SITE.articles).
+    (hasArticles()?'<a class="sh-a sh-rs" href="/articles/">Articles</a>':'')+
     // About, Privacy and Feedback live in one More menu at every width; Home joins it under 900px, Resources on phones.
-    '<details class="sh-m sh-more"><summary>More</summary><div class="sh-p sh-pm"><a class="sh-mh" href="/">Home</a><a class="sh-mr" href="/resources/">Resources</a><a href="/claude/which-certification/">Compare Claude certifications</a>'+(SITE.author?'<a href="/about/">About</a>':'')+'<a href="/privacy/">Privacy</a><button type="button" data-fb>Send feedback</button></div></details></nav>'+
+    '<details class="sh-m sh-more"><summary>More</summary><div class="sh-p sh-pm"><a class="sh-mh" href="/">Home</a><a class="sh-mr" href="/resources/">Resources</a>'+(hasArticles()?'<a class="sh-mr" href="/articles/">Articles</a>':'')+'<a href="/claude/which-certification/">Compare Claude certifications</a>'+(SITE.author?'<a href="/about/">About</a>':'')+'<a href="/privacy/">Privacy</a><button type="button" data-fb>Send feedback</button></div></details></nav>'+
     // Filled by site.js / account.js ("Sign in", or the account menu); hidden without JavaScript.
     '<div class="sh-acct"><button type="button" class="sh-in-btn" aria-label="Sign in" hidden><svg class="sh-in-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span class="sh-in-t">Sign in</span></button></div></div></header>';
 }
@@ -187,9 +189,12 @@ function siteFooter(){
     '<div class="sf-b">'+brand()+
     '<p>'+esc(SITE.tagline)+'. An independent study aid, not affiliated with or endorsed by Anthropic, AWS, Google or any other certification provider.</p></div>'+
     '<div class="sf-c"><div class="sf-h">Certifications</div>'+certs.map(x=>'<a href="'+(versioned(x)?x.path:(x.learn||x.path))+'">'+esc(x.code)+' '+esc(x.level)+(showVer(x)?' '+esc(x.version.replace('Version ','v')):'')+'</a>').join('')+'</div>'+
-    '<div class="sf-c"><div class="sf-h">Site</div><a href="/">All certifications</a><a href="/resources/">Resources</a>'+(SITE.author?'<a href="/about/">About</a>':'')+(SITE.author&&SITE.author.udemy?'<a href="'+esc(SITE.author.udemy)+'" target="_blank" rel="noopener me" data-course="Udemy profile">Udemy courses</a>':'')+'<a href="/privacy/">Privacy</a><button type="button" class="sf-fb" data-fb>Send feedback</button></div>'+
+    '<div class="sf-c"><div class="sf-h">Site</div><a href="/">All certifications</a><a href="/resources/">Resources</a>'+(hasArticles()?'<a href="/articles/">Articles</a>':'')+(SITE.author?'<a href="/about/">About</a>':'')+(SITE.author&&SITE.author.udemy?'<a href="'+esc(SITE.author.udemy)+'" target="_blank" rel="noopener me" data-course="Udemy profile">Udemy courses</a>':'')+'<a href="/privacy/">Privacy</a><button type="button" class="sf-fb" data-fb>Send feedback</button></div>'+
     '</div></footer>';
 }
+
+// site.json articles: [{title, url, platform, date (YYYY-MM-DD), summary}], the author's own posts elsewhere.
+function hasArticles(){return Array.isArray(SITE.articles)&&SITE.articles.length>0;}
 
 // The author (site.json author): the About page and the byline on every guide page. Empty fields are left out.
 // The title shown can differ per vendor: site.json author.vendorTitles {"aws": "..."} (a guide passes its exam id).
@@ -197,4 +202,4 @@ const titleFor=id=>{const a=SITE.author,x=id&&exam(id);return (x&&a.vendorTitles
 function byline(id){const a=SITE.author;if(!a)return '';
   return '<p class="byline">'+(a.photo?'<img src="'+esc(a.photo)+'" alt="" width="28" height="28">':'')+'<span>By <a href="/about/">'+esc(a.name)+'</a>'+(titleFor(id)?', '+esc(titleFor(id)):'')+'</span></p>';}
 function authorLd(id){const a=SITE.author;return a?{'@type':'Person',name:a.name,url:'https://certprep.pratechlabs.com/about/',...(titleFor(id)?{jobTitle:titleFor(id)}:{}),...((a.linkedin||a.udemy)?{sameAs:[a.linkedin,a.udemy].filter(Boolean)}:{})}:undefined;}
-module.exports={fitTitle,fitDesc,previewHead,SITE,byline,authorLd,ROOT,esc,exams,exam,live,listed,siteHeader,examTabs,certList,siteFooter,headIcons};
+module.exports={fitTitle,fitDesc,previewHead,SITE,byline,authorLd,ROOT,esc,exams,exam,live,listed,siteHeader,examTabs,certList,siteFooter,headIcons,hasArticles};
