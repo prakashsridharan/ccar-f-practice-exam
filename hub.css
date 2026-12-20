@@ -187,3 +187,13 @@ a.ab-b:hover{border-color:#1B4F8A}
 .promo-g h3 small{margin-left:0}
 .promo-ga{margin-left:auto;font-size:.74rem;font-weight:700;color:#C0522A;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .promo-ga:hover{color:var(--ac-h)}
+
+/* Offer strip above the certification list (index.html): one line linking to the Udemy/Gumroad box (#offers). */
+.offer{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;margin:1rem 0 .25rem;padding:.6rem .95rem;border-radius:10px;border:1px solid #9fd6dc;border-left:4px solid #0097A7;background:linear-gradient(90deg,#e9f7f9,#f3f8fc);color:#1A2E45;text-decoration:none;font-size:.86rem;line-height:1.45;transition:border-color .15s,box-shadow .15s}
+.offer:hover{border-color:#0097A7;box-shadow:0 6px 18px -12px rgba(0,120,140,.6)}
+.offer b{color:#1B4F8A}
+.offer-g{font-weight:700;color:#007a87;white-space:nowrap}
+.offer[hidden]{display:none}
+.offer+.cl-f,.offer+.cl-v{margin-top:.75rem}
+#offers{scroll-margin-top:4.5rem}
+@media (prefers-reduced-motion:reduce){.offer{transition:none}}
