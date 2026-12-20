@@ -96,15 +96,18 @@ fs.writeFileSync(path.join(ROOT,'resources','index.html'),resHtml);
 // footer link, sitemap entry and llms.txt line exist only while the list has entries.
 const ARTS=N.hasArticles()?SITE.articles.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))):[];
 for(const [i,a] of ARTS.entries()){
-  if(!a.title||!/^https:\/\//.test(a.url||''))errors.push('site.json articles['+i+']: needs a title and an https url');
+  if(!a.title||!/^(https:\/\/|\/)/.test(a.url||''))errors.push('site.json articles['+i+']: needs a title and an https or site (/...) url');
+  else if(a.url[0]==='/'&&!fs.existsSync(path.join(ROOT,a.url,'index.html')))errors.push('site.json articles['+i+']: no page at '+a.url);
   if(a.date&&!/^\d{4}-\d{2}-\d{2}$/.test(a.date))errors.push('site.json articles['+i+']: date must be YYYY-MM-DD');
 }
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const fmtD=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[3])+' '+MON[m[2]-1]+' '+m[1]:'';};
-const platOf=a=>a.platform||(/linkedin\.com/.test(a.url)?'LinkedIn':/medium\.com/.test(a.url)?'Medium':'Article');
+const isLocal=a=>a.url[0]==='/';
+const platOf=a=>isLocal(a)?SITE.name:a.platform||(/linkedin\.com/.test(a.url)?'LinkedIn':/medium\.com/.test(a.url)?'Medium':'Article');
 // kind: 'Article' or 'Post'; set it in site.json, or it comes from the URL (LinkedIn /pulse/ and Medium are articles).
 const kindOf=a=>a.kind||(/linkedin\.com\/(posts|feed)\//.test(a.url)?'Post':'Article');
-const PLATS=[...new Set(ARTS.map(platOf))].join(' and ');
+const PL=[...new Set(ARTS.map(platOf))].sort((x,y)=>(y===SITE.name)-(x===SITE.name)),PLATS=PL.length>1?PL.slice(0,-1).join(', ')+' and '+PL[PL.length-1]:PL.join('');
+const EXT=[...new Set(ARTS.filter(a=>!isLocal(a)).map(platOf))].join(' and ');
 const AU=SITE.author&&SITE.author.name||'Prakash Sridharan';
 // Layout: every piece as a list row
 // (date | title and summary | type, platform, read time), filtered by topic chips (site.json topic).
@@ -136,7 +139,7 @@ const AR_CSS=`<style>
 </style>`;
 function arBody(){
   const meta=a=>(a.series?[a.series+(a.part?' #'+a.part:'')]:[]).concat([kindOf(a),platOf(a)]).concat(a.mins?[a.mins+' min read']:[]);
-  const link=(a,cls,text)=>'<a class="'+cls+'" href="'+esc(a.url)+'" target="_blank" rel="noopener me" data-art data-course="'+esc(platOf(a)+': '+a.title)+'">'+text+'</a>';
+  const link=(a,cls,text)=>'<a'+(cls?' class="'+cls+'"':'')+' href="'+esc(a.url)+'"'+(isLocal(a)?'':' target="_blank" rel="noopener me" data-art data-course="'+esc(platOf(a)+': '+a.title)+'"')+'>'+text+'</a>';
   const short=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[3])+' '+MON[m[2]-1].slice(0,3)+' '+m[1]:'';};
   // Filter order: site.json articleTopics first, then any other topic in the order it first appears.
   const used=new Set(ARTS.flatMap(a=>[a.topic,a.series]).filter(Boolean)),topics=[...new Set([...(SITE.articleTopics||[]).filter(t=>used.has(t)),...used])];
@@ -155,7 +158,7 @@ if(ARTS.length){
   const arLd={'@context':'https://schema.org','@type':'CollectionPage',name:'Blog / Articles',url:URL_+'/articles/',
     author:{'@type':'Person',name:AU},
     mainEntity:{'@type':'ItemList',itemListElement:ARTS.map((a,i)=>({'@type':'ListItem',position:i+1,
-      item:Object.assign({'@type':kindOf(a)==='Post'?'SocialMediaPosting':'Article',headline:a.title,url:a.url,author:{'@type':'Person',name:AU},publisher:{'@type':'Organization',name:platOf(a)}},a.date?{datePublished:a.date}:{})}))}};
+      item:Object.assign({'@type':kindOf(a)==='Post'?'SocialMediaPosting':'Article',headline:a.title,url:isLocal(a)?URL_+a.url:a.url,author:{'@type':'Person',name:AU},publisher:{'@type':'Organization',name:platOf(a)}},a.date?{datePublished:a.date}:{})}))}};
   const arDesc='Articles by '+AU+' on AI, certifications, enterprise architecture and more, published on '+PLATS+'.';
   const arHtml=`<!DOCTYPE html>
 <html lang="en">
@@ -186,7 +189,7 @@ ${AR_CSS}
 <!--site-header--><!--/site-header-->
 <div class="hdr">
   <h1>Blog / Articles</h1>
-  <div class="sub">Articles and posts on AI, certifications, enterprise architecture and more, published on ${esc(PLATS)}. Each opens on its own site in a new tab.</div>
+  <div class="sub">Articles and posts on AI, certifications, enterprise architecture and more, published on ${esc(PLATS)}.${EXT?' Links to '+esc(EXT)+' open in a new tab.':''}</div>
 </div>
 <main class="ar">
 ${arBody()}
