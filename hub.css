@@ -197,3 +197,4 @@ a.ab-b:hover{border-color:#1B4F8A}
 .offer+.cl-f,.offer+.cl-v{margin-top:.75rem}
 #offers{scroll-margin-top:4.5rem}
 @media (prefers-reduced-motion:reduce){.offer{transition:none}}
+.adm-fd+.adm-fd{margin-left:0}

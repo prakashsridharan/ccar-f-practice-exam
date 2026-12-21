@@ -7,11 +7,15 @@
 // on a test's results), Send works with a rating alone, no text needed. Nothing is stored unless Send is clicked
 // (Cancel, Close and Escape discard the form). With quick and a rating of Okay or Poor, one-click reasons (WHY)
 // appear; the row's message is '(Rating only, <test>; reason: <reason>)' or '<test>: [<reason>] <text>'.
+// With quick and Good, "What helped most?" choices (HELP) appear instead: '(Rating only, <test>; helped: <x>)'
+// or '<test>: [Helped: <x>] <text>'. Each row carries the anonymous browser ID ('cp-vid', as in visits), so the
+// admin list can show repeat visitors and flag the admin's own browsers as tests (schema.sql section 6).
 (function(){
   var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/feedback',
     K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
     WAIT=60*1000,LAST='cp-fb-at';
   var CATS=[['content','A mistake in the content'],['guide','Learning guide or lesson'],['cheat','Cheat sheet'],['tests','Practice tests or questions'],['site','Something not working'],['idea','A suggestion'],['other','Something else']];
+  var HELP=['Answer explanations','Documentation links','Realistic questions','Timed exam conditions','Domain scores','Something else'];
   var WHY=['Too hard','A question or answer looks wrong','Unclear wording','Not like the real exam','Too long','Something did not work'];
   // Picking 'Not like the real exam' shows a short prompt for what felt different (free text only).
   var REAL='Not like the real exam';
@@ -31,6 +35,8 @@
   function el(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){if(k==='text')e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){e.appendChild(c);});return e;}
 
   var dlg=null;
+  // The anonymous browser ID that site.js creates ('cp-vid'); '' if there is none.
+  function vid(){try{var v=localStorage.getItem('cp-vid');return v&&/^[0-9a-f]{24}$/.test(v)?v:'';}catch(e){return '';}}
   function post(row){return fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});}
   function build(o){
     o=o||{};var w=where(),sent=false;if(o.cat)w.cat=o.cat;
@@ -43,10 +49,18 @@
     WHY.forEach(function(t,i){var id='fb-w'+i;whyBox.appendChild(el('label',{'for':id,'class':'fb-ro'},[el('input',{type:'radio',name:'fb-why',value:t,id:id}),el('span',{text:t})]));});
     var diffWrap=el('p',{'class':'fb-pv',hidden:'',text:'Tell us in a few words below what felt different, for example the topics, question length or question types. Please do not share actual exam questions.'});
     var whyWrap=el('div',{hidden:''},[el('div',{'class':'fb-l',text:'What was the main reason? (optional)'}),whyBox,diffWrap]);
+    // One-click "what helped", shown for Good on the results prompt only.
+    var helpBox=el('div',{'class':'fb-rate fb-why',role:'radiogroup','aria-label':'What helped most'});
+    HELP.forEach(function(t,i){var id='fb-h'+i;helpBox.appendChild(el('label',{'for':id,'class':'fb-ro'},[el('input',{type:'radio',name:'fb-help',value:t,id:id}),el('span',{text:t})]));});
+    var helpWrap=el('div',{hidden:''},[el('div',{'class':'fb-l',text:'What helped most? (optional)'}),helpBox]);
     function why(){var r=rating.querySelector('input:checked'),w=whyBox.querySelector('input:checked');return o.quick&&r&&+r.value<3&&w?w.value:'';}
-    function showWhy(){var r=rating.querySelector('input:checked'),w=whyBox.querySelector('input:checked');whyWrap.hidden=!(o.quick&&r&&+r.value<3);
-      var real=!!(w&&w.value===REAL);diffWrap.hidden=!real;msg.placeholder=real?'What felt different from the real exam? Topics, question length, question types...':hint;}
-    rating.addEventListener('change',showWhy);whyBox.addEventListener('change',showWhy);
+    function helped(){var r=rating.querySelector('input:checked'),h=helpBox.querySelector('input:checked');return o.quick&&r&&+r.value===3&&h?h.value:'';}
+    function showWhy(){var r=rating.querySelector('input:checked'),w=whyBox.querySelector('input:checked'),h=helpBox.querySelector('input:checked');
+      whyWrap.hidden=!(o.quick&&r&&+r.value<3);helpWrap.hidden=!(o.quick&&r&&+r.value===3);
+      var real=!!(w&&w.value===REAL&&!whyWrap.hidden);diffWrap.hidden=!real;
+      msg.placeholder=real?'What felt different from the real exam? Topics, question length, question types...':
+        (!helpWrap.hidden&&h?(h.value==='Something else'?'What helped? A few words are enough.':'Anything to add? (optional)'):hint);}
+    rating.addEventListener('change',showWhy);whyBox.addEventListener('change',showWhy);helpBox.addEventListener('change',showWhy);
     var cat=el('select',{id:'fb-cat',name:'category'});
     CATS.forEach(function(c){var o=el('option',{value:c[0],text:c[1]});if(c[0]===w.cat)o.selected=true;cat.appendChild(o);});
     var msg=el('textarea',{id:'fb-msg',name:'message',rows:'5',maxlength:'2000',required:'',placeholder:'What should we know? If it is about a question or lesson, mention its number.'});
@@ -63,7 +77,7 @@
     var send=el('button',{type:'submit','class':'fb-send',text:'Send feedback'});
     var form=el('form',{'class':'fb-f',novalidate:''},[
       el('p',{'class':'fb-where',text:'About: '+w.area+(o.about?' · '+o.about:document.title?' · '+document.title.split(' - ')[0]:'')}),
-      el('div',{'class':'fb-l',text:'How was it? (optional)'}),rating,whyWrap,
+      el('div',{'class':'fb-l',text:'How was it? (optional)'}),rating,whyWrap,helpWrap,
       el('label',{'class':'fb-l','for':'fb-cat',text:'What is it about?'}),cat,
       el('label',{'class':'fb-l','for':'fb-msg',text:'Your feedback'}),msg,quoteWrap,
       el('label',{'class':'fb-l','for':'fb-mail',text:'Email (optional)'}),mail,trap,
@@ -72,9 +86,11 @@
     var box=el('dialog',{'class':'fb-d','aria-labelledby':'fb-t'},[
       el('div',{'class':'fb-hd'},[el('h2',{id:'fb-t',text:'Send feedback'}),el('button',{type:'button','class':'fb-x','aria-label':'Close',text:'×'})]),form]);
     function row(m){var r=rating.querySelector('input:checked');return{path:(location.pathname+location.hash).slice(0,300),page_title:(document.title||'').slice(0,200),area:w.area.slice(0,60),
-      rating:r?+r.value:null,category:cat.value,message:m.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200),quote:quote.checked&&m.length>=3&&!/^\(Rating only/.test(m)};}
-    // The quote column (schema.sql section 6) may not exist yet: send it only when ticked, and on a 400 retry without it.
-    function postRow(x){if(!x.quote)delete x.quote;return post(x).then(function(res){if(res.status===400&&'quote' in x){delete x.quote;return post(x);}return res;});}
+      rating:r?+r.value:null,category:cat.value,message:m.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200),vid:vid(),quote:quote.checked&&m.length>=3&&!/^\(Rating only/.test(m)};}
+    // The quote and vid columns (schema.sql section 6) may not exist yet: send quote only when ticked, vid only when
+    // known, and on a 400 retry without them.
+    function postRow(x){if(!x.quote)delete x.quote;if(!x.vid)delete x.vid;
+      return post(x).then(function(res){if(res.status===400&&('quote' in x||'vid' in x)){delete x.quote;delete x.vid;return post(x);}return res;});}
     function close(){box.close();}
     box.querySelector('.fb-x').addEventListener('click',close);
     form.querySelector('.fb-cancel').addEventListener('click',close);
@@ -89,7 +105,7 @@
       if(Date.now()-last<WAIT){note.textContent='Thanks, we have just received feedback from you. Please wait a minute before sending more.';note.classList.add('err');return;}
       if(trap.value){sent=true;done();return;}// quietly drop bot submissions
       send.disabled=true;note.textContent='Sending...';
-      postRow(row(text.length<3?'(Rating only'+(o.about?', '+o.about:'')+(why()?'; reason: '+why():'')+')':((o.about?o.about+': ':'')+(why()?'['+why()+'] ':'')+text).trim()))
+      postRow(row(text.length<3?'(Rating only'+(o.about?', '+o.about:'')+(why()?'; reason: '+why():'')+(helped()?'; helped: '+helped():'')+')':((o.about?o.about+': ':'')+(why()?'['+why()+'] ':'')+(helped()?'[Helped: '+helped()+'] ':'')+text).trim()))
         .then(function(res){if(!res.ok)throw new Error(res.status);sent=true;try{localStorage.setItem(LAST,String(Date.now()));}catch(x){}done();})
         .catch(function(){send.disabled=false;note.textContent='Sorry, it could not be sent right now. Please try again, or email contact@pratechlabs.com.';note.classList.add('err');});
     });

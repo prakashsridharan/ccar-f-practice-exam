@@ -55,17 +55,24 @@ function admInit(){
   // functions can read it. Everything is shown with textContent: it is visitors' own text.
   var FB=[],fbFilter='new',fbRpc=null;
   var CAT={content:'Content mistake',guide:'Learning guide',cheat:'Cheat sheet',tests:'Practice tests',site:'Not working',idea:'Suggestion',other:'Other'},RATE={1:'Poor',2:'Okay',3:'Good'};
-  function feedback(rpc){fbRpc=rpc;rpc('feedback_list',{p_days:365}).catch(function(){return null;}).then(function(v){FB=Array.isArray(v)?v:null;drawFb();});}
+  // This browser's anonymous ID is registered as the admin's (admin_register_vid), so feedback sent from it is
+  // flagged as a test. Rows with vid show how many real ratings that browser sent and on how many days it visited.
+  function myVid(){try{var v=localStorage.getItem('cp-vid');return v&&/^[0-9a-f]{24}$/.test(v)?v:'';}catch(e){return '';}}
+  function feedback(rpc){fbRpc=rpc;var mv=myVid();
+    (mv?rpc('admin_register_vid',{p_vid:mv}).catch(function(){return null;}):Promise.resolve(null)).then(function(){
+    rpc('feedback_list',{p_days:365}).catch(function(){return null;}).then(function(v){FB=Array.isArray(v)?v:null;drawFb();});});}
+  function who(f){if(f.is_test)return ' · Test (your browser)';if(!f.vid)return '';
+    var r=+f.vid_rows||0,d=+f.vid_days||0;return ' · Visitor '+f.vid.slice(0,6)+(r>1?', '+r+' ratings':'')+(d>1?', visited on '+d+' days':'');}
   function drawFb(){var box=document.getElementById('adm-fb');box.textContent='';
-    var nNew=FB?FB.filter(function(f){return f.status==='new';}).length:0;document.getElementById('adm-fbn').textContent=FB?'('+nNew+' new)':'';
+    var nNew=FB?FB.filter(function(f){return f.status==='new'&&!f.is_test;}).length:0;document.getElementById('adm-fbn').textContent=FB?'('+nNew+' new)':'';
     if(!FB){box.textContent='Not available. Run section 6 of schema.sql in Supabase if this is new.';return;}
-    var rows=FB.filter(function(f){return fbFilter==='all'||f.status==='new';});
+    var rows=FB.filter(function(f){return fbFilter==='all'||(f.status==='new'&&!f.is_test);});
     if(!rows.length){box.textContent=fbFilter==='new'?'No new feedback.':'No feedback yet.';return;}
-    rows.forEach(function(f){var it=document.createElement('div');it.className='adm-fi'+(f.status==='done'?' done':'');
+    rows.forEach(function(f){var it=document.createElement('div');it.className='adm-fi'+(f.status==='done'||f.is_test?' done':'');
       var meta=document.createElement('div');meta.className='adm-fm';
       var a=document.createElement('a');a.href=f.path||'/';a.target='_blank';a.rel='noopener';a.textContent=f.area||f.path||'page';
       meta.appendChild(document.createTextNode(String(f.created_at||'').replace('T',' ').slice(0,16)+' · '));meta.appendChild(a);
-      meta.appendChild(document.createTextNode(' · '+(CAT[f.category]||f.category)+(f.rating?' · '+RATE[f.rating]:'')+(f.quote?' · OK to quote':'')));
+      meta.appendChild(document.createTextNode(' · '+(CAT[f.category]||f.category)+(f.rating?' · '+RATE[f.rating]:'')+(f.quote?' · OK to quote':'')+who(f)));
       var m=document.createElement('p');m.className='adm-fx';m.textContent=f.message;
       var foot=document.createElement('div');foot.className='adm-ff';
       if(f.email){var e=document.createElement('a');e.href='mailto:'+f.email+'?subject='+encodeURIComponent('Re: your CertPrep feedback');e.textContent='Reply to '+f.email;foot.appendChild(e);}
@@ -73,11 +80,16 @@ function admInit(){
       var b=document.createElement('button');b.type='button';b.className='adm-fd';b.textContent=f.status==='done'?'Mark as new':'Mark done';
       b.addEventListener('click',function(){var to=f.status==='done'?'new':'done';b.disabled=true;
         fbRpc('feedback_set_status',{p_id:f.id,p_status:to}).then(function(ok){if(ok)f.status=to;drawFb();},function(){b.disabled=false;});});
-      foot.appendChild(b);it.appendChild(meta);it.appendChild(m);it.appendChild(foot);box.appendChild(it);});}
+      foot.appendChild(b);
+      if('is_test' in f){var tb=document.createElement('button');tb.type='button';tb.className='adm-fd';tb.textContent=f.is_test?'Not a test':'Mark as test';
+        tb.addEventListener('click',function(){var to=!f.is_test;tb.disabled=true;
+          fbRpc('feedback_set_test',{p_id:f.id,p_test:to}).then(function(ok){if(ok)f.is_test=to;drawFb();},function(){tb.disabled=false;});});
+        foot.appendChild(tb);}
+      it.appendChild(meta);it.appendChild(m);it.appendChild(foot);box.appendChild(it);});}
   document.querySelectorAll('.adm-fbf[data-f]').forEach(function(b){b.addEventListener('click',function(){fbFilter=b.getAttribute('data-f');
     document.querySelectorAll('.adm-fbf[data-f]').forEach(function(x){x.classList.toggle('on',x===b);});drawFb();});});
   document.getElementById('adm-fbcsv').addEventListener('click',function(){if(!FB||!FB.length)return;
-    var cols=['created_at','status','area','path','page_title','category','rating','message','email','quote'];
+    var cols=['created_at','status','area','path','page_title','category','rating','message','email','quote','vid','is_test','vid_rows','vid_days'];
     var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';};
     var csv=[cols.join(',')].concat(FB.map(function(f){return cols.map(function(c){return q(f[c]);}).join(',');})).join('\n');
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='certprep-feedback-'+new Date().toISOString().slice(0,10)+'.csv';

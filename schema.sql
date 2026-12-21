@@ -393,6 +393,151 @@ $$;
 GRANT EXECUTE ON FUNCTION feedback_list(INT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION feedback_set_status(BIGINT, TEXT) TO anon, authenticated;
 
+-- 2026-12-21: feedback rows carry the anonymous browser ID (vid, same as visits.vid), so repeat
+-- visitors can be seen; rows sent from the admin's own browsers are flagged is_test; the server
+-- drops a second row from the same browser within 60 seconds (double clicks, several tabs).
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS vid     TEXT    NOT NULL DEFAULT '';
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS is_test BOOLEAN NOT NULL DEFAULT FALSE;
+DO $ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'feedback_vid_len') THEN
+    ALTER TABLE feedback ADD CONSTRAINT feedback_vid_len CHECK (length(vid) <= 40);
+  END IF;
+END $;
+CREATE INDEX IF NOT EXISTS feedback_vid_idx ON feedback (vid);
+CREATE INDEX IF NOT EXISTS visits_vid_idx   ON visits (vid);
+-- Browsers the admin has opened /#admin in (registered by admin_register_vid). No API access.
+CREATE TABLE IF NOT EXISTS admin_vids (
+  vid       TEXT PRIMARY KEY CHECK (vid ~ '^[0-9a-f]{24}
+-- ============================================
+-- 7. UDEMY COURSE CLICKS (2026-11-27): clicks on links to udemy.com, from any page
+-- site.js inserts one row per click (left or middle click). Anyone can insert; nobody can
+-- read through the API. click_stats() returns totals for the admin panel only.
+-- ============================================
+CREATE TABLE IF NOT EXISTS outbound_clicks (
+  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  clicked_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  target      TEXT NOT NULL DEFAULT '' CHECK (char_length(target) <= 60),
+  coupon      TEXT NOT NULL DEFAULT '' CHECK (char_length(coupon) <= 60),
+  url         TEXT NOT NULL DEFAULT '' CHECK (char_length(url) <= 300),
+  path        TEXT NOT NULL DEFAULT '' CHECK (char_length(path) <= 200),
+  vid         TEXT NOT NULL DEFAULT '' CHECK (char_length(vid) <= 40),
+  ua          TEXT NOT NULL DEFAULT '' CHECK (char_length(ua) <= 200)
+);
+ALTER TABLE outbound_clicks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Anyone can record a click" ON outbound_clicks;
+CREATE POLICY "Anyone can record a click" ON outbound_clicks FOR INSERT TO anon, authenticated WITH CHECK (true);
+REVOKE ALL ON outbound_clicks FROM anon, authenticated;
+GRANT INSERT ON outbound_clicks TO anon, authenticated;
+
+-- Admin panel: clicks and distinct people per course and coupon over the last p_days days,
+-- plus overall totals. Crawlers are left out. NULL for anyone who is not an admin.
+CREATE OR REPLACE FUNCTION click_stats(p_days INT DEFAULT 90)
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN is_admin() THEN json_build_object(
+    'clicks', (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
+    'people', (SELECT COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
+    'today',  (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')),
+    'by_course', COALESCE((SELECT json_agg(t ORDER BY t.clicks DESC) FROM (
+      SELECT target, coupon, COUNT(*) AS clicks, COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) AS people, MAX(clicked_at) AS last
+      FROM outbound_clicks
+      WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)
+      GROUP BY target, coupon) t), '[]'::json)
+  ) END;
+$$;
+GRANT EXECUTE ON FUNCTION click_stats(INT) TO anon, authenticated;
+),
+  added_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE admin_vids ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON admin_vids FROM anon, authenticated;
+-- Before each insert: drop a repeat within 60 s from the same browser (the insert still answers 201),
+-- and set is_test from admin_vids (the sender cannot set it).
+CREATE OR REPLACE FUNCTION feedback_before_insert()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  IF NEW.vid <> '' AND EXISTS (SELECT 1 FROM feedback WHERE vid = NEW.vid AND created_at > now() - interval '60 seconds') THEN
+    RETURN NULL;
+  END IF;
+  NEW.is_test := NEW.vid <> '' AND EXISTS (SELECT 1 FROM admin_vids WHERE vid = NEW.vid);
+  RETURN NEW;
+END;
+$;
+DROP TRIGGER IF EXISTS feedback_before_insert ON feedback;
+CREATE TRIGGER feedback_before_insert BEFORE INSERT ON feedback FOR EACH ROW EXECUTE FUNCTION feedback_before_insert();
+-- Admin panel: register the browser the admin is using, so its feedback is flagged as a test.
+CREATE OR REPLACE FUNCTION admin_register_vid(p_vid TEXT)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  IF NOT is_admin() OR p_vid !~ '^[0-9a-f]{24}
+-- ============================================
+-- 7. UDEMY COURSE CLICKS (2026-11-27): clicks on links to udemy.com, from any page
+-- site.js inserts one row per click (left or middle click). Anyone can insert; nobody can
+-- read through the API. click_stats() returns totals for the admin panel only.
+-- ============================================
+CREATE TABLE IF NOT EXISTS outbound_clicks (
+  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  clicked_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  target      TEXT NOT NULL DEFAULT '' CHECK (char_length(target) <= 60),
+  coupon      TEXT NOT NULL DEFAULT '' CHECK (char_length(coupon) <= 60),
+  url         TEXT NOT NULL DEFAULT '' CHECK (char_length(url) <= 300),
+  path        TEXT NOT NULL DEFAULT '' CHECK (char_length(path) <= 200),
+  vid         TEXT NOT NULL DEFAULT '' CHECK (char_length(vid) <= 40),
+  ua          TEXT NOT NULL DEFAULT '' CHECK (char_length(ua) <= 200)
+);
+ALTER TABLE outbound_clicks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Anyone can record a click" ON outbound_clicks;
+CREATE POLICY "Anyone can record a click" ON outbound_clicks FOR INSERT TO anon, authenticated WITH CHECK (true);
+REVOKE ALL ON outbound_clicks FROM anon, authenticated;
+GRANT INSERT ON outbound_clicks TO anon, authenticated;
+
+-- Admin panel: clicks and distinct people per course and coupon over the last p_days days,
+-- plus overall totals. Crawlers are left out. NULL for anyone who is not an admin.
+CREATE OR REPLACE FUNCTION click_stats(p_days INT DEFAULT 90)
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN is_admin() THEN json_build_object(
+    'clicks', (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
+    'people', (SELECT COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
+    'today',  (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')),
+    'by_course', COALESCE((SELECT json_agg(t ORDER BY t.clicks DESC) FROM (
+      SELECT target, coupon, COUNT(*) AS clicks, COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) AS people, MAX(clicked_at) AS last
+      FROM outbound_clicks
+      WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)
+      GROUP BY target, coupon) t), '[]'::json)
+  ) END;
+$$;
+GRANT EXECUTE ON FUNCTION click_stats(INT) TO anon, authenticated;
+ THEN RETURN FALSE; END IF;
+  INSERT INTO admin_vids (vid) VALUES (p_vid) ON CONFLICT DO NOTHING;
+  UPDATE feedback SET is_test = TRUE WHERE vid = p_vid AND NOT is_test;
+  RETURN TRUE;
+END;
+$;
+-- Admin panel: mark an item as a test (or not). False for anyone else.
+CREATE OR REPLACE FUNCTION feedback_set_test(p_id BIGINT, p_test BOOLEAN)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  IF NOT is_admin() THEN RETURN FALSE; END IF;
+  UPDATE feedback SET is_test = p_test WHERE id = p_id;
+  RETURN FOUND;
+END;
+$;
+-- feedback_list with the browser ID, the test flag and, per row, how many real ratings that browser
+-- has sent (vid_rows) and on how many days (India time) it visited the site (vid_days).
+CREATE OR REPLACE FUNCTION feedback_list(p_days INT DEFAULT 365)
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
+  SELECT CASE WHEN is_admin() THEN COALESCE((
+    SELECT json_agg(f ORDER BY f.created_at DESC) FROM (
+      SELECT x.id, x.created_at, x.path, x.page_title, x.area, x.rating, x.category, x.message, x.email, x.status, x.quote,
+             x.vid, x.is_test,
+             CASE WHEN x.vid = '' THEN 0 ELSE (SELECT count(*) FROM feedback y WHERE y.vid = x.vid AND NOT y.is_test) END AS vid_rows,
+             CASE WHEN x.vid = '' THEN 0 ELSE (SELECT count(DISTINCT (v.visited_at AT TIME ZONE 'Asia/Kolkata')::date) FROM visits v WHERE v.vid = x.vid) END AS vid_days
+      FROM feedback x WHERE x.created_at > now() - make_interval(days => p_days)
+      ORDER BY x.created_at DESC LIMIT 500) f), '[]'::json) END;
+$;
+GRANT EXECUTE ON FUNCTION feedback_list(INT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION admin_register_vid(TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION feedback_set_test(BIGINT, BOOLEAN) TO anon, authenticated;
+
 -- ============================================
 -- 7. UDEMY COURSE CLICKS (2026-11-27): clicks on links to udemy.com, from any page
 -- site.js inserts one row per click (left or middle click). Anyone can insert; nobody can
