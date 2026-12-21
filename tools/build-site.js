@@ -156,9 +156,12 @@ function arBody(){
 }
 if(ARTS.length){
   const arLd={'@context':'https://schema.org','@type':'CollectionPage',name:'Blog / Articles',url:URL_+'/articles/',
-    author:{'@type':'Person',name:AU},
+    author:{'@type':'Person',name:AU,url:URL_+'/about/'},
+    // A list of links only (2026-12-21): the posts live on LinkedIn and Medium, so typing them as
+    // SocialMediaPosting/Article made Google treat this page as a discussion forum and ask for
+    // forum fields (author url, full datetimes). Summary pages use ListItem with url and name.
     mainEntity:{'@type':'ItemList',itemListElement:ARTS.map((a,i)=>({'@type':'ListItem',position:i+1,
-      item:Object.assign({'@type':kindOf(a)==='Post'?'SocialMediaPosting':'Article',headline:a.title,url:isLocal(a)?URL_+a.url:a.url,author:{'@type':'Person',name:AU},publisher:{'@type':'Organization',name:platOf(a)}},a.date?{datePublished:a.date}:{})}))}};
+      url:isLocal(a)?URL_+a.url:a.url,name:a.title}))}};
   const arDesc='Articles by '+AU+' on AI, certifications, enterprise architecture and more, published on '+PLATS+'.';
   const arHtml=`<!DOCTYPE html>
 <html lang="en">
