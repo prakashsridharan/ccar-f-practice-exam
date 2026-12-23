@@ -291,6 +291,82 @@ const privHtml=`<!DOCTYPE html>
 fs.mkdirSync(path.join(ROOT,'privacy'),{recursive:true});
 fs.writeFileSync(path.join(ROOT,'privacy','index.html'),privHtml);
 
+// ---- Site admin (/admin/): tabs, script in /admin.js. Not in the sitemap or llms.txt, noindex.
+// The More menu shows its link only to a signed-in admin (site.js); the data is protected by the
+// database's is_admin() checks, not by hiding the page. Each exam keeps its own #admin popup,
+// because custom questions are stored in that exam page's browser storage.
+const stat=(id,label,go)=>'<div class="adm-stat'+(go?' ap-go" data-go="'+go+'" role="button" tabindex="0':'')+'"><b id="'+id+'">-</b><span>'+label+'</span></div>';
+const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['courses','Courses'],['accounts','Accounts'],['exams','Exams']];
+const admHtml=`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - ${esc(SITE.name)}</title>
+<meta name="description" content="${esc(SITE.name)} site administration.">
+<meta name="robots" content="noindex, nofollow">
+<!--site-icons--><!--/site-icons-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/hub.css?v=${V}">
+<link rel="stylesheet" href="/site.css?v=${V}">
+</head>
+<body>
+<!--site-header--><!--/site-header-->
+<div class="container ap">
+  <h1 class="ap-h">Admin</h1>
+  <div class="adm-gate" id="ap-gate"><p id="ap-gm">Checking access...</p><button type="button" class="adm-in" id="ap-in" hidden>Sign in</button></div>
+  <div id="ap-body" hidden>
+    <div class="ap-tabs" role="tablist">${admTabs.map(([k,l])=>'<button type="button" class="ap-tab" role="tab" data-t="'+k+'">'+l+(k==='feedback'?' <span class="ap-n" id="ap-fbn" hidden></span>':'')+'</button>').join('')}</div>
+    <section class="ap-pane" data-t="overview">
+      <div class="adm-stats ap-s4">${stat('ov-v_today','Visitors today (IST)','traffic')}${stat('ov-v_7d','Visitors, 7 days','traffic')}${stat('ov-v_30d','Visitors, 30 days','traffic')}${stat('ov-today','Visits today (IST)','traffic')}${stat('ov-fb','New feedback','feedback')}${stat('ov-uc_today','Course clicks today','courses')}${stat('ov-uc_clicks','Course clicks, 90 days','courses')}${stat('ov-accounts','Accounts','accounts')}${stat('ov-new_7d','New accounts, 7 days','accounts')}</div>
+      <p class="adm-note">Select a number to open its tab. People counts leave out crawlers.</p>
+    </section>
+    <section class="ap-pane" data-t="feedback" hidden>
+      <h2>Feedback <span class="adm-fbn" id="fb-n"></span></h2>
+      <div class="adm-fbt"><button type="button" class="adm-fbf on" data-f="new">New</button><button type="button" class="adm-fbf" data-f="all">All</button><button type="button" class="adm-fbf" id="fb-csv">Download CSV</button></div>
+      <div id="fb-list">Loading...</div>
+    </section>
+    <section class="ap-pane" data-t="traffic" hidden>
+      <h2>Visitors (people, all pages)</h2>
+      <div class="adm-stats">${stat('tr-total','Total visits')}${stat('tr-today','Visits today (IST)')}${stat('tr-v_all','Unique visitors')}${stat('tr-v_today','Visitors today (IST)')}${stat('tr-v_7d','Visitors, 7 days')}${stat('tr-v_30d','Visitors, 30 days')}</div>
+      <p class="adm-note" id="tr-vnote"></p>
+      <h2>Crawlers (search engines and bots, not counted above)</h2>
+      <div class="adm-stats">${stat('tr-crawl_total','Crawler visits')}${stat('tr-crawl_today','Today (IST)')}${stat('tr-crawl_7d','Last 7 days')}</div>
+      <h2>Traffic sources (last 90 days)</h2>
+      <div class="adm-tw" id="tr-src">Loading...</div>
+      <h2>Site pages (last 90 days)</h2>
+      <div class="adm-tw" id="tr-site">Loading...</div>
+      <h2>Top guide pages (last 90 days)</h2>
+      <div class="adm-tw" id="tr-pages">Loading...</div>
+    </section>
+    <section class="ap-pane" data-t="courses" hidden>
+      <h2>Udemy and Gumroad clicks (last 90 days)</h2>
+      <div class="adm-stats">${stat('co-clicks','Clicks')}${stat('co-people','People')}${stat('co-today','Clicks today')}</div>
+      <div class="adm-tw" id="co-tbl">Loading...</div>
+      <p class="adm-note">A click is counted when it is made, not when someone enrolls. Enrollments are in Udemy's and Gumroad's own dashboards. Your own test clicks count too.</p>
+    </section>
+    <section class="ap-pane" data-t="accounts" hidden>
+      <h2>Accounts</h2>
+      <div class="adm-stats ap-s4">${stat('ac-accounts','Accounts')}${stat('ac-new_7d','New, 7 days')}${stat('ac-active_7d','Signed in, 7 days')}${stat('ac-synced','With saved progress')}</div>
+    </section>
+    <section class="ap-pane" data-t="exams" hidden>
+      <h2>Exam admin</h2>
+      ${liveExams.map(x=>'<a class="adm-ex" href="'+esc(x.path)+'#admin"><b>'+esc(x.code)+'</b><span>'+esc(x.name)+(x.version?' ('+esc(x.version)+')':'')+' admin &rarr;</span></a>').join('\n      ')}
+      <p class="adm-note">Each exam has its own admin panel: add or upload questions (saved in that browser) and export or import backups. It opens only for an admin account.</p>
+    </section>
+  </div>
+</div>
+<!--site-footer--><!--/site-footer-->
+<script src="/site.js?v=${V}"></script>
+<script src="/admin.js?v=${V}"></script>
+</body>
+</html>
+`;
+fs.mkdirSync(path.join(ROOT,'admin'),{recursive:true});
+fs.writeFileSync(path.join(ROOT,'admin','index.html'),admHtml);
+
 // ---- About (/about/): who writes the guides and tests (site.json author; empty fields are left out) ----
 const A=SITE.author;
 if(A){
@@ -556,7 +632,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
 }
 
 // ---- fill the marked regions ----
-const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
+const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html','admin/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
   ...SITE.vendors.filter(v=>v.url).map(v=>v.url.replace(/^\//,'')+'index.html'),
   ...liveExams.map(x=>x.path.replace(/^\//,'')+'index.html')];
 // The exam FAQ comes from the generated exams/<id>.js, so the crawler copy can never drift

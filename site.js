@@ -123,6 +123,17 @@
     var has=false;try{has=!!localStorage.getItem('sb-vuzdypmlfpeslsfezapd-auth-token');}catch(e){}
     if(has||/[?&](code|error_description)=/.test(location.search)||/error_description=/.test(location.hash))
       load().then(function(){window.CPAccount.init();}).catch(function(){});
+    // The More menu's Admin link (/admin/) shows only for a signed-in admin. Checked once per tab
+    // (sessionStorage) and again on sign-in or sign-out. Hiding it is convenience, not protection.
+    var links=document.querySelectorAll('[data-adm]');
+    function admLink(){if(!links.length)return;var c=null;try{c=sessionStorage.getItem('cp-adm');}catch(e){}
+      var show=function(on){links.forEach(function(l){l.hidden=!on;});};
+      if(c!==null){show(c==='1');return;}
+      window.cpAdmin().then(function(a){var on=a.state==='admin';show(on);if(a.state!=='error')try{sessionStorage.setItem('cp-adm',on?'1':'0');}catch(e){}}).catch(function(){});}
+    if(has)admLink();
+    // cp-auth also fires when a saved session is restored, so the cache is dropped only on sign-out.
+    window.addEventListener('cp-auth',function(){if(document.documentElement.hasAttribute('data-cp-in')){admLink();return;}
+      try{sessionStorage.removeItem('cp-adm');}catch(e){}links.forEach(function(l){l.hidden=true;});});
   })();
 
   // Feedback (every page): a small fixed button, plus any [data-fb] element such as the footer's

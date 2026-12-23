@@ -37,16 +37,32 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
  .cert-row.cr-soon{border-style:dashed;border-color:rgba(27,79,138,.2)}
  .notice{background:linear-gradient(180deg,rgba(238,245,252,.82),rgba(226,239,250,.64))}
 }
-/* Site admin, opened only by /#admin. Lists every exam's own admin panel
-   (each exam keeps its own custom questions) plus site-wide visitor metrics. */
-.adm-ov{position:fixed;inset:0;z-index:50;background:rgba(26,46,69,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:3rem 1rem;overflow-y:auto}
-.adm-ov[hidden]{display:none}
-.adm{width:100%;max-width:520px;background:linear-gradient(180deg,#fff,#f8fafd);border:1px solid rgba(27,79,138,.12);border-radius:var(--rl);box-shadow:inset 0 1px 0 #fff,0 24px 60px -20px rgba(26,46,69,.45)}
-.adm-hd{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.25rem;border-bottom:1px solid var(--border)}
-.adm-hd h2{font-size:1rem;font-weight:700}
-.adm-x{border:0;background:none;font-size:1.4rem;line-height:1;color:var(--text-m);cursor:pointer;padding:.1rem .4rem;border-radius:6px}
-.adm-x:hover{background:var(--bg)}
-.adm-bd{padding:1.1rem 1.25rem 1.3rem}
+/* Site admin page (/admin/, admin.js): tabs, stat cards, tables and the feedback list.
+   Each exam keeps its own #admin popup (app.css). */
+.ap{max-width:1000px;padding-top:1.4rem;padding-bottom:2.5rem}
+.ap-h{font-size:1.4rem;font-weight:800;color:var(--text,#1A2E45);margin:0 0 1rem}
+.ap-tabs{display:flex;gap:.3rem;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--border);margin-bottom:1.2rem;scrollbar-width:thin}
+.ap-tab{font:600 .86rem Inter,system-ui,sans-serif;color:var(--text-2);background:none;border:0;border-bottom:2px solid transparent;padding:.6rem .9rem;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.ap-tab:hover{color:#1B4F8A}
+.ap-tab.on{color:#1B4F8A;border-bottom-color:#1B4F8A}
+.ap-n{display:inline-block;min-width:1.2rem;padding:0 .35rem;border-radius:9px;background:#C0522A;color:#fff;font-size:.7rem;line-height:1.2rem;text-align:center}
+.ap-n[hidden],.ap-pane[hidden]{display:none}
+.ap-pane h2{font-size:.8rem;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;margin:1.2rem 0 .5rem}
+.ap-pane h2:first-child{margin-top:0}
+.ap .adm-stats{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.ap-go{cursor:pointer;transition:box-shadow .15s}
+.ap-go:hover,.ap-go:focus-visible{box-shadow:inset 0 1px 0 #fff,0 0 0 2px #1B4F8A;outline:none}
+.ap .adm-tw{font-size:.8rem}
+.ap .adm-tbl{font-size:.8rem}
+.ap .adm-tbl td:first-child,#tr-src .adm-tbl td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+.ap-sort{all:unset;cursor:pointer;font-weight:700;color:var(--text-m);white-space:nowrap}
+.ap-sort:hover{color:var(--navy,#1B4F8A)}
+.ap-sort:focus-visible{outline:2px solid var(--navy,#1B4F8A);outline-offset:2px;border-radius:2px}
+.ap-sort::after{content:"\2195";margin-left:.3rem;opacity:.35;font-weight:400}
+[aria-sort=ascending] .ap-sort::after{content:"\2191";opacity:1}
+[aria-sort=descending] .ap-sort::after{content:"\2193";opacity:1}
+.ap .adm-gate{background:#fff;border:1px solid var(--border);border-radius:var(--rl)}
+.ap .adm-ex{max-width:620px}
 .adm-bd h3{font-size:.8rem;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;margin:0 0 .5rem}
 .adm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:1.2rem}
 .adm-stat{text-align:center;padding:.6rem .3rem;border-radius:8px;background:linear-gradient(180deg,#f8fafd,#eef2f7);box-shadow:inset 0 1px 0 #fff}
