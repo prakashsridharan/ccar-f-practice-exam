@@ -207,7 +207,7 @@ ${arBody()}
   fs.writeFileSync(path.join(ROOT,'articles','index.html'),arHtml);
 }
 
-// ---- privacy policy (/privacy/): linked from the footer, the sign-in dialog and the account menu ----
+// ---- privacy policy (/privacy/): linked from the footer, the sign-in dialog, the profile page and the account menu ----
 const PRIV_DATE='28 December 2026',CONTACT='contact@pratechlabs.com';// a GoDaddy alias; nothing can receive mail @certprep (its DNS name is a CNAME to GitHub Pages)
 const privHtml=`<!DOCTYPE html>
 <html lang="en">
@@ -258,7 +258,7 @@ const privHtml=`<!DOCTYPE html>
     <li><b>What we store:</b> your email address; if you sign in with Google, the name and profile picture address Google shares; the dates you signed up and last signed in; and your study progress (practice test attempts and scores, your latest answer to each question, study mode answers, completed lessons and exercise ticks).</li>
     <li><b>What we do not store:</b> passwords (there are none), payment details, or your Google contacts, files or any other Google data.</li>
     <li><b>How it is used:</b> to sign you in and to show your progress on any device. In future it may power features for you, such as a progress dashboard or study suggestions. We will not sell it, share it for advertising, or send you marketing email without asking first.</li>
-    <li><b>Study tips and course news:</b> only if you say yes. New accounts are asked once after signing in, and anyone can turn it on or off in the account menu. We store your answer and when you gave it. Every one of those emails has an unsubscribe link.</li>
+    <li><b>Study tips and course news:</b> only if you say yes. New accounts are asked once after signing in, and anyone can turn it on or off on their profile page. We store your answer and when you gave it. Every one of those emails has an unsubscribe link.</li>
     <li><b>Signing out</b> removes your progress from that browser. It stays in your account and comes back when you sign in again.</li>
     <li><b>Sign-in emails:</b> when you ask for a sign-in link, we send one email with a link and a 6-digit code.</li>
   </ul>
@@ -277,7 +277,7 @@ const privHtml=`<!DOCTYPE html>
 
   <h2>Your choices</h2>
   <ul>
-    <li><b>Delete your account</b> at any time: sign in, open the account menu in the header and choose "Delete my account". This deletes your account, the progress saved to it and any coupon requests made with its email address straight away. Progress stored in your browser stays there until you clear it.</li>
+    <li><b>Delete your account</b> at any time: sign in, open <a href="/profile/">your profile</a> from the account menu and choose "Delete my account". This deletes your account, the progress saved to it and any coupon requests made with its email address straight away. Progress stored in your browser stays there until you clear it.</li>
     <li><b>Stop tips and news emails</b> with the unsubscribe link in any of them.</li>
     <li><b>See, correct or delete your data, or ask any question:</b> email <a href="mailto:${CONTACT}">${CONTACT}</a>.</li>
   </ul>
@@ -426,6 +426,34 @@ const cpnHtml=admHtml.slice(0,admHtml.indexOf('<div class="container ap">')).rep
 `;
 fs.mkdirSync(path.join(ROOT,'coupon'),{recursive:true});
 fs.writeFileSync(path.join(ROOT,'coupon','index.html'),cpnHtml);
+
+// ---- /profile/: the signed-in user's account page (logic in /account.js). noindex. ----
+const pfHtml=admHtml.slice(0,admHtml.indexOf('<div class="container ap">')).replace('<title>Admin - ','<title>Your profile - ').replace(' site administration.">',' account details and email preferences.">')+`<div class="container pf" id="cp-profile">
+  <h1>Your profile</h1>
+  <p class="pf-wait" role="status">Loading...</p>
+  <div class="pf-c pf-out" hidden><p>Sign in to see your account and email preferences. The guides and practice tests work without an account.</p><button type="button" class="adm-in pf-signin">Sign in</button></div>
+  <div class="pf-in" hidden>
+    <section class="pf-c"><h2>Account</h2>
+      <dl><dt>Email</dt><dd data-p="email"></dd><dt>Sign-in method</dt><dd data-p="via"></dd><dt>Member since</dt><dd data-p="since"></dd></dl>
+      <p class="ac-st" role="status"></p>
+      <p style="margin-top:.8rem"><button type="button" class="pf-b pf-so">Sign out</button></p></section>
+    <section class="pf-c"><h2>Email preferences</h2>
+      <label class="pf-sw" for="pf-news"><span><b>Study tips and course news</b>Study tips and news of new courses, sent now and then. Sign-in emails and coupons you ask for are sent either way.</span><input type="checkbox" role="switch" id="pf-news" disabled></label>
+      <p class="pf-st" role="status"></p></section>
+    <section class="pf-c"><h2>Delete my account</h2>
+      <p>This deletes your account, the progress saved to it and any coupon requests made with your email address. The progress kept in this browser stays here. It cannot be undone. See the <a href="/privacy/">privacy policy</a>.</p>
+      <button type="button" class="pf-b pf-del">Delete my account</button></section>
+  </div>
+  <noscript><p>Please turn on JavaScript to see your profile.</p></noscript>
+</div>
+<!--site-footer--><!--/site-footer-->
+<script src="/site.js?v=${V}"></script>
+<script>(window.cpSession?window.cpSession():Promise.reject()).catch(function(){document.querySelector('.pf-wait').textContent='Your profile could not be loaded. Please try again in a few minutes.';});</script>
+</body>
+</html>
+`;
+fs.mkdirSync(path.join(ROOT,'profile'),{recursive:true});
+fs.writeFileSync(path.join(ROOT,'profile','index.html'),pfHtml);
 
 // ---- About (/about/): who writes the guides and tests (site.json author; empty fields are left out) ----
 const A=SITE.author;
@@ -692,7 +720,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
 }
 
 // ---- fill the marked regions ----
-const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html','admin/index.html','coupon/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
+const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html','admin/index.html','coupon/index.html','profile/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
   ...SITE.vendors.filter(v=>v.url).map(v=>v.url.replace(/^\//,'')+'index.html'),
   ...liveExams.map(x=>x.path.replace(/^\//,'')+'index.html')];
 // The exam FAQ comes from the generated exams/<id>.js, so the crawler copy can never drift

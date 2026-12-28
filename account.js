@@ -73,6 +73,7 @@
   function paint(){
     var was=document.documentElement.hasAttribute('data-cp-in');
     if(!!user!==was){document.documentElement.toggleAttribute('data-cp-in',!!user);window.dispatchEvent(new CustomEvent('cp-auth'));}
+    profile();
     if(!btn)return;
     if(user){
       var m=user.user_metadata||{},name=m.full_name||m.name||user.email||'',ini=(name.trim()[0]||'?').toUpperCase();
@@ -89,22 +90,21 @@
   function toggleMenu(){
     if(!menu){
       menu=el('<div class="ac-m" role="menu" hidden><div class="ac-who"><span>Signed in as</span><b></b></div><div class="ac-st"></div>'+
-        '<button type="button" role="menuitemcheckbox" class="ac-mi ac-news" data-a="news" hidden>Study tips and course news <b></b></button>'+
-        '<button type="button" role="menuitem" class="ac-mi" data-a="out">Sign out</button>'+
+        '<a role="menuitem" class="ac-mi" href="/profile/">Profile</a>'+
         '<a role="menuitem" class="ac-mi" href="/privacy/">Privacy policy</a>'+
-        '<button type="button" role="menuitem" class="ac-mi ac-del" data-a="del">Delete my account</button></div>');
+        '<button type="button" role="menuitem" class="ac-mi" data-a="out">Sign out</button></div>');
       box.appendChild(menu);
       menu.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;
-        var a=b.getAttribute('data-a');if(a==='news')toggleNews(b);else if(a==='out')signOut();else delAccount();});
+        signOut();});
       document.addEventListener('click',function(e){if(!box.contains(e.target))menu.hidden=true;});
       document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){menu.hidden=true;btn.focus();}});
     }
     menu.querySelector('.ac-who b').textContent=user.email||'';
-    stateText();menu.hidden=!menu.hidden;if(!menu.hidden)loadNews();btn.setAttribute('aria-expanded',menu.hidden?'false':'true');
+    stateText();menu.hidden=!menu.hidden;btn.setAttribute('aria-expanded',menu.hidden?'false':'true');
   }
   function setState(s){state=s;stateText();}
-  function stateText(){if(!menu)return;var t={syncing:'Saving your progress...',synced:'Progress saved to your account',error:'Could not reach the server. Your progress is safe in this browser and will be saved when you are back online.'}[state]||'';
-    var st=menu.querySelector('.ac-st');st.textContent=t;st.className='ac-st'+(state?' is-'+state:'');}
+  function stateText(){var t={syncing:'Saving your progress...',synced:'Progress saved to your account',error:'Could not reach the server. Your progress is safe in this browser and will be saved when you are back online.'}[state]||'';
+    [menu,pf].forEach(function(p){var st=p&&p.querySelector('.ac-st');if(st){st.textContent=t;st.className='ac-st'+(state?' is-'+state:'');}});}
   // Signing out saves the latest progress to the account, then clears it from this browser, so
   // the next person (or the next account) starts fresh. Signing back in brings it back.
   function signOut(){
@@ -129,7 +129,7 @@
 
   // ---- study tips and course news (schema.sql section 9) ----
   // New accounts are asked once, after signing in; closing the question counts as "No thanks".
-  // Older accounts are never asked and stay off. Everyone can change it in the account menu.
+  // Older accounts are never asked and stay off. Everyone can change it on /profile/.
   var ASK_FROM='2026-12-28T18:30:00Z',ASKED='cp-asked',asking=false;
   function setNews(on){return sb.rpc('mail_pref_set',{p_on:on}).then(function(r){if(r.error||r.data!==true)throw new Error('pref');});}
   function askNews(){
@@ -144,24 +144,41 @@
       var d=el('<dialog class="ac-d" aria-labelledby="ac-nt"><button type="button" class="ac-x" aria-label="Close">&times;</button><div class="ac-step"><h2 id="ac-nt">Would you like study tips by email?</h2>'+
         '<p class="ac-sub">We can send you study tips and news of new courses now and then. Your account works the same either way.</p>'+
         '<button type="button" class="ac-g" data-n="1">Yes, send them</button><button type="button" class="ac-g ac-n2" data-n="0">No thanks</button>'+
-        '<p class="ac-err" role="alert" hidden></p><p class="ac-fine">You can change this any time in the account menu, or unsubscribe from any email. See the <a href="/privacy/">privacy policy</a>.</p></div></dialog>');
+        '<p class="ac-err" role="alert" hidden></p><p class="ac-fine">You can change this any time on your profile page, or unsubscribe from any email. See the <a href="/privacy/">privacy policy</a>.</p></div></dialog>');
       var said=false;
       d.addEventListener('click',function(e){var b=e.target.closest('[data-n]');
         if(e.target===d||e.target.closest('.ac-x')){d.close();return;}if(!b)return;
         var bs=d.querySelectorAll('[data-n]');bs.forEach(function(x){x.disabled=true;});
-        setNews(b.getAttribute('data-n')==='1').then(function(){said=true;done();d.close();},function(){
+        setNews(b.getAttribute('data-n')==='1').then(function(){said=true;done();d.close();if(pf){pfFor=null;profile();}},function(){
           bs.forEach(function(x){x.disabled=false;});var p=d.querySelector('.ac-err');p.textContent='That could not be saved. Please try again.';p.hidden=false;});});
       d.addEventListener('close',function(){d.remove();if(!said)setNews(false).then(done,function(){});});
       document.body.appendChild(d);d.showModal();d.querySelector('h2').tabIndex=-1;d.querySelector('h2').focus();
     },function(){asking=false;});
     function done(){try{localStorage.setItem(ASKED,id);}catch(e){}}
   }
-  // The account menu's on/off line; hidden when the setting cannot be read.
-  function newsLine(b,on){b.hidden=false;b.disabled=false;b.setAttribute('aria-checked',on?'true':'false');b.querySelector('b').textContent=on?'On':'Off';}
-  function loadNews(){var b=menu.querySelector('[data-a="news"]');b.disabled=true;
-    sb.rpc('mail_pref').then(function(r){if(r.error||!r.data)b.hidden=true;else newsLine(b,r.data.on);},function(){b.hidden=true;});}
-  function toggleNews(b){var on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
-    setNews(on).then(function(){newsLine(b,on);},function(){newsLine(b,!on);alert('That could not be saved. Please try again.');});}
+  // ---- profile page (/profile/, tools/build-site.js) ----
+  var pf=document.getElementById('cp-profile'),pfFor=null;
+  function profile(){
+    if(!pf)return;var id=user?user.id:'';if(pfFor===id)return;pfFor=id;
+    var q=function(s){return pf.querySelector(s);};
+    q('.pf-wait').hidden=true;q('.pf-out').hidden=!!user;q('.pf-in').hidden=!user;if(!user)return;
+    var am=user.app_metadata||{},ps=am.providers||(am.provider?[am.provider]:[]),names=[];
+    if(ps.indexOf('google')>-1)names.push('Google');if(ps.indexOf('email')>-1)names.push('Email link or code');
+    q('[data-p="email"]').textContent=user.email||'';q('[data-p="via"]').textContent=names.join(', ')||'-';
+    q('[data-p="since"]').textContent=new Date(user.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    stateText();
+    var c=q('#pf-news'),st=q('.pf-st');c.disabled=true;st.textContent='';st.className='pf-st';
+    var fail=function(){st.textContent='This setting could not be loaded. Please try again in a few minutes.';st.className='pf-st bad';};
+    sb.rpc('mail_pref').then(function(r){if(pfFor!==id)return;if(r.error||!r.data){fail();return;}c.checked=!!r.data.on;c.disabled=false;},fail);
+  }
+  if(pf){
+    pf.querySelector('.pf-signin').addEventListener('click',click);
+    pf.querySelector('.pf-so').addEventListener('click',signOut);
+    pf.querySelector('.pf-del').addEventListener('click',delAccount);
+    pf.querySelector('#pf-news').addEventListener('change',function(){var c=this,on=c.checked,st=pf.querySelector('.pf-st');c.disabled=true;st.className='pf-st';st.textContent='Saving...';
+      setNews(on).then(function(){st.textContent=on?'Saved. You will get study tips and course news.':'Saved. You will not get study tips or course news.';},
+        function(){c.checked=!on;st.className='pf-st bad';st.textContent='That could not be saved. Please try again.';}).then(function(){c.disabled=false;});});
+  }
 
   // ---- sign-in dialog ----
   var GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
