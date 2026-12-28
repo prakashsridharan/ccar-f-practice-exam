@@ -163,7 +163,7 @@ ok('export/import progress merges and rejects other exams',()=>{
 ok('test list + mode cards: every test listed; Study and Exam per test; Random Mix exam only',()=>{const T=run('FIXED');
  const all=cls=>{const out=[];const walk=n=>{if(!n)return;if(typeof n.className==='string'&&n.className.split(' ').includes(cls))out.push(n);(n.children||[]).forEach(walk);};walk(byId.app);return out;};
  run('homeTest=null;PROG=freshProgress();renderHome()');
- if(all('tl-item').length!==T.length+1)throw new Error('list has '+all('tl-item').length+' items for '+T.length+' tests');
+ if(all('tl-item').length!==T.length+2)throw new Error('list has '+all('tl-item').length+' items for '+T.length+' tests');
  if(T.length&&run('selectedTest()')!==1)throw new Error('default is not the first untaken test');
  const last=T.length||0;run('selectTest('+last+')');
  if(T.length&&!find(byId.app,n=>n.className==='tm-h'&&n.textContent===T[last-1].title))throw new Error('panel does not show the selected test');
@@ -216,9 +216,9 @@ ok('retry mistakes: all and per domain, answers leave the pool, summary, URL and
  ids.forEach(id=>run("recordResult(allQ().find(q=>q.id==='"+id+"'),false)"));
  if(run('missedIds().length')!==3||run('missedIds('+d1+').length')!==2)throw new Error('missedIds');
  run('startRetry(0)');if(run('view')!=='retry'||ctx.location.hash!=='#/retry'||run('st.rq.length')!==3)throw new Error('startRetry(0) -> '+run('view')+' '+ctx.location.hash);
- run('renderRetry()');if(!find(byId.app,n=>/Question 1 of 3/.test(n.textContent||'')))throw new Error('no position line');
+ run('renderSession()');if(!find(byId.app,n=>/Question 1 of 3/.test(n.textContent||'')))throw new Error('no position line');
  // Answer the first one correctly (what Submit does), then finish.
- run('const __q=st.rq[0];st.sel[__q.id]=__q.answer.slice();st.sub[__q.id]=true;recordResult(__q,true);saveProgress();st.ri=st.rq.length;renderRetry()');
+ run('const __q=st.rq[0];st.sel[__q.id]=__q.answer.slice();st.sub[__q.id]=true;recordResult(__q,true);saveProgress();st.ri=st.rq.length;renderSession()');
  if(run('missedIds().length')!==2)throw new Error('correct answer did not leave the pool');
  if(!find(byId.app,n=>/2 questions are still marked as missed/.test(n.textContent||'')))throw new Error('no summary');
  run('startRetry('+d1+')');if(ctx.location.hash!=='#/retry/'+d1)throw new Error('domain hash '+ctx.location.hash);
@@ -231,6 +231,50 @@ ok('retry mistakes: all and per domain, answers leave the pool, summary, URL and
  // Report offers a retry of that attempt's misses.
  run('startPractice(0);submitPractice();renderReport()');if(!find(byId.app,n=>/^Retry the \d+ you missed$/.test(n.textContent||'')))throw new Error('no retry button on report');
  run('PROG=freshProgress();saveProgress();st.rq=[]');});
+ok('drill by domain: setup, order of choice, length, summary, URLs and reload',()=>{
+ const has=re=>!!find(byId.app,n=>re.test(n.textContent||''));
+ run('PROG=freshProgress();st.pq=[];st.pdone=false;st.rq=[];drill=null;go("home")');
+ run('selectTest(FOCUS)');{const c=[],w=n=>{if(/(^| )mode2( |$)/.test(n.className||''))c.push(n);(n.children||[]).forEach(w);};w(byId.app);if(c.length!==3||!/^Drill by /.test(c[0].textContent)||'disabled' in c[0].attrs||!('disabled' in c[1].attrs)||!('disabled' in c[2].attrs))throw new Error('Focused practice tab');}
+ if(run('selectedTest()')!==-1)throw new Error('tab not kept');
+ const tick=()=>{run('renderHome()');const t=find(byId.app,n=>/\btl-item\b/.test(n.className||'')&&/Focused practice/.test(n.textContent));return!!find(t,n=>n.className==='tl-box done');};
+ run("recordResult(BQ[0],true)");if(tick())throw new Error('tab ticked without a focused session');run('PROG=freshProgress()');
+ run('openDrill()');if(run('view')!=='drill'||ctx.location.hash!=='#/drill')throw new Error('setup at '+ctx.location.hash);
+ if(!has(/^Choose at least one /))throw new Error('no prompt with nothing chosen');
+ run('startDrill()');if(run('view')!=='drill')throw new Error('started with no domain');
+ const [a,b]=run('Object.keys(EX.domains).map(Number)'),ids=d=>run('allQ().filter(q=>q.domain==='+d+').map(q=>q.id)'),A=ids(a),B=ids(b);
+ // Domain a: 2 missed, 2 unseen, the rest right. The missed and unseen come first.
+ A.forEach((id,i)=>{if(i<2||i>3)run("recordResult({id:'"+id+"'},"+(i>1)+")");});
+ const p=run('pickDrill(['+a+'],4).map(q=>q.id)');if(p.slice().sort().join()!==A.slice(0,4).sort().join())throw new Error('picked '+p+' not '+A.slice(0,4));
+ const two=run('pickDrill(['+a+','+b+'],10)');if(two.length!==10||new Set(two.map(q=>q.id)).size!==10||!two.some(q=>q.domain===a)||!two.some(q=>q.domain===b))throw new Error('two-domain pick');
+ if(two.some(q=>q.domain!==a&&q.domain!==b))throw new Error('picked another domain');
+ if(run('pickDrill(['+a+'],999).length')!==A.length)throw new Error('short pool');
+ const pub=new Set(run('BQ.map(q=>q.id)'));if(run('pickDrill(Object.keys(EX.domains).map(Number),999).map(q=>q.id)').some(id=>!pub.has(id)))throw new Error('unpublished question');
+ run('openDrill('+a+');drill.n=10;startDrill()');
+ if(run('view')!=='drilling'||ctx.location.hash!=='#/drilling'||run('st.rq.length')!==Math.min(10,A.length))throw new Error('session '+ctx.location.hash+' '+run('st.rq.length'));
+ run('{const w=st.rq[0];st.sel[w.id]=[];st.sub[w.id]=true;recordResult(w,false);const r=st.rq[1];st.sel[r.id]=r.answer.slice();st.sub[r.id]=true;recordResult(r,true);st.ri=st.rq.length;renderSession();}');
+ if(!has(/^You got 1 of the 2 you answered right \(\d+ skipped\)\.$/)||!has(/^Retry the 1 you missed$/))throw new Error('summary');
+ if(run('LESSONS.length&&!!lessonForOb(st.rq[0].objective)')&&!has(/^Lessons for what you missed/))throw new Error('no lesson links');
+ run("go('home')");if(!tick())throw new Error('tab not ticked after a drill answer');
+ // Same view on Back/Forward; a reload has no session and shows the setup.
+ run("go('home')");ctx.location.hash='#/drilling';run('routeFromHash()');if(run('view')!=='drilling')throw new Error('Forward -> '+run('view'));
+ run("go('home');st.rq=[]");ctx.location.hash='#/drilling';run('routeFromHash()');if(run('view')!=='drill'||ctx.location.hash!=='#/drill')throw new Error('reload -> '+ctx.location.hash);
+ run("go('home');PROG=freshProgress();saveProgress();drill=null")});
+ok('flagged list: set, exam flags join on submit, session, remove, URL, backup merge',()=>{
+ run('PROG=freshProgress();st.pq=[];st.pdone=false;st.rq=[];view="home"');const [x,y,z]=run('BQ.slice(0,3).map(q=>q.id)');
+ ctx.location.hash='#/flagged';run('routeFromHash()');if(run('view')!=='home')throw new Error('empty list -> '+run('view'));
+ const btn=(id,o)=>!!find(run("renderQCard(allQ().find(q=>q.id==='"+id+"'),"+o+")"),n=>/\bqflag\b/.test(n.className||''));
+ if(!btn(x,'{}')||btn(x,'{state:tryS}')||btn(x,'{flaggable:true}'))throw new Error('Flag button shown in the wrong places');
+ run("setFlag('"+x+"',true);saveProgress();PROG=loadProgress();homeTest=FOCUS;renderHome()");if(!run("isFlagged('"+x+"')")||!find(byId.app,n=>/\bflag\b/.test(n.className||'')&&!('disabled' in n.attrs)&&/Questions1/.test(n.textContent)))throw new Error('not saved or not on home');
+ run('startPractice(1)');const e=run('st.pq.find(q=>q.id!=="'+x+'").id');run("st.pflag['"+e+"']=true");if(run("isFlagged('"+e+"')"))throw new Error('exam flag saved before submit');
+ run('submitPractice()');if(!run("isFlagged('"+e+"')")||run('flaggedIds().length')!==2)throw new Error('exam flag did not join');
+ run('startFlagged()');if(run('view')!=='flagged'||ctx.location.hash!=='#/flagged'||run('st.rq.length')!==2)throw new Error('session');
+ run("setFlag('"+x+"',false);st.ri=2;renderSession()");if(!find(byId.app,n=>n.textContent==='1 question is still on your Flagged list.'))throw new Error('summary count');
+ run("go('home');st.rq=[]");ctx.location.hash='#/flagged';run('routeFromHash()');if(run('view')!=='flagged'||run('st.rq.length')!==1)throw new Error('reload');
+ // Going from one kind of session to another by URL rebuilds the right list.
+ run("PROG.ql={};recordResult({id:'"+y+"'},false)");ctx.location.hash='#/retry';run('routeFromHash()');if(run('st.rk+st.rq.map(q=>q.id)')!=='retry'+y)throw new Error('flagged -> retry mixed lists');
+ const f={app:'certprep',exam:run('EX.id'),progress:{attempts:[],ql:{},fl:{[e]:[0,'2999-01-01'],[x]:[1,'2000-01-01'],[z]:[1,'2026-01-01']}}};
+ run('mergeProgress('+JSON.stringify(f)+')');if(run("isFlagged('"+e+"')||isFlagged('"+x+"')||!isFlagged('"+z+"')"))throw new Error('import did not keep the newer flag');
+ run("st.pq=[];st.pdone=false;st.rq=[];homeTest=null;go('home');PROG=freshProgress();saveProgress()")});
 ok('readiness: hidden without data, verdict needs enough answers, weighted overall',()=>{
  run('PROG=freshProgress();renderHome()');if(find(byId.app,n=>n.textContent==='Readiness by '+run('DWC')))throw new Error('shown with no data');
  const d=run('Object.keys(EX.domains).map(Number)'),pool=run('allQ().filter(q=>q.domain==='+d[0]+').map(q=>q.id)');

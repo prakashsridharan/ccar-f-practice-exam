@@ -268,6 +268,8 @@
   // (undated) and the unfinished run only if that side changed them after t.
   function since(p,t){var o=JSON.parse(JSON.stringify(p));o.attempts=o.attempts.filter(function(a){return String(a.d||'')>t;});
     if(o.ql)Object.keys(o.ql).forEach(function(id){var v=o.ql[id];if(!Array.isArray(v)||!(String(v[1]||'')>t))delete o.ql[id];});
+    if(o.fl)Object.keys(o.fl).forEach(function(id){var v=o.fl[id];if(!Array.isArray(v)||!(String(v[1]||'')>t))delete o.fl[id];});
+    if(!(String(o.fp||'')>t))delete o.fp;// last Focused practice answer
     if(String(o.rs||'')<t)delete o.study;if(String(o.curU||'')<t){o.cur=null;delete o.curU;}return o;}
   function mergeProg(l,r){
     if(!validProg(r))return l;if(!validProg(l))return r;
@@ -287,6 +289,10 @@
     if(r.study&&typeof r.study==='object'){o.study=o.study||{};Object.keys(r.study).forEach(function(k){if(!o.study[k])o.study[k]=r.study[k];});}
     if(r.ql&&typeof r.ql==='object'){o.ql=o.ql||{};Object.keys(r.ql).forEach(function(id){var v=r.ql[id];
       if(Array.isArray(v)&&(!o.ql[id]||String(v[1]||'')>String(o.ql[id][1]||'')))o.ql[id]=v;});}
+    if(typeof r.fp==='string'&&r.fp>String(o.fp||''))o.fp=r.fp;
+    // Saved Flagged list (app.js PROG.fl): the newer change per question wins, a removal included.
+    if(r.fl&&typeof r.fl==='object'){o.fl=o.fl||{};Object.keys(r.fl).forEach(function(id){var v=r.fl[id];
+      if(Array.isArray(v)&&(!o.fl[id]||String(v[1]||'')>String(o.fl[id][1]||'')))o.fl[id]=v;});}
     return o;
   }
   function mergeLearn(l,r){

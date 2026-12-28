@@ -43,7 +43,7 @@ const WEIGHTS=weightsFor(EX);
 function byDomainThenId(a,b){return a.domain-b.domain||a.id.localeCompare(b.id,undefined,{numeric:true});}
 const BUILTIN=BQ.map(q=>({id:q.id,scenario:q.s,domain:q.d,type:q.ty,select:q.se,question:q.q,options:q.o,answer:q.a,rationale:q.r,whynot:q.w,statements:q.st||null,notes:q.x||null,difficulty:q.df||'',objective:q.ob||'',ref:REFS[q.id]||''})).sort(byDomainThenId);
 let CQ=[],CS={};let view='home';const homeOpen=new Set();
-let st={as:0,rev:{},sel:{},sub:{},modal:null,pq:[],pi:0,psec:EX.blueprint.durationSec,pflag:{},pdone:false,ptest:0,rf:'all',stest:0,rq:[],ri:0,rd:0};
+let st={as:0,rev:{},sel:{},sub:{},modal:null,pq:[],pi:0,psec:EX.blueprint.durationSec,pflag:{},pdone:false,ptest:0,rf:'all',stest:0,rk:'retry',rq:[],ri:0,rd:0};
 
 // ---- Practice tests and progress ------------------------------------------
 // FIXED holds the numbered tests from exams/<exam>.js (TESTS, made by
@@ -58,7 +58,7 @@ const LESSONS=typeof LEARN!=='undefined'?LEARN.lessons:[];
 const lessonForOb=ob=>LESSONS.find(l=>l.t===ob);
 // Return point. "Read lesson" saves where the reader was in localStorage['<prefix>-back'];
 // the guide's header then reads "Back to ..." and links to #/back, which restores that
-// view on that question. Review and Retry live only in memory, so their state goes in the
+// view on that question. Review, Retry, Drill and Flagged live only in memory, so their state goes in the
 // record too; Study is already saved per test. A browser Back to the same URL restores it
 // as well. Used once, and ignored after BACK_TTL.
 const BKEY=EX.storagePrefix+'-back',BACK_TTL=24*3600*1000;
@@ -66,7 +66,7 @@ function saveBack(q){const r={at:Date.now(),h:location.hash||'#/',v:view,q:q.id,
  const ids=a=>a.map(x=>x.id),on=o=>Object.keys(o).filter(k=>o[k]);
  if(view==='study'){saveStudy();saveStudyScroll();r.label=testLabel(st.stest);}
  else if(view==='review'){Object.assign(r,{ids:ids(st.pq),sel:st.sel,flag:on(st.pflag),t:st.ptest,psec:st.psec,rf:st.rf});r.label='your review';}
- else if(view==='retry'){Object.assign(r,{ids:ids(st.rq),ri:st.ri,rd:st.rd,sel:st.sel,sub:on(st.sub),rev:on(st.rev)});r.label='Retry mistakes';}
+ else if(SESSION[view]){Object.assign(r,{ids:ids(st.rq),ri:st.ri,rd:st.rd,sel:st.sel,sub:on(st.sub),rev:on(st.rev)});r.label={retry:'Retry mistakes',drilling:'your drill',flagged:'Flagged questions'}[view];}
  else r.label='the practice tests';
  try{localStorage.setItem(BKEY,JSON.stringify(r));}catch(e){}}
 function readBack(){try{const r=JSON.parse(localStorage.getItem(BKEY)||'null');if(r&&Date.now()-r.at<BACK_TTL)return r;}catch(e){}return null;}
@@ -75,8 +75,8 @@ function restoreBack(r){try{localStorage.removeItem(BKEY);}catch(e){}
  const by=new Map(allQ().map(q=>[q.id,q])),list=a=>(a||[]).map(id=>by.get(id)).filter(Boolean),flags=a=>{const o={};(a||[]).forEach(id=>o[id]=true);return o;};
  if(r.v==='review'){const pq=list(r.ids);if(!pq.length)return false;clearInterval(timerInt);
   Object.assign(st,{pq,pi:0,pdone:true,ptest:r.t||0,psec:r.psec||0,sel:r.sel||{},pflag:flags(r.flag),rev:{},rf:r.rf||'all'});st.sub=flags(r.ids);}
- else if(r.v==='retry'){const rq=list(r.ids);if(!rq.length)return false;if(st.pdone)st.pq=[];
-  Object.assign(st,{rq,ri:Math.min(r.ri||0,rq.length),rd:r.rd||0,sel:r.sel||{},sub:flags(r.sub),rev:flags(r.rev)});}
+ else if(SESSION[r.v]){const rq=list(r.ids);if(!rq.length)return false;if(st.pdone)st.pq=[];
+  Object.assign(st,{rk:SESSION[r.v],rq,ri:Math.min(r.ri||0,rq.length),rd:r.rd||0,sel:r.sel||{},sub:flags(r.sub),rev:flags(r.rev)});}
  else if(r.v==='study'){const m=(r.h||'').match(/^#\/study\/(\d+)/),n=m?+m[1]:0;if(st.pdone)st.pq=[];st.stest=FIXED[n-1]?n:0;loadStudy(st.stest);}
  else return false;
  view=r.v;history.replaceState(null,'',hashFor(view));render();
@@ -84,9 +84,10 @@ function restoreBack(r){try{localStorage.removeItem(BKEY);}catch(e){}
  return true;}
 // Home lists the tests; the selected one (0 = Random Mix) shows its two modes.
 // Remembered per viewer. Default: the first test not yet taken in exam mode.
-const TKEY=EX.storagePrefix+'-test';
-let homeTest=(()=>{try{const v=localStorage.getItem(TKEY);if(v!==null&&(v==='0'||FIXED[+v-1]))return +v;}catch(e){}return null;})();
-function selectedTest(){if(homeTest!==null&&(homeTest===0||FIXED[homeTest-1]))return homeTest;const t=FIXED.find(t=>!attemptsFor(t.n).length);return t?t.n:FIXED.length?1:0;}
+// FOCUS is the "Focused practice" tab: Drill, Retry mistakes and Flagged questions.
+const FOCUS=-1,TKEY=EX.storagePrefix+'-test';
+let homeTest=(()=>{try{const v=localStorage.getItem(TKEY);if(v!==null&&(v==='0'||+v===FOCUS||FIXED[+v-1]))return +v;}catch(e){}return null;})();
+function selectedTest(){if(homeTest!==null&&(homeTest===0||homeTest===FOCUS||FIXED[homeTest-1]))return homeTest;const t=FIXED.find(t=>!attemptsFor(t.n).length);return t?t.n:FIXED.length?1:0;}
 function selectTest(n){homeTest=n;try{localStorage.setItem(TKEY,String(n));}catch(e){}render();}
 const PKEY=EX.storagePrefix+'-progress';
 function freshProgress(){return{v:1,attempts:[],cur:null,ql:{}};}
@@ -150,7 +151,15 @@ function qlFromProgress(p){const ql={},by=new Map([...BUILTIN,...CQ].map(q=>[q.i
  Object.values(p.study||{}).forEach(s=>{(s&&s.sub||[]).forEach(id=>{const q=by.get(id);if(q)ql[id]=[answerMatches(q,(s.sel||{})[id])?1:0,''];});});
  (p.attempts||[]).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(a=>{const w=new Set(a.wrong||[]);(attemptIds(a)||[]).forEach(id=>{ql[id]=[w.has(id)?0:1,a.d];});w.forEach(id=>{ql[id]=[0,a.d];});});
  return ql;}
-function recordResult(q,ok,d){PROG.ql=PROG.ql||{};PROG.ql[q.id]=[ok?1:0,d||new Date().toISOString()];}
+// An answer in a Drill, Retry or Flagged session also stamps PROG.fp, which ticks the Focused practice tab.
+function recordResult(q,ok,d){d=d||new Date().toISOString();PROG.ql=PROG.ql||{};PROG.ql[q.id]=[ok?1:0,d];if(SESSION[view])PROG.fp=d;}
+// Saved Flagged list: PROG.fl[id] = [1 on | 0 off, ISO date]. The off entry stays so account
+// sync and backups can tell a removed flag from one never set (newer date wins, like ql).
+// The Flag button in Study, Retry, Drill, Flagged and Review writes it. A flag in Exam mode
+// (st.pflag) belongs to that attempt; those still on when the exam is submitted are added.
+function isFlagged(id){const v=(PROG.fl||{})[id];return!!v&&v[0]===1;}
+function setFlag(id,on,d){PROG.fl=PROG.fl||{};PROG.fl[id]=[on?1:0,d||new Date().toISOString()];}
+function flaggedIds(){const have=new Set(allQ().map(q=>q.id));return Object.keys(PROG.fl||{}).filter(id=>PROG.fl[id][0]===1&&have.has(id));}
 // Questions whose latest answer was wrong, optionally in one domain. Ids no
 // longer in the bank (removed or held-back questions) are skipped.
 function missedIds(d){const by=new Map(allQ().map(q=>[q.id,q]));return Object.keys(PROG.ql||{}).filter(id=>PROG.ql[id][0]===0&&by.has(id)&&(!d||by.get(id).domain===d));}
@@ -179,6 +188,9 @@ function mergeProgress(d){
  // Latest answer per question: keep whichever side answered more recently.
  const inQl=d.progress.ql&&typeof d.progress.ql==='object'?d.progress.ql:qlFromProgress(d.progress);PROG.ql=PROG.ql||{};
  Object.keys(inQl).forEach(id=>{const v=inQl[id];if(Array.isArray(v)&&(v[0]===0||v[0]===1)&&(!PROG.ql[id]||String(v[1]||'')>String(PROG.ql[id][1]||'')))PROG.ql[id]=[v[0],String(v[1]||'')];});
+ if(typeof d.progress.fp==='string'&&d.progress.fp>String(PROG.fp||''))PROG.fp=d.progress.fp;
+ const inFl=d.progress.fl&&typeof d.progress.fl==='object'?d.progress.fl:{};
+ Object.keys(inFl).forEach(id=>{const v=inFl[id],h=(PROG.fl||{})[id];if(Array.isArray(v)&&(v[0]===0||v[0]===1)&&(!h||String(v[1]||'')>String(h[1]||'')))setFlag(id,v[0]===1,String(v[1]||''));});
  saveProgress();return added;}
 function importProgress(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const n=mergeProgress(JSON.parse(ev.target.result));alert(n?'Imported '+n+(n===1?' attempt.':' attempts.'):'Nothing new to import.');render();}catch(e){alert(e instanceof SyntaxError?'That file is not valid JSON.':e.message);}};r.readAsText(f);};inp.click();}
@@ -228,7 +240,7 @@ function startTimer(){clearInterval(timerInt);timerInt=setInterval(()=>{if(st.ps
 // and Forward to #/practice goes through restoreCur(), which restarts the timer.
 function pausePractice(){saveCur();clearInterval(timerInt);st.pq=[];}
 function submitPractice(){if(st.pdone)return;clearInterval(timerInt);st.pdone=true;st.pq.forEach(q=>{st.sub[q.id]=true;});
- const now=new Date().toISOString();st.pq.forEach(q=>recordResult(q,isCorrect(q),now));
+ const now=new Date().toISOString();st.pq.forEach(q=>{recordResult(q,isCorrect(q),now);if(st.pflag[q.id]&&!isFlagged(q.id))setFlag(q.id,true,now);});
  const sc=calcScore(st.pq),ds={};Object.entries(sc.ds).forEach(([d,x])=>{if(x.t)ds[d]=[x.c,x.t];});
  PROG.attempts.push({t:st.ptest,d:now,c:sc.c,n:sc.tot,ds,...(st.ptest?{}:{ids:st.pq.map(q=>q.id)}),wrong:st.pq.filter(q=>!isCorrect(q)).map(q=>q.id),flag:Object.keys(st.pflag).filter(k=>st.pflag[k]),secs:testSecs(st.ptest)-st.psec});
  if(PROG.attempts.length>300)PROG.attempts=PROG.attempts.slice(-300);
@@ -297,6 +309,9 @@ function renderQCard(q,opts){
   if(q.difficulty)qh.appendChild(E('span',{className:'badge b-type'},q.difficulty.charAt(0).toUpperCase()+q.difficulty.slice(1)));
   if(q.custom&&showAdmin){qh.appendChild(E('span',{className:'badge b-custom'},'Custom'));var rt=E('div',{className:'qhr'});rt.appendChild(E('button',{className:'btn btn-g btn-sm',innerHTML:IC.edit,onClick:()=>{st.modal={t:'eq',q};render();}}));rt.appendChild(E('button',{className:'btn btn-g btn-sm',innerHTML:IC.trash,style:{color:'var(--danger)'},onClick:()=>{if(confirm('Delete?')){CQ=CQ.filter(c=>c.id!==q.id);saveData();render();}}}));qh.appendChild(rt);}
   if(opts.flaggable){var isFl=S.pflag[q.id];qh.appendChild(E('button',{className:'btn btn-g btn-sm',innerHTML:IC.flag,style:isFl?{color:'#C0522A'}:{},onClick:()=>{S.pflag[q.id]=!S.pflag[q.id];render();}}));}
+  else if(S===st){// Saved Flagged list. Updated in place: no re-render, so an open answer and the scroll stay put.
+   var fb=E('button',{type:'button',className:'btn btn-g btn-sm qflag'}),drawF=function(){var on=isFlagged(q.id);fb.innerHTML=IC.flag+(on?'Flagged':'Flag');fb.className='btn btn-g btn-sm qflag'+(on?' on':'');fb.setAttribute('aria-pressed',String(on));fb.setAttribute('title',on?'Remove from your Flagged list':'Save to your Flagged list');};
+   drawF();fb.addEventListener('click',function(){setFlag(q.id,!isFlagged(q.id));saveProgress();drawF();});qh.appendChild(fb);}
   card.appendChild(qh);
 
   // Two independent states, deliberately kept apart:
@@ -467,7 +482,7 @@ function renderDomainCards(){const p=E('section',{className:'panel',style:{margi
  const g=E('div',{className:'dom-cards'});
  Object.keys(EX.domains).forEach((k,i)=>{const D=EX.domains[k],c=domainColor(k,i),n=lessonsIn(k).length,u=domainUrl(k);
   const card=E('div',{className:'dom-card',style:{borderTopColor:c}});
-  card.appendChild(E('div',{className:'dc-top'},E('span',{className:'dc-d',style:{color:c}},'D'+k),E('span',{className:'dc-w',style:{color:c}},D.weightPct+'%')));
+  card.appendChild(E('div',{className:'dc-top'},E('span',{className:'dc-d',style:{color:c}},DL+k),E('span',{className:'dc-w',style:{color:c}},D.weightPct+'%')));
   card.appendChild(E('div',{className:'dc-n'},D.n));
   card.appendChild(E('div',{className:'dc-bar'},E('span',{style:{width:D.weightPct+'%',background:c}})));
   card.appendChild(E('p',{className:'dc-b'},D.blurb));
@@ -478,12 +493,12 @@ function renderIncluded(){const p=E('section',{className:'panel',style:{margin:'
  p.appendChild(E('h2',{className:'ov-h'},'What\'s included, free'));
  const ul=E('ul',{className:'incl'}),li=(...k)=>ul.appendChild(E('li',null,...k));
  if(LESSONS.length){li(E('a',{href:LEARN.u},'Learning guide'),': '+LESSONS.length+' lessons, one per exam objective, with check questions and exercises');
-  li(E('a',{href:LEARN.u+'cheat-sheet/'},'Cheat sheet'),': every '+DW+' on three printable pages or fewer');}
+  li(E('a',{href:LEARN.u+'cheat-sheet/'},'Cheat sheet'),': every '+DW+' on a few printable pages');}
  const nt=FIXED.length;
  li(BQ.length+' original practice questions'+(nt?' in '+nt+' fixed '+(nt===1?'test':'tests')+' of '+FIXED[0].ids.length+', plus Random Mix':''));
  li('Study mode (self-paced) and Exam mode (timed, scored by '+DW+')');
  li('Every answer explained, with a documentation link'+(LESSONS.length?' and the matching lesson':''));
- li('Readiness by '+DW+' and a retry list of the questions you missed');
+ li('Readiness by '+DW+', a retry list of the questions you missed, drills on the '+DW+'s you choose and a saved Flagged list');
  li('Progress saved as you go; sign in (optional) to continue on another device');
  p.appendChild(ul);
  p.appendChild(E('p',{style:{fontSize:'.76rem',color:'var(--text-m)',lineHeight:'1.6',marginTop:'.6rem'}},EX.copy.disclaimer));
@@ -532,24 +547,29 @@ function renderHome(){const app=document.getElementById('app');app.innerHTML='';
  FIXED.forEach(t=>{const at=attemptsFor(t.n);side.appendChild(item(t.n,t.short||t.title.replace(/^Practice /,''),at.length>0,at.length?'Best '+at.reduce((m,a)=>Math.max(m,pctOf(a)),0)+'%':''));});
  const ra=attemptsFor(0);
  side.appendChild(item(0,FIXED.length?'Random Mix':'All Questions',ra.length>0,ra.length?'Last '+pctOf(ra[ra.length-1])+'%':''));
+ side.appendChild(item(FOCUS,'Focused practice',!!PROG.fp,''));
 
  const main=E('section',{className:'test-main'});
- const T=FIXED[cur-1];
- main.appendChild(E('div',{className:'tm-k'},T?'Test '+T.n+' of '+FIXED.length:isMix?'Exam mode only':'Question bank'));
- main.appendChild(E('h3',{className:'tm-h'},T?T.title:isMix?'Random Mix':'All Questions'));
+ const T=FIXED[cur-1],isFocus=cur===FOCUS;
+ main.appendChild(E('div',{className:'tm-k'},T?'Test '+T.n+' of '+FIXED.length:isFocus?'Untimed':isMix?'Exam mode only':'Question bank'));
+ main.appendChild(E('h3',{className:'tm-h'},T?T.title:isFocus?'Focused practice':isMix?'Random Mix':'All Questions'));
  const shortT=T&&T.ids.length<qn;
- main.appendChild(E('p',{className:'tm-p'},T?(shortT?'A shorter test: the '+T.ids.length+' questions that are not in the other tests, so its '+DW+' mix differs from the real exam. The timer is scaled to match.':'A fixed set of '+T.ids.length+' questions in the exam\'s '+DW+' proportions'+(FIXED.length>1?', with no question shared with the other tests':'')+'.')+' Take it as many times as you like, in either mode.':isMix?EX.copy.practiceCard:'Every question in the bank, grouped by '+DW+'.'));
- main.appendChild(E('h4',{className:'tm-h2'},'Choose a mode to begin'));
- const modes=E('div',{className:'mode2-grid'});
+ main.appendChild(E('p',{className:'tm-p'},T?(shortT?'A shorter test: the '+T.ids.length+' questions that are not in the other tests, so its '+DW+' mix differs from the real exam. The timer is scaled to match.':'A fixed set of '+T.ids.length+' questions in the exam\'s '+DW+' proportions'+(FIXED.length>1?', with no question shared with the other tests':'')+'.')+' Take it as many times as you like, in either mode.':isFocus?'Short sessions on what you need most, with the answer and rationale after each question. Your answers count toward Readiness.':isMix?EX.copy.practiceCard:'Every question in the bank, grouped by '+DW+'.'));
+ main.appendChild(E('h4',{className:'tm-h2'},isFocus?'Choose what to practice':'Choose a mode to begin'));
+ const modes=E('div',{className:'mode2-grid'+(isFocus?' three':'')});
  const fact=(icon,label,value)=>E('div',{className:'m2f'},E('span',{className:'m2f-l'},icon+' '+label),E('span',{className:'m2f-v'},value));
  const hm=m=>m%60?Math.floor(m/60)+'h '+(m%60)+'min':(m/60)+'h';
  const mcard=(title,text,facts,status,onGo,cls)=>{const c=E('button',{type:'button',className:'mode2'+(cls?' '+cls:''),onClick:onGo});
-  c.appendChild(E('div',{className:'m2-top'},E('span',{className:'m2-ic',innerHTML:cls==='exam'?IC.play:IC.book}),E('div',null,E('span',{className:'m2-t'},title),E('span',{className:'m2-d'},text))));
+  c.appendChild(E('div',{className:'m2-top'},E('span',{className:'m2-ic',innerHTML:{exam:IC.play,drill:IC.play,retry:IC.reset,flag:IC.flag}[cls]||IC.book}),E('div',null,E('span',{className:'m2-t'},title),E('span',{className:'m2-d'},text))));
   const fr=E('div',{className:'m2-facts'});facts.forEach(x=>fr.appendChild(x));c.appendChild(fr);
   // Always present (empty if no status) so both cards line up row for row.
   c.appendChild(E('div',{className:'m2-s'},status||''));return c;};
  const nq=T?T.ids.length:isMix?qn:allQ().length;
- if(!isMix)modes.appendChild(mcard('Study mode','Self-paced, with the answer and rationale after each question.',
+ if(isFocus){const m=missedIds().length,f=flaggedIds().length,add=(c,off)=>{if(off)c.setAttribute('disabled','');modes.appendChild(c);},qs=n=>[fact('\u2630','Questions',n),fact('\u23F1','Duration','Untimed')];
+  add(mcard('Drill by '+DW,'Questions from the '+DW+'s you choose, missed and unseen ones first.',qs(DRILL_N.slice(0,-1).join(', ')+' or '+DRILL_N[DRILL_N.length-1]),'',()=>openDrill(),'drill'));
+  add(mcard('Retry mistakes','Every question whose latest answer was wrong. It leaves the list once you get it right.',qs(String(m)),m?'':'Nothing to retry yet',()=>startRetry(0),'retry'),!m);
+  add(mcard('Flagged questions','The questions you saved with the Flag button, from any test.',qs(String(f)),f?'':'Nothing flagged yet',startFlagged,'flag'),!f);}
+ else if(!isMix)modes.appendChild(mcard('Study mode','Self-paced, with the answer and rationale after each question.',
   [fact('\u2630','Questions',String(nq)),fact('\u23F1','Duration','Untimed'),fact('\u2691','Target','No target')],(ss=>ss?'Answered '+ss.done+' of '+nq+' \u00b7 '+ss.c+' correct':'')(studyStats(cur)),()=>startStudy(cur),'study'));
  if(T||cur===0){const at=attemptsFor(cur),last=at[at.length-1],best=at.reduce((m,a)=>Math.max(m,pctOf(a)),0),live=PROG.cur&&PROG.cur.t===cur;
   modes.appendChild(mcard('Exam mode','Timed like the real exam, scored by '+DW+' at the end.',
@@ -564,7 +584,7 @@ function renderHome(){const app=document.getElementById('app');app.innerHTML='';
  // Progress is per browser. One short line; the backup/restore/reset tools sit
  // in a panel it opens (direct DOM toggle, remembered in homeOpen like the
  // other collapsibles), so the home page stays uncluttered, also on phones.
- const hasData=PROG.attempts.length>0||!!PROG.cur||(PROG.study&&Object.keys(PROG.study).length>0);
+ const hasData=PROG.attempts.length>0||!!PROG.cur||Object.keys(PROG.ql||{}).length>0||Object.keys(PROG.fl||{}).length>0||(PROG.study&&Object.keys(PROG.study).length>0);
  const pl=E('div',{className:'prog-links'});
  const dataBtn=E('button',{type:'button','aria-expanded':'false'},'Move or reset progress');
  pl.appendChild(E('span',null,document.documentElement.hasAttribute('data-cp-in')?'Saved to your account':'Saved in this browser'));pl.appendChild(E('span',{className:'pl-sep','aria-hidden':'true'},'·'));pl.appendChild(dataBtn);
@@ -716,44 +736,100 @@ function renderReadiness(){const R=readiness(),DT=EX.blueprint.domainThreshold,P
  setOpen(homeOpen.has('ready'));tog.addEventListener('click',()=>setOpen(!homeOpen.has('ready')));
  wrap.appendChild(line);wrap.appendChild(box);
  box.appendChild(E('div',{className:'rd-head'},E('h2',null,'Readiness by '+DWC)));
- box.appendChild(E('p',{className:'rd-intro'},'Based on your latest answer to each question, in Study mode, Exam mode and retries. Aim for '+DT+'%+ in every '+DW+'. A '+DW+' gets a verdict once you have answered '+READY_MIN+' of its questions.'));
+ box.appendChild(E('p',{className:'rd-intro'},'Based on your latest answer to each question, in Study mode, Exam mode, drills and retries. Aim for '+DT+'%+ in every '+DW+'. A '+DW+' gets a verdict once you have answered '+READY_MIN+' of its questions.'));
  if(R.overall!==null){const n=R.rows.length;box.appendChild(E('div',{className:'rd-overall'},E('span',null,'Weighted by the exam blueprint'),E('strong',{className:R.overall>=P?'ok':''},R.overall+'%'),
   E('span',null,'target '+P+'%'+(R.rated<n?' · '+R.rated+' of '+n+' '+DW+'s rated so far':''))));}
  const label={ok:'On track',close:'Close',work:'Needs work',none:'Not enough yet'};
  R.rows.forEach(r=>{const c=domainColor(r.d),row=E('div',{className:'rd-row'});
-  row.appendChild(E('span',{className:'rd-d',style:{color:c}},'D'+r.d));
+  row.appendChild(E('span',{className:'rd-d',style:{color:c}},DL+r.d));
   row.appendChild(E('span',{className:'rd-n'},DM[r.d].n));
   row.appendChild(E('div',{className:'rd-bar'},E('div',{style:{width:(r.n?r.acc:0)+'%',background:c}})));
   row.appendChild(E('span',{className:'rd-p',style:{color:c}},r.n?r.acc+'%':'-'));
   row.appendChild(E('span',{className:'rd-s '+r.status},label[r.status]));
   const meta=E('div',{className:'rd-m'},E('span',null,r.n+' of '+r.pool+' answered'+(r.n?' · '+r.c+' right':'')));
   if(r.miss)meta.appendChild(E('button',{type:'button',onClick:()=>startRetry(r.d)},'Retry '+r.miss+' missed'));
+  meta.appendChild(E('button',{type:'button',onClick:()=>openDrill(r.d)},'Drill'));
   row.appendChild(meta);box.appendChild(row);});
  return wrap;}
 
-// Retry mistakes: an untimed session through questions whose latest answer was
-// wrong (all, one domain via st.rd, or a given list such as one exam's misses).
-// The list is fixed when it starts; each Submit is recorded at once, so a
-// question leaves the missed pool as soon as it is answered correctly, and
-// leaving early loses nothing. st.ri === st.rq.length is the summary screen.
-function retryQs(d,ids){const by=new Map(allQ().map(q=>[q.id,q]));return shuffled(ids||missedIds(d)).map(id=>by.get(id)).filter(Boolean);}
-function initRetry(d,qs){if(st.pdone)st.pq=[];// a finished run's review is replaced, as with Study
- st.rq=qs;st.ri=0;st.rd=d||0;st.sel={};st.sub={};st.rev={};}
-function startRetry(d,ids){const qs=retryQs(d,ids);if(!qs.length){alert('Nothing to retry: every question you have answered is now correct.');render();return;}initRetry(d,qs);go('retry');window.scrollTo(0,0);}
-function retryTitle(){return st.rd&&DM[st.rd]?'Retry Mistakes: D'+st.rd:'Retry Mistakes';}
-function renderRetry(){const app=document.getElementById('app');app.innerHTML='';const N=st.rq.length,done=st.rq.filter(q=>st.sub[q.id]),right=done.filter(q=>isCorrect(q)).length;
- const fin=st.ri>=N;
- app.appendChild(E('div',{className:'hdr'},E('h1',null,retryTitle()),E('div',{className:'sub'},fin?'Session complete':'Question '+(st.ri+1)+' of '+N+' · untimed'),
+// Retry mistakes, Drill and Flagged questions are one kind of session: untimed, one card
+// at a time, each Submit recorded at once, so leaving early loses nothing. st.rk says which
+// ('retry' | 'drill' | 'flagged'), st.rq is the fixed list, st.ri the position (=== length
+// is the summary screen), st.rd the domain of a one-domain retry.
+//   retry:   questions whose latest answer was wrong (all, one domain, or one exam's misses)
+//   drill:   chosen domains, missed and unseen questions first (pickDrill)
+//   flagged: the saved Flagged list
+const SESSION={retry:'retry',drilling:'drill',flagged:'flagged'};
+function qsOf(ids){const by=new Map(allQ().map(q=>[q.id,q]));return ids.map(id=>by.get(id)).filter(Boolean);}
+function retryQs(d,ids){return qsOf(shuffled(ids||missedIds(d)));}
+function initSession(kind,d,qs){if(st.pdone)st.pq=[];// a finished run's review is replaced, as with Study
+ st.rk=kind;st.rq=qs;st.ri=0;st.rd=d||0;st.sel={};st.sub={};st.rev={};}
+function startRetry(d,ids){const qs=retryQs(d,ids);if(!qs.length){alert('Nothing to retry: every question you have answered is now correct.');render();return;}initSession('retry',d,qs);go('retry');window.scrollTo(0,0);}
+function startFlagged(){const qs=qsOf(shuffled(flaggedIds()));if(!qs.length){alert('Your Flagged list is empty. Use the Flag button on any question to add it.');render();return;}initSession('flagged',0,qs);go('flagged');window.scrollTo(0,0);}
+
+// Drill by domain. The setup screen (#/drill) picks domains and a length; the session runs
+// at #/drilling. Order of choice: missed, then never answered, then right (longest ago
+// first), taking turns between the domains so none crowds out the others.
+const DRILL_N=[10,20,30];
+let drill=null;// {ds:[domains], n}, kept while the page is open
+function drillSetup(){if(!drill){const w=readiness().rows.filter(r=>r.status==='work'||r.status==='close').sort((a,b)=>a.acc-b.acc)[0];drill={ds:w?[w.d]:[],n:DRILL_N[0]};}return drill;}
+function pickDrill(ds,n){const ql=PROG.ql||{},out=[],tiers=[[],[],[]];
+ allQ().filter(q=>ds.includes(q.domain)).forEach(q=>{const v=ql[q.id];tiers[!v?1:v[0]===0?0:2].push(q);});
+ tiers.forEach((t,i)=>{const by=new Map();(i===2?t.slice().sort((a,b)=>String(ql[a.id][1])<String(ql[b.id][1])?-1:1):shuffled(t)).forEach(q=>{if(!by.has(q.domain))by.set(q.domain,[]);by.get(q.domain).push(q);});
+  const lists=shuffled([...by.values()]);while(out.length<n&&lists.some(l=>l.length))lists.forEach(l=>{if(l.length&&out.length<n)out.push(l.shift());});});
+ return shuffled(out);}
+function openDrill(d){if(d)drill={ds:[d],n:drill?drill.n:DRILL_N[0]};go('drill');window.scrollTo(0,0);}
+function startDrill(){const D=drillSetup(),qs=pickDrill(D.ds,D.n);if(!qs.length)return;initSession('drill',0,qs);go('drilling');window.scrollTo(0,0);}
+function renderDrill(){const app=document.getElementById('app');app.innerHTML='';const D=drillSetup(),R=readiness(),ql=PROG.ql||{};
+ app.appendChild(E('div',{className:'hdr'},E('h1',null,'Drill by '+DWC),E('div',{className:'sub'},'Untimed, with the answer after each question'),
+  E('div',{className:'hdr-actions'},E('button',{className:'btn-h',onClick:()=>go('home')},E('span',{innerHTML:IC.home}),'Home'))));
+ const ct=E('div',{className:'container'}),p=E('div',{className:'panel drill'});
+ p.appendChild(E('h2',{className:'ov-h',id:'dr-d'},'1. Choose one or more '+DW+'s'));
+ const list=E('div',{className:'dr-list',role:'group','aria-labelledby':'dr-d'});
+ R.rows.forEach(r=>{const on=D.ds.includes(r.d),c=domainColor(r.d);
+  list.appendChild(E('button',{type:'button',className:'dr-i'+(on?' on':''),'aria-pressed':String(on),style:on?{borderColor:c}:{},onClick:()=>{D.ds=on?D.ds.filter(x=>x!==r.d):D.ds.concat([r.d]);render();}},
+   E('span',{className:'dr-c','aria-hidden':'true',style:on?{background:c,borderColor:c}:{}},on?'✓':''),
+   E('span',{className:'dr-t'},E('span',null,E('b',{style:{color:c}},DL+r.d),' '+DM[r.d].n),
+    E('span',{className:'dr-m'},r.pool+' questions · '+(r.n?r.acc+'% right · '+(r.miss?r.miss+' missed · ':'')+(r.pool-r.n)+' new':'none answered yet')))));});
+ p.appendChild(list);
+ p.appendChild(E('h2',{className:'ov-h',id:'dr-n'},'2. How many questions?'));
+ const ns=E('div',{className:'dr-ns',role:'group','aria-labelledby':'dr-n'});
+ DRILL_N.forEach(n=>ns.appendChild(E('button',{type:'button',className:'dr-nb'+(D.n===n?' on':''),'aria-pressed':String(D.n===n),onClick:()=>{D.n=n;render();}},String(n))));
+ p.appendChild(ns);
+ const pool=allQ().filter(q=>D.ds.includes(q.domain)).length,n=Math.min(D.n,pool);
+ p.appendChild(E('p',{className:'dr-p'},!D.ds.length?'Choose at least one '+DW+' to start.':(pool<D.n?'Only '+pool+' questions are available here, so you will get all of them. ':'')+'Questions you missed or have not seen come first. Your answers count toward Readiness.'));
+ const start=E('button',{type:'button',className:'btn btn-p',onClick:startDrill},E('span',{innerHTML:IC.play}),n?'Start '+n+' questions':'Start');if(!n)start.setAttribute('disabled','');
+ p.appendChild(E('div',{className:'dr-go'},start));
+ const left=FIXED.filter(t=>!attemptsFor(t.n).length);
+ if(left.length)p.appendChild(E('p',{className:'dr-note'},'These questions also appear in the practice tests. For a true first score, take '+left.map(t=>testLabel(t.n)).join(' and ')+' in Exam mode before you drill.'));
+ ct.appendChild(p);app.appendChild(ct);}
+
+function sessionTitle(){return st.rk==='drill'?'Drill by '+DWC:st.rk==='flagged'?'Flagged Questions':st.rd&&DM[st.rd]?'Retry Mistakes: '+DL+st.rd:'Retry Mistakes';}
+function renderSession(){const app=document.getElementById('app');app.innerHTML='';const N=st.rq.length,done=st.rq.filter(q=>st.sub[q.id]),right=done.filter(q=>isCorrect(q)).length;
+ const fin=st.ri>=N,kind=st.rk;
+ app.appendChild(E('div',{className:'hdr'},E('h1',null,sessionTitle()),E('div',{className:'sub'},fin?'Session complete':'Question '+(st.ri+1)+' of '+N+' · untimed'),
   E('div',{className:'hdr-actions'},E('button',{className:'btn-h',onClick:()=>go('home')},E('span',{innerHTML:IC.home}),'Home'))));
  app.appendChild(E('div',{className:'prog'},E('div',{className:'prog-bar'},E('div',{className:'prog-fill',style:'width:'+Math.round(done.length/Math.max(N,1)*100)+'%'})),E('span',{className:'prog-lbl'},right+' right · '+done.length+'/'+N)));
  const ct=E('div',{className:'container'});
- if(fin){const left=missedIds(st.rd).length,sum=E('div',{className:'panel retry-done'});
+ if(fin){const sum=E('div',{className:'panel retry-done'}),acts=E('div',{className:'dp-acts'}),wrong=done.filter(q=>!isCorrect(q)),intro=t=>sum.appendChild(E('p',{className:'rd-intro'},t));
+  const act=(cls,icon,label,fn)=>acts.appendChild(E('button',{type:'button',className:'btn '+cls,onClick:fn},E('span',{innerHTML:icon}),label));
   sum.appendChild(E('div',{className:'big-score '+(done.length&&right===done.length?'pass':'border')},right+' / '+done.length));
   sum.appendChild(E('p',null,done.length?'You got '+right+' of the '+done.length+' you answered right'+(done.length<N?' ('+(N-done.length)+' skipped)':'')+'.':'You did not submit any answers this time.'));
-  sum.appendChild(E('p',{className:'rd-intro'},left?left+(left===1?' question is':' questions are')+' still marked as missed'+(st.rd?' in D'+st.rd:'')+'.':'Nothing left to retry'+(st.rd?' in D'+st.rd:'')+'. Take a fresh exam-mode test to confirm it sticks.'));
-  const acts=E('div',{className:'dp-acts'});
-  if(left)acts.appendChild(E('button',{className:'btn btn-p',onClick:()=>startRetry(st.rd)},E('span',{innerHTML:IC.reset}),'Retry the '+left+' still missed'));
-  acts.appendChild(E('button',{className:'btn btn-g',onClick:()=>go('home')},E('span',{innerHTML:IC.home}),'Home'));
+  if(kind==='retry'){const left=missedIds(st.rd).length,inD=st.rd?' in '+DL+st.rd:'';
+   intro(left?left+(left===1?' question is':' questions are')+' still marked as missed'+inD+'.':'Nothing left to retry'+inD+'. Take a fresh exam-mode test to confirm it sticks.');
+   if(left)act('btn-p',IC.reset,'Retry the '+left+' still missed',()=>startRetry(st.rd));}
+  else{
+   if(kind==='drill'){const by={};done.forEach(q=>{const b=by[q.domain]=by[q.domain]||[0,0];b[1]++;if(isCorrect(q))b[0]++;});const ds=Object.keys(by).map(Number).sort((a,b)=>a-b);
+    if(ds.length>1)sum.appendChild(E('div',{className:'dr-res'},...ds.map(d=>E('span',null,E('b',{style:{color:domainColor(d)}},DL+d),' '+by[d][0]+' of '+by[d][1]))));
+    act('btn-p',IC.play,'New drill, same '+DW+(drillSetup().ds.length===1?'':'s'),drillSetup().ds.length?startDrill:()=>openDrill());}
+   else{const left=flaggedIds().length;intro(left?left+(left===1?' question is':' questions are')+' still on your Flagged list.':'Your Flagged list is now empty.');
+    if(left){act('btn-p',IC.reset,'Go through the '+left+' again',startFlagged);act('btn-g',IC.x,'Clear the list',()=>{if(confirm('Remove all '+flaggedIds().length+' questions from your Flagged list?')){flaggedIds().forEach(id=>setFlag(id,false));saveProgress();render();}});}}
+   if(wrong.length)act('btn-g',IC.reset,'Retry the '+wrong.length+' you missed',()=>startRetry(0,wrong.map(q=>q.id)));
+   if(kind==='drill')act('btn-g',IC.edit,'Change '+DW+'s',()=>openDrill());
+   // Lessons behind the wrong answers, each once.
+   const ls=[...new Set(wrong.map(q=>q.objective&&lessonForOb(q.objective)).filter(Boolean))].slice(0,5);
+   if(ls.length)sum.appendChild(E('div',{className:'dr-ls'},E('b',null,'Lessons for what you missed'),E('ul',null,...ls.map(l=>E('li',null,E('a',{href:l.u},l.id+' '+l.n))))));}
+  act('btn-g',IC.home,'Home',()=>go('home'));
   sum.appendChild(acts);ct.appendChild(sum);app.appendChild(ct);return;}
  ct.appendChild(renderQCard(st.rq[st.ri],{}));
  const last=st.ri===N-1;
@@ -926,16 +1002,17 @@ function uModal(){let parsed=null;let fileStatus=null;let importDone=false;
  function doImport(){if(!parsed||!parsed.questions.length){alert('Upload a CSV first.');return;}const scenarios=allS();parsed.questions.forEach(pq=>{if(!scenarios[pq.sn]&&!CS[pq.sn]){CS[pq.sn]={t:pq.st||'Scenario '+pq.sn,d:pq.sd||''};scenarios[pq.sn]=CS[pq.sn];}CQ.push({id:nextId(pq.sn),scenario:pq.sn,domain:pq.dm,type:pq.ty,...(pq.ty==='multi'?{select:pq.se}:{}),question:pq.q,options:pq.opts,answer:pq.ans,rationale:pq.rat,whynot:pq.wn,custom:true});});saveData();importDone=true;parsed=null;fileStatus=null;rf();setTimeout(()=>{st.modal=null;render();},1200);}
  const ov=E('div',{className:'modal-ov',onClick:e=>{if(e.target===e.currentTarget){st.modal=null;render();}}});const m=E('div',{className:'modal'});m.appendChild(E('div',{className:'modal-hd'},E('h2',null,'Upload CSV'),E('button',{className:'modal-x',innerHTML:IC.x,onClick:()=>{st.modal=null;render();}})));m.appendChild(E('div',{className:'modal-bd',id:'mb'}));m.appendChild(E('div',{className:'modal-ft'},E('button',{className:'btn btn-g',onClick:()=>{st.modal=null;render();}},'Cancel'),E('button',{className:'btn btn-p',onClick:doImport},E('span',{innerHTML:IC.upload}),'Import')));ov.appendChild(m);document.getElementById('app').appendChild(ov);rf();}
 
-function render(){if(view==='home')renderHome();else if(view==='practice')renderPractice();else if(view==='study')renderStudy();else if(view==='report')renderReport();else if(view==='review')renderReview();else if(view==='retry')renderRetry();}
+function render(){if(view==='home')renderHome();else if(view==='practice')renderPractice();else if(view==='study')renderStudy();else if(view==='report')renderReport();else if(view==='review')renderReview();else if(view==='drill')renderDrill();else if(SESSION[view])renderSession();}
 // Hash routes give every view its own URL, so Back/Forward work and a view
 // can be bookmarked. go() is the only way views change from inside the app;
 // routeFromHash() handles Back/Forward, typed URLs and #admin. A route that
 // needs an exam in memory (practice/report/review) falls back to home after a
 // reload. Leaving an unfinished practice exam asks first.
-const ROUTES=['home','study','practice','report','review','retry'];
+const ROUTES=['home','study','practice','report','review','retry','drill','drilling','flagged'];
 // Study carries its test number (#/study/2), so Back, reload and bookmarks
 // land on the same test. Plain #/study is the whole bank (admin only).
 // Retry carries its domain the same way (#/retry/3); plain #/retry is every mistake.
+// #/drill is the drill setup, #/drilling the session (after a reload: back to the setup).
 function hashFor(v){return v==='home'?'#/':v==='study'&&st.stest?'#/study/'+st.stest:v==='retry'&&st.rd?'#/retry/'+st.rd:'#/'+v;}
 function go(v){if(view==='study'&&v!=='study')saveStudyScroll();view=v;if(location.hash!==hashFor(v))history.pushState(null,'',hashFor(v));render();}
 function routeFromHash(force){
@@ -949,20 +1026,23 @@ function routeFromHash(force){
  // Retry rebuilds its list from the missed pool when it is not already in
  // memory for that domain (reload, typed URL). State is set only after the
  // practice-exit guard below, which still needs the exam's st.sel to save it.
- let retryNew=null;
+ let sessNew=null,sessD=0;
  if(v==='retry'){const n=m&&m[2]?parseInt(m[2],10):0,d=DM[n]?n:0;
-  if(!(st.rq.length&&st.rd===d)){const qs=retryQs(d);if(qs.length){retryNew=qs;st.rd=d;}else v='home';}}
+  if(!(st.rk==='retry'&&st.rq.length&&st.rd===d)){const qs=retryQs(d);if(qs.length){sessNew=qs;sessD=d;}else v='home';}}
+ if(v==='flagged'&&!(st.rk==='flagged'&&st.rq.length)){const qs=qsOf(shuffled(flaggedIds()));if(qs.length)sessNew=qs;else v='home';}
+ if(v==='drilling'&&!(st.rk==='drill'&&st.rq.length))v='drill';
  // A reload on #/practice picks the saved unfinished run back up.
  if(v==='practice'&&!st.pq.length&&PROG.cur)restoreCur();
  if((v==='practice'||v==='report'||v==='review')&&!st.pq.length)v='home';
  const studySwitch=v==='study'&&stest!==st.stest;
  if(view==='study'&&(v!=='study'||studySwitch))saveStudyScroll();
  if(v==='study')st.stest=stest;
- if(location.hash&&hashFor(v)!==location.hash)history.replaceState(null,'',hashFor(v));
- if(v===view&&!studySwitch&&!retryNew&&!force)return;
+ const want=v==='retry'&&sessNew?(sessD?'#/retry/'+sessD:'#/retry'):hashFor(v);
+ if(location.hash&&want!==location.hash)history.replaceState(null,'',want);
+ if(v===view&&!studySwitch&&!sessNew&&!force)return;
  if(view==='practice'&&!st.pdone&&v!=='practice'){if(!confirm(EXIT_MSG)){history.pushState(null,'',hashFor('practice'));return;}pausePractice();}
  if(st.modal==='admin')st.modal=null;
- if(retryNew)initRetry(st.rd,retryNew);
+ if(sessNew)initSession(SESSION[v],sessD,sessNew);
  // Entering study (Back/Forward, reload, typed URL) restores that test's saved state.
  let studyY=0;if(v==='study'&&(studySwitch||view!=='study'))studyY=loadStudy(st.stest);
  view=v;render();if(studyY)window.scrollTo(0,studyY);}

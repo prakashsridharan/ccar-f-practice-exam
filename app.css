@@ -419,3 +419,21 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .pi.done .pi-a{color:var(--text-m);text-decoration:line-through}
 .pi-d{font-size:.72rem;color:var(--danger);font-weight:600}
 .pl-tog{font-size:.78rem;margin-top:.7rem}
+/* Focused practice tab (Home), Drill setup, the Flag button and the drill summary */
+.mode2-grid.three{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}.mode2-grid.three .m2-facts{grid-template-columns:repeat(2,1fr)}
+.mode2[disabled]{opacity:.6;cursor:default;pointer-events:none}
+.qflag{margin-left:auto}.qhr+.qflag{margin-left:0}.qflag.on{color:#C0522A;border-color:#e8a88a;background:#FDF0EB}
+.panel.drill{max-width:720px;margin:1rem auto}
+.dr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.5rem;margin-bottom:1.2rem}
+.dr-i{display:flex;align-items:flex-start;gap:.6rem;text-align:left;font:inherit;font-size:.84rem;color:var(--text);background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:.6rem .7rem;cursor:pointer}
+.dr-i:hover{background:var(--bg)}.dr-i:focus-visible,.dr-nb:focus-visible{outline:3px solid rgba(46,134,193,.45);outline-offset:2px}
+.dr-c{flex:none;width:18px;height:18px;margin-top:.05rem;border:1.5px solid #9fb0c3;border-radius:5px;color:#fff;font-size:.75rem;font-weight:700;line-height:15px;text-align:center}
+.dr-t{display:flex;flex-direction:column;gap:.15rem;min-width:0;line-height:1.4}.dr-t b{font-family:'JetBrains Mono',monospace}.dr-m{font-size:.74rem;color:var(--text-2)}
+.dr-ns{display:flex;gap:.5rem;margin-bottom:.8rem}
+.dr-nb{font-family:'JetBrains Mono',monospace;font-size:.9rem;font-weight:700;min-width:3.6rem;padding:.5rem .8rem;border:1.5px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);cursor:pointer}
+.dr-nb.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.dr-p{font-size:.8rem;color:var(--text-2);line-height:1.6;margin-bottom:.8rem}
+.dr-go .btn{font-size:.86rem;padding:.6rem 1.2rem}.dr-go .btn[disabled]{opacity:.45;pointer-events:none}
+.dr-note{font-size:.76rem;color:var(--text-2);line-height:1.6;margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--border)}
+.dr-res{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1rem;font-size:.8rem;margin:.3rem 0 .9rem}.dr-res b{font-family:'JetBrains Mono',monospace}
+.dr-ls{text-align:left;font-size:.82rem;background:var(--ac-s);border-radius:9px;padding:.7rem .9rem;margin:.4rem 0 1rem}.dr-ls ul{margin:.35rem 0 0;padding-left:1.1rem;line-height:1.7}.dr-ls a{color:var(--ac)}
