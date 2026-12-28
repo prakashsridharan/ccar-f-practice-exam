@@ -103,6 +103,9 @@ async function request(b, req, jwt) {
   return { state: err ? 'queued' : 'send' };
 }
 
+// Email 2's button: the free coupon while it is still the course's offer and in date, else the plain page.
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+const tipsLink = (url, o) => o && o.active && o.url === url && today() <= o.until ? url : String(url).split('?')[0];
 async function admin(b, jwt) {
   if (!(await isAdmin(jwt))) return { error: 'Admin sign-in needed.' };
   if (b.a === 'waiting') {
@@ -113,7 +116,10 @@ async function admin(b, jwt) {
   const kind = String(b.kind || ''), course = String(b.course || '');
   const postal = await rpc('mail_setting', { p_key: 'postal' }), courseUrl = await rpc('mail_setting', { p_key: 'course_url' });
   if (b.a === 'preview' || b.a === 'test') {
-    const v = { code: String(b.code || 'CCAR-F'), name: String(b.name || 'Certification name'), until: day('2027-01-17'), link: kind === 'course' ? courseUrl || SITE : SITE + '/coupon/' };
+    // The button opens the real page: the saved coupon for Email 1, the same link as a real send for Email 2.
+    const offer = ((await rpc('coupon_admin', {}, jwt)).offers || []).find((x) => x.code === b.code);
+    const page = kind === 'course' ? courseUrl : offer ? (kind === 'coupon' ? offer.url : tipsLink(offer.url, offer)) : '';
+    const v = { code: String(b.code || 'CCAR-F'), name: String(b.name || 'Certification name'), until: day('2027-01-17'), link: page || SITE };
     const m = render(String(b.subject || ''), String(b.body || ''), v, kind === 'coupon' ? COUPON_FOOT : newsFoot(postal || '[postal address: add it in Settings]', SITE + '/coupon/'));
     if (b.a === 'preview') return m;
     const to = await userEmail(jwt);
@@ -126,9 +132,10 @@ async function admin(b, jwt) {
     if (!tpl) return { error: 'No text saved for this email.' };
     const c = await rpc('mail_claim', { p_kind: kind, p_course: course, p_emails: (Array.isArray(b.emails) ? b.emails : []).slice(0, 25).map(String) });
     if (c.error) return c;
+    const offer = kind === 'tips' ? ((await rpc('coupon_admin', {}, jwt)).offers || []).find((x) => x.course === course) : null;
     let sent = 0, last = '';
     for (const r of c.rows) {
-      const link = kind === 'course' ? courseUrl : String(r.url).split('?')[0];
+      const link = kind === 'course' ? courseUrl : tipsLink(r.url, offer);
       const m = render(tpl.subject, tpl.body, { code: r.code || '', name: r.name || '', until: '', link }, newsFoot(postal, SITE + '/coupon/?u=' + r.token));
       // After a quota error the rest would fail too: release them for another day.
       const err = last === 'quota' ? 'quota' : await send(r.email, m, kind + '-' + course + '-' + r.token, r.token);
