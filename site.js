@@ -39,7 +39,7 @@
   if(!document.getElementById('app')&&!(document.body.hasAttribute&&document.body.hasAttribute('data-prefix'))&&window.fetch&&window.URLSearchParams)(function(){
     var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/visits',
       K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik';
-    if(location.hash==='#admin')return;// the owner checking stats is not a visit
+    if(location.hash==='#admin'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;// the owner checking stats, or a local preview, is not a visit
     var p=new URLSearchParams(location.search),ref='';
     try{var h=document.referrer&&new URL(document.referrer).hostname;if(h&&h!==location.hostname)ref=h.slice(0,80);}catch(e){}
     var page=location.pathname==='/'?'hub':location.pathname.replace(/^\/|\/$/g,'').slice(0,40);
@@ -59,7 +59,7 @@
   // link to udemy.com or gumroad.com, on any page, and on /articles/ links (data-art). Stores the course (the link's <b> label, else the course slug
   // from the URL), the coupon code, the page it was clicked on and the same anonymous visitor ID
   // as visits. Fire-and-forget with keepalive, so the link opens without waiting.
-  if(window.fetch)(function(){
+  if(window.fetch&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))(function(){
     var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/outbound_clicks',
       K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik';
     function vid(){try{var v=localStorage.getItem('cp-vid');return v&&/^[0-9a-f]{24}$/.test(v)?v:'';}catch(e){return '';}}

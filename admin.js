@@ -39,7 +39,7 @@
       call('account_stats').then(function(v){put('ov-accounts',v&&v.accounts);put('ov-new_7d',v&&v.new_7d);});},
     feedback:function(){feedbackRows().then(drawFb);},
     traffic:function(){
-      call('visit_stats').then(function(v){['total','today','v_all','v_today','v_7d','v_30d','crawl_total','crawl_today','crawl_7d'].forEach(function(k){put('tr-'+k,v&&v[k]);});
+      call('visit_stats').then(function(v){['total','today','v_all','v_today','v_7d','v_30d','crawl_total','crawl_today','crawl_7d','adm_total','adm_today','adm_7d'].forEach(function(k){put('tr-'+k,v&&v[k]);});
         // Unique visitors count browsers by their anonymous ID (schema.sql, visits.vid), from the day it went live.
         var n=$('tr-vnote');if(!v||!n)return;
         n.textContent=(v.v_since?'Unique visitors are counted by anonymous browser ID since '+new Date(v.v_since).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'. ':'')+
@@ -50,7 +50,7 @@
         table('tr-pages',v&&v.pages,['Guide page','Visits'],function(p){return [p.path.replace(/^\/claude\//,'').replace(/\/$/,''),p.visits];});});},
     // Udemy and Gumroad clicks (site.js; schema.sql section 7). "People" = distinct anonymous browser IDs.
     courses:function(){call('click_stats',{p_days:90}).then(function(v){
-      put('co-clicks',v&&v.clicks);put('co-people',v&&v.people);put('co-today',v&&v.today);
+      put('co-clicks',v&&v.clicks);put('co-people',v&&v.people);put('co-today',v&&v.today);put('co-adm',v&&v.adm);
       var box=$('co-tbl');
       if(!v){box.textContent='Not available. Run section 7 of schema.sql in Supabase if this is new.';return;}
       if(!v.by_course||!v.by_course.length){box.textContent='No clicks recorded yet.';return;}

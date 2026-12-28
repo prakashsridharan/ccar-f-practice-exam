@@ -315,7 +315,7 @@
   // referring site. The utm_ tags are then removed from the address bar so a bookmark or a
   // re-shared link does not credit the same post again. Mirrors visitMeta() in app.js.
   function trackVisit(){
-    if(!window.fetch||!window.URLSearchParams)return;
+    if(!window.fetch||!window.URLSearchParams||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;// local previews are not visits
     var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/visits',
       K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik';
     var q=new URLSearchParams(location.search),ref='';

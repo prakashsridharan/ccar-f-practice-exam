@@ -353,11 +353,17 @@
       var s=r.data&&r.data.session;if(!s)return {state:'signin'};
       return sb.rpc('is_admin').then(function(x){
         if(x.error)return {state:'error',email:s.user.email};
-        return {state:x.data===true?'admin':'denied',email:s.user.email,rpc:function(n,a){
+        var a={state:x.data===true?'admin':'denied',email:s.user.email,rpc:function(n,a){
           return sb.rpc(n,a||{}).then(function(y){if(y.error)throw y.error;return y.data;});}};
+        return x.data===true?ownVid().then(function(){return a;}):a;
       });
     });
   }
+
+  // Registers this browser's anonymous ID as an admin's (schema.sql admin_vids), so its visits and
+  // clicks are counted apart. Once per ID; admin() waits for it, so the first numbers are right.
+  function ownVid(){var v='';try{v=localStorage.getItem('cp-vid')||'';if(!v||localStorage.getItem('cp-avid')===v)return Promise.resolve();}catch(e){return Promise.resolve();}
+    return sb.rpc('admin_register_vid',{p_vid:v}).then(function(r){if(r.data===true)try{localStorage.setItem('cp-avid',v);}catch(e){}},function(){});}
 
   // The signed-in address and a fresh access token, or null (coupon.js, admin-coupons.js).
   function session(){return init().then(function(){return sb.auth.getSession();}).then(function(r){var s=r.data&&r.data.session;return s?{email:s.user.email,token:s.access_token}:null;});}

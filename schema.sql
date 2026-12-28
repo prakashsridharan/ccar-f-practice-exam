@@ -198,38 +198,53 @@ RETURNS BOOLEAN LANGUAGE sql IMMUTABLE AS $f$
   SELECT COALESCE(p_ua, '') ~* '(bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|python|curl|wget|java/|go-http|phantom|selenium|puppeteer|playwright|webindexer|lightpanda|\(compatible;)';
 $f$;
 
+-- Admins' own browsers, by anonymous browser ID (visits.vid). account.js registers the browser
+-- (admin_register_vid, section 6) whenever an admin account is signed in. Visits and course clicks
+-- from these browsers are counted apart, earlier ones included, and feedback from them is a test.
+-- No API access.
+CREATE TABLE IF NOT EXISTS admin_vids (
+  vid       TEXT PRIMARY KEY CHECK (vid ~ '^[0-9a-f]{24}$'),
+  added_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE admin_vids ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON admin_vids FROM anon, authenticated;
+
 -- Dropped and recreated rather than CREATE OR REPLACE: adding a parameter
 -- would create an overload and make the PostgREST rpc call ambiguous.
--- People's numbers exclude crawlers; crawl_* count only crawlers.
+-- People's numbers exclude crawlers and admins; crawl_* count only crawlers, adm_* only admins.
 DROP FUNCTION IF EXISTS visit_stats();
 DROP FUNCTION IF EXISTS visit_stats(TEXT);
 CREATE FUNCTION visit_stats(p_exam TEXT DEFAULT NULL)
 RETURNS JSON AS $$
   WITH v AS (
     SELECT vid, ua, visited_at, is_crawler(ua) AS bot,
+           NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids) AS person,
            -- "Today" starts at midnight India time (the owner's day), not midnight UTC.
            visited_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS today
     FROM visits WHERE p_exam IS NULL OR exam = p_exam)
   SELECT CASE WHEN is_admin() THEN json_build_object(
-    'total',   (SELECT COUNT(*) FROM v WHERE NOT bot),
-    'today',   (SELECT COUNT(*) FROM v WHERE NOT bot AND today),
+    'total',   (SELECT COUNT(*) FROM v WHERE person),
+    'today',   (SELECT COUNT(*) FROM v WHERE person AND today),
     -- Old measure (distinct user agents), kept for comparison; undercounts people.
-    'unique',  (SELECT COUNT(DISTINCT ua) FROM v WHERE NOT bot AND ua <> ''),
+    'unique',  (SELECT COUNT(DISTINCT ua) FROM v WHERE person AND ua <> ''),
     -- Unique visitors by browser ID (vid), counted only from rows that carry one.
-    'v_today', (SELECT COUNT(DISTINCT vid) FROM v WHERE NOT bot AND vid <> '' AND today),
-    'v_7d',    (SELECT COUNT(DISTINCT vid) FROM v WHERE NOT bot AND vid <> '' AND visited_at >= now() - interval '7 days'),
-    'v_30d',   (SELECT COUNT(DISTINCT vid) FROM v WHERE NOT bot AND vid <> '' AND visited_at >= now() - interval '30 days'),
-    'v_all',   (SELECT COUNT(DISTINCT vid) FROM v WHERE NOT bot AND vid <> ''),
+    'v_today', (SELECT COUNT(DISTINCT vid) FROM v WHERE person AND vid <> '' AND today),
+    'v_7d',    (SELECT COUNT(DISTINCT vid) FROM v WHERE person AND vid <> '' AND visited_at >= now() - interval '7 days'),
+    'v_30d',   (SELECT COUNT(DISTINCT vid) FROM v WHERE person AND vid <> '' AND visited_at >= now() - interval '30 days'),
+    'v_all',   (SELECT COUNT(DISTINCT vid) FROM v WHERE person AND vid <> ''),
     'v_since', (SELECT MIN(visited_at) FROM visits WHERE vid <> ''),
     'crawl_total', (SELECT COUNT(*) FROM v WHERE bot),
     'crawl_today', (SELECT COUNT(*) FROM v WHERE bot AND today),
-    'crawl_7d',    (SELECT COUNT(*) FROM v WHERE bot AND visited_at >= now() - interval '7 days')
+    'crawl_7d',    (SELECT COUNT(*) FROM v WHERE bot AND visited_at >= now() - interval '7 days'),
+    'adm_total', (SELECT COUNT(*) FROM v WHERE NOT bot AND NOT person),
+    'adm_today', (SELECT COUNT(*) FROM v WHERE NOT bot AND NOT person AND today),
+    'adm_7d',    (SELECT COUNT(*) FROM v WHERE NOT bot AND NOT person AND visited_at >= now() - interval '7 days')
   ) END;
 $$ LANGUAGE sql SECURITY DEFINER SET search_path = public;
 
 -- Traffic sources for the site admin panel: visits per source + campaign
 -- (source = utm_source, else the referring host, else 'direct'), and the most
--- visited learning-guide pages, over the last p_days days. Crawlers are left out.
+-- visited learning-guide pages, over the last p_days days. Crawlers and admins are left out.
 -- 'site' (2026-12-10): every page outside the learning guides (home, About, vendor pages,
 -- exam pages, Resources, compare, privacy) with visits and people.
 DROP FUNCTION IF EXISTS visit_sources(INTEGER);
@@ -240,17 +255,17 @@ RETURNS JSON AS $$
       SELECT COALESCE(NULLIF(src,''), NULLIF(ref,''), 'direct') AS source, campaign,
              COUNT(*) AS visits, COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) AS people, MAX(visited_at) AS last
       FROM visits
-      WHERE path <> '' AND NOT is_crawler(ua) AND visited_at >= now() - make_interval(days => p_days)
+      WHERE path <> '' AND NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids) AND visited_at >= now() - make_interval(days => p_days)
       GROUP BY 1, 2) t), '[]'::json),
     'pages', COALESCE((SELECT json_agg(t ORDER BY t.visits DESC) FROM (
       SELECT path, COUNT(*) AS visits
       FROM visits
-      WHERE path LIKE '%/learn/%' AND NOT is_crawler(ua) AND visited_at >= now() - make_interval(days => p_days)
+      WHERE path LIKE '%/learn/%' AND NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids) AND visited_at >= now() - make_interval(days => p_days)
       GROUP BY path ORDER BY 2 DESC LIMIT 15) t), '[]'::json),
     'site', COALESCE((SELECT json_agg(t ORDER BY t.visits DESC) FROM (
       SELECT path, COUNT(*) AS visits, COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) AS people, MAX(visited_at) AS last
       FROM visits
-      WHERE path <> '' AND path NOT LIKE '%/learn/%' AND NOT is_crawler(ua) AND visited_at >= now() - make_interval(days => p_days)
+      WHERE path <> '' AND path NOT LIKE '%/learn/%' AND NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids) AND visited_at >= now() - make_interval(days => p_days)
       GROUP BY path ORDER BY 2 DESC LIMIT 40) t), '[]'::json)
   ) END;
 $$ LANGUAGE sql SECURITY DEFINER SET search_path = public;
@@ -405,13 +420,7 @@ DO $$ BEGIN
 END $$;
 CREATE INDEX IF NOT EXISTS feedback_vid_idx ON feedback (vid);
 CREATE INDEX IF NOT EXISTS visits_vid_idx   ON visits (vid);
--- Browsers the admin has opened /#admin in (registered by admin_register_vid). No API access.
-CREATE TABLE IF NOT EXISTS admin_vids (
-  vid       TEXT PRIMARY KEY CHECK (vid ~ '^[0-9a-f]{24}$'),
-  added_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-ALTER TABLE admin_vids ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON admin_vids FROM anon, authenticated;
+-- admin_vids (the admins' own browsers) is created in section 4.
 -- Before each insert: drop a repeat within 60 s from the same browser (the insert still answers 201),
 -- and set is_test from admin_vids (the sender cannot set it).
 CREATE OR REPLACE FUNCTION feedback_before_insert()
@@ -484,17 +493,18 @@ REVOKE ALL ON outbound_clicks FROM anon, authenticated;
 GRANT INSERT ON outbound_clicks TO anon, authenticated;
 
 -- Admin panel: clicks and distinct people per course and coupon over the last p_days days,
--- plus overall totals. Crawlers are left out. NULL for anyone who is not an admin.
+-- plus overall totals. Crawlers are left out; admins' own clicks are only in 'adm'. NULL for anyone who is not an admin.
 CREATE OR REPLACE FUNCTION click_stats(p_days INT DEFAULT 90)
 RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT CASE WHEN is_admin() THEN json_build_object(
-    'clicks', (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
-    'people', (SELECT COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
-    'today',  (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')),
+    'clicks', (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids) AND clicked_at >= now() - make_interval(days => p_days)),
+    'people', (SELECT COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) FROM outbound_clicks WHERE NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids) AND clicked_at >= now() - make_interval(days => p_days)),
+    'adm',    (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND vid IN (SELECT vid FROM admin_vids) AND clicked_at >= now() - make_interval(days => p_days)),
+    'today',  (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids) AND clicked_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')),
     'by_course', COALESCE((SELECT json_agg(t ORDER BY t.clicks DESC) FROM (
       SELECT target, coupon, COUNT(*) AS clicks, COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) AS people, MAX(clicked_at) AS last
       FROM outbound_clicks
-      WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)
+      WHERE NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids) AND clicked_at >= now() - make_interval(days => p_days)
       GROUP BY target, coupon) t), '[]'::json)
   ) END;
 $$;

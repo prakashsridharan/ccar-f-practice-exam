@@ -331,7 +331,7 @@ const admHtml=`<!DOCTYPE html>
     <div class="ap-tabs" role="tablist">${admTabs.map(([k,l])=>'<button type="button" class="ap-tab" role="tab" data-t="'+k+'">'+l+(k==='feedback'?' <span class="ap-n" id="ap-fbn" hidden></span>':'')+'</button>').join('')}</div>
     <section class="ap-pane" data-t="overview">
       <div class="adm-stats ap-s4">${stat('ov-v_today','Visitors today (IST)','traffic')}${stat('ov-v_7d','Visitors, 7 days','traffic')}${stat('ov-v_30d','Visitors, 30 days','traffic')}${stat('ov-today','Visits today (IST)','traffic')}${stat('ov-fb','New feedback','feedback')}${stat('ov-uc_today','Course clicks today','courses')}${stat('ov-uc_clicks','Course clicks, 90 days','courses')}${stat('ov-accounts','Accounts','accounts')}${stat('ov-new_7d','New accounts, 7 days','accounts')}</div>
-      <p class="adm-note">Select a number to open its tab. People counts leave out crawlers.</p>
+      <p class="adm-note">Select a number to open its tab. Visits and clicks leave out crawlers and admins.</p>
     </section>
     <section class="ap-pane" data-t="feedback" hidden>
       <h2>Feedback <span class="adm-fbn" id="fb-n"></span></h2>
@@ -344,6 +344,9 @@ const admHtml=`<!DOCTYPE html>
       <p class="adm-note" id="tr-vnote"></p>
       <h2>Crawlers (search engines and bots, not counted above)</h2>
       <div class="adm-stats">${stat('tr-crawl_total','Crawler visits')}${stat('tr-crawl_today','Today (IST)')}${stat('tr-crawl_7d','Last 7 days')}</div>
+      <h2>Admin visits (your own browsers, not counted above)</h2>
+      <div class="adm-stats">${stat('tr-adm_total','Admin visits')}${stat('tr-adm_today','Today (IST)')}${stat('tr-adm_7d','Last 7 days')}</div>
+      <p class="adm-note">A browser counts as yours once you have signed in to the site there with an admin account. Its earlier and later visits are then left out of every number and table on this page, signed in or not. Visits from before 20 Nov 2026 carry no browser ID and cannot be separated.</p>
       <h2>Traffic sources (last 90 days)</h2>
       <div class="adm-tw" id="tr-src">Loading...</div>
       <h2>Site pages (last 90 days)</h2>
@@ -394,9 +397,9 @@ const admHtml=`<!DOCTYPE html>
     </section>
     <section class="ap-pane" data-t="courses" hidden>
       <h2>Udemy and Gumroad clicks (last 90 days)</h2>
-      <div class="adm-stats">${stat('co-clicks','Clicks')}${stat('co-people','People')}${stat('co-today','Clicks today')}</div>
+      <div class="adm-stats">${stat('co-clicks','Clicks')}${stat('co-people','People')}${stat('co-today','Clicks today')}${stat('co-adm','Your own clicks (not counted)')}</div>
       <div class="adm-tw" id="co-tbl">Loading...</div>
-      <p class="adm-note">A click is counted when it is made, not when someone enrolls. Enrollments are in Udemy's and Gumroad's own dashboards. Your own test clicks count too.</p>
+      <p class="adm-note">A click is counted when it is made, not when someone enrolls. Enrollments are in Udemy's and Gumroad's own dashboards. Clicks from browsers where an admin has signed in are counted apart.</p>
     </section>
     <section class="ap-pane" data-t="accounts" hidden>
       <h2>Accounts</h2>

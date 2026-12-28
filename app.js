@@ -213,7 +213,8 @@ function visitMeta(){const q=new URLSearchParams(location.search),m={path:locati
 // Anonymous visitor ID for unique-visitor counts: random, kept only in this browser ('cp-vid',
 // same key in site.js and learn.js), never linked to an account. '' if storage is blocked.
 function cpVid(){try{var v=localStorage.getItem('cp-vid');if(!v||!/^[0-9a-f]{24}$/.test(v)){var a=new Uint8Array(12),i;if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(i=0;i<12;i++)a[i]=Math.random()*256|0;v='';for(i=0;i<12;i++)v+=(a[i]<16?'0':'')+a[i].toString(16);localStorage.setItem('cp-vid',v);}return v;}catch(e){return '';}}
-async function trackVisit(){if(!hasSupa())return;try{const base={page:EX.visitPage||'home',ua:navigator.userAgent.substring(0,200)};
+async function trackVisit(){if(!hasSupa()||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;// local previews are not visits
+ try{const base={page:EX.visitPage||'home',ua:navigator.userAgent.substring(0,200)};
  const post=b=>fetch(SUPABASE_URL+'/rest/v1/visits',{method:'POST',headers:{'apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(b)});
  const full=Object.assign({},base,visitMeta(),{vid:cpVid()});let r=await post(full);
  if(r.status===400){delete full.vid;r=await post(full);}// vid column not migrated yet
@@ -975,6 +976,7 @@ function adminModal(){const ov=E('div',{className:'modal-ov',onClick:e=>{if(e.ta
  grid.appendChild(metric('Total Visits',v.total||0));grid.appendChild(metric('Visits today (IST)',v.today||0));grid.appendChild(metric('Unique Visitors',v.v_all||0));
  grid.appendChild(metric('Visitors today (IST)',v.v_today||0));grid.appendChild(metric('Visitors, 7 days',v.v_7d||0));grid.appendChild(metric('Visitors, 30 days',v.v_30d||0));
  grid.appendChild(metric('Crawler visits',v.crawl_total||0));grid.appendChild(metric('Crawlers today',v.crawl_today||0));grid.appendChild(metric('Crawlers, 7 days',v.crawl_7d||0));
+ if(v.adm_total!=null){grid.appendChild(metric('Admin visits',v.adm_total));grid.appendChild(metric('Admin visits today',v.adm_today));grid.appendChild(metric('Admin visits, 7 days',v.adm_7d));}
  el.appendChild(grid);
  });
  bd.appendChild(E('div',{style:{marginTop:'.75rem',fontSize:'.8rem',color:'var(--text-2)'}},'Built-in: '+BUILTIN.length+' | Custom: '+CQ.length+' | Total: '+allQ().length));
