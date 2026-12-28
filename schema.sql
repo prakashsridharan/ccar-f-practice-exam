@@ -903,3 +903,22 @@ $$;
 REVOKE ALL ON FUNCTION mail_pref(), mail_pref_set(BOOLEAN) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION mail_pref(), mail_pref_set(BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION coupon_admin() TO anon, authenticated;
+
+-- ============================================
+-- 10. REGISTERED USERS FOR THE ADMIN PAGE (2026-12-28)
+-- The list under /admin/ > Users and coupons. Returns nothing unless is_admin().
+-- ============================================
+CREATE OR REPLACE FUNCTION account_list()
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, auth AS $$
+  SELECT CASE WHEN is_admin() THEN COALESCE((SELECT json_agg(x ORDER BY x.created_at DESC) FROM (
+    SELECT u.email, u.created_at, u.last_sign_in_at, u.raw_app_meta_data->>'provider' AS provider,
+      (SELECT max(p.updated_at) FROM user_progress p WHERE p.user_id = u.id) AS progress_at,
+      (SELECT count(*) FROM coupon_requests r WHERE r.email = lower(u.email) AND NOT r.is_test) AS coupons,
+      CASE WHEN m.unsub_at IS NOT NULL THEN 'unsubscribed' WHEN m.optin_at IS NOT NULL THEN 'yes'
+        WHEN EXISTS (SELECT 1 FROM coupon_requests r WHERE r.email = m.email AND r.optin) THEN 'unconfirmed'
+        WHEN m.asked_at IS NOT NULL THEN 'no' ELSE 'not asked' END AS optin
+    FROM auth.users u LEFT JOIN mail_contacts m ON m.email = lower(u.email)
+    ORDER BY u.created_at DESC LIMIT 10000) x), '[]'::json) END;
+$$;
+REVOKE ALL ON FUNCTION account_list() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION account_list() TO anon, authenticated;

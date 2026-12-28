@@ -1,5 +1,5 @@
-// The Coupons tab of /admin/ (admin.js calls CPCouponAdmin(rpc, table) the first time it opens).
-// Coupons: one offer per course. Requests: who asked, sent, opened. Send email: emails 2 and 3 go out
+// The "Users and coupons" tab of /admin/ (admin.js calls CPCouponAdmin(rpc, table) the first time it opens).
+// Registered users: site accounts (account_list(), schema.sql section 10). Coupons: one offer per course. Requests: who asked, sent, opened. Send email: emails 2 and 3 go out
 // only from here, by hand. Settings: postal address, new course link, daily limit. Everything is
 // checked again by the database (schema.sql section 8) and the Edge Function "coupon". Addresses and
 // texts are shown with textContent; the email preview runs in a sandboxed frame.
@@ -60,10 +60,24 @@ window.CPCouponAdmin=function(rpc,table){
     $('cpa-wait').hidden=!w;$('cpa-wait').textContent='Send '+w+' waiting coupon'+(w===1?'':'s');$('cpa-left').textContent=D.left+' emails left today (resets at midnight UTC). '+'Site accounts that agreed to tips and news without asking for a coupon: '+(D.members||[]).length+' (listed under Email 3).';}
   $('cpa-wait').addEventListener('click',function(){var b=this;b.disabled=true;say('cpa-rst','Sending...');
     fn({a:'waiting'}).then(function(r){say('cpa-rst',r.error||('Sent '+r.sent+'.'+(r.failed?' Not sent: '+r.failed+' ('+r.reason+').':'')),!!(r.error||r.failed));return load();}).catch(function(){say('cpa-rst','Could not reach the email service.',true);}).then(function(){b.disabled=false;});});
-  $('cpa-csv').addEventListener('click',function(){if(!D||!D.requests.length)return;
+  function csv(name,head,rows){
     var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';};
-    var a=el('a',{href:URL.createObjectURL(new Blob([[HEAD].concat(D.requests.map(cells)).map(function(r){return r.map(q).join(',');}).join('\n')],{type:'text/csv'})),download:'certprep-coupon-requests-'+new Date().toISOString().slice(0,10)+'.csv'});
-    document.body.appendChild(a);a.click();a.remove();});
+    var a=el('a',{href:URL.createObjectURL(new Blob([[head].concat(rows).map(function(r){return r.map(q).join(',');}).join('\n')],{type:'text/csv'})),download:name+'-'+new Date().toISOString().slice(0,10)+'.csv'});
+    document.body.appendChild(a);a.click();a.remove();}
+  $('cpa-csv').addEventListener('click',function(){if(D&&D.requests.length)csv('certprep-coupon-requests',HEAD,D.requests.map(cells));});
+
+  // ---- Registered users ----
+  // Loaded apart from the coupons, so this list and the rest of the tab do not depend on each other.
+  var U=null,UHEAD=['Joined','Email','Signs in with','Last sign-in','Saved progress','Coupons asked','Tips and news'];
+  function user(u){return [day(u.created_at),u.email,u.provider==='google'?'Google':'Email',day(u.last_sign_in_at)||'Never',day(u.progress_at)||'-',u.coupons,u.optin];}
+  function users(){var q=$('cpa-uq').value.trim().toLowerCase(),L=(U||[]).filter(function(u){return !q||String(u.email).toLowerCase().indexOf(q)>=0;});
+    $('cpa-un').textContent=U?'('+U.length+')':'';
+    if(!U)$('cpa-users').textContent='Not available. Run section 10 of schema.sql in Supabase if this is new.';
+    else if(!L.length)$('cpa-users').textContent=U.length?'No account matches.':'No accounts yet.';
+    else table('cpa-users',L,UHEAD,user);}
+  $('cpa-uq').addEventListener('input',function(){if(U)users();});
+  $('cpa-ucsv').addEventListener('click',function(){if(U&&U.length)csv('certprep-registered-users',UHEAD,U.map(user));});
+  rpc('account_list').then(function(v){U=Array.isArray(v)?v:null;},function(){}).then(users);
   $('cpa-del').addEventListener('submit',function(e){e.preventDefault();var m=$('cpa-dele').value.trim();if(!m||!confirm('Delete '+m+' and all their coupon requests? This cannot be undone.'))return;
     rpc('mail_forget',{p_email:m}).then(function(ok){say('cpa-rst',ok?'Deleted.':'No such address.',!ok);if(ok){$('cpa-dele').value='';return load();}}).catch(function(){say('cpa-rst','Not deleted. Try again.',true);});});
 

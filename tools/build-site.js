@@ -306,7 +306,7 @@ fs.writeFileSync(path.join(ROOT,'privacy','index.html'),privHtml);
 // database's is_admin() checks, not by hiding the page. Each exam keeps its own #admin popup,
 // because custom questions are stored in that exam page's browser storage.
 const stat=(id,label,go)=>'<div class="adm-stat'+(go?' ap-go" data-go="'+go+'" role="button" tabindex="0':'')+'"><b id="'+id+'">-</b><span>'+label+'</span></div>';
-const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['coupons','Coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams']];
+const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['coupons','Users and coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams']];
 const admHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -353,8 +353,13 @@ const admHtml=`<!DOCTYPE html>
     </section>
     <section class="ap-pane" data-t="coupons" hidden>
       <script type="application/json" id="cp-exams">${JSON.stringify(liveExams.map(x=>({id:x.id,code:x.code,name:x.name})))}</script>
-      <div class="adm-fbt"><button type="button" class="adm-fbf cpa-sub on" data-s="offers">Coupons</button><button type="button" class="adm-fbf cpa-sub" data-s="req">Requests <span id="cpa-n"></span></button><button type="button" class="adm-fbf cpa-sub" data-s="mail">Send email</button><button type="button" class="adm-fbf cpa-sub" data-s="set">Settings</button></div>
-      <div class="cpa-p" data-s="offers">
+      <div class="adm-fbt"><button type="button" class="adm-fbf cpa-sub on" data-s="users">Registered users <span id="cpa-un"></span></button><button type="button" class="adm-fbf cpa-sub" data-s="req">Coupon requests <span id="cpa-n"></span></button><button type="button" class="adm-fbf cpa-sub" data-s="offers">Coupons</button><button type="button" class="adm-fbf cpa-sub" data-s="mail">Send email</button><button type="button" class="adm-fbf cpa-sub" data-s="set">Settings</button></div>
+      <div class="cpa-p" data-s="users">
+        <div class="cpa-row"><label>Find <input type="search" id="cpa-uq" placeholder="email" autocomplete="off"></label><button type="button" class="adm-fbf" id="cpa-ucsv">Download CSV</button></div>
+        <div class="adm-tw" id="cpa-users">Loading...</div>
+        <p class="adm-note">Everyone with an account on the site. "Never" under Last sign-in means they asked for a sign-in email but did not use it. Saved progress is the last time their progress was saved to the account. Only people with "yes" under Tips and news can be sent Email 2 or 3; "not asked" accounts are older than that question and count as no.</p>
+      </div>
+      <div class="cpa-p" data-s="offers" hidden>
         <div id="cpa-offers">Loading...</div>
         <p class="adm-note">The link is stored privately and only goes out by email. Last day is in US Pacific time, like Udemy. The offer leaves the site after the last day, when the limit is reached or when you turn it off. Udemy does not report how many people enrolled, so the count here is requests.</p>
       </div>
