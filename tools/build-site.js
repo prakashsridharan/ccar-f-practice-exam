@@ -513,7 +513,7 @@ if(A){
   <ul class="ab-why">
     <li><b>Learning guides</b>: one short lesson per exam topic, with check questions and exercises set in realistic case study companies, and search on every page.</li>
     <li><b>Glossary</b>: the key terms of each exam, checked against official documentation on a stated date.</li>
-    <li><b>Cheat sheets</b>: the decision rules and key facts on three printed pages or fewer.</li>
+    <li><b>Cheat sheets</b>: the decision rules and key facts in a few printed pages.</li>
     <li><b>Practice tests</b>: timed, in the exam's domain proportions, with an explanation and a documentation link for every answer.</li>
     <li><b>Readiness</b>: scores by domain and a retry list of the questions you missed.</li>
     <li><b>Study plan</b>: enter your exam date for a week-by-week plan of lessons and tests that ticks itself off.</li>

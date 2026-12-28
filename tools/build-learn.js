@@ -12,7 +12,7 @@
 //   learn/cases/*.md     fictional case studies used by the exercises (index.md = the cases page)
 //   learn/articles/*.md  optional stand-alone pages (front matter title, summary, tag), written to <learn>/<slug>/
 //   learn/cheat-sheet.md optional: title/summary front matter, then ## sections (one "## Domain <n>: ..."
-//                        per domain, others allowed); [[1.3]] links to lesson 1.3. Kept to 2-3 printed pages.
+//                        per domain, others allowed); [[1.3]] links to lesson 1.3. Printed at a readable size, about 5-6 pages.
 //                        "If the question says | Pick | Not" tables and "**Remember:**" lines span both columns;
 //                        a line {wide} right after any other table makes that table span them too.
 //
@@ -517,24 +517,33 @@ ${keyTerms(l).length?'<p class="kt"><span>Key terms</span>'+keyTerms(l).map(g=>'
 <nav class="pn">${prev?'<a class="prev" href="'+prev.url+'"><small>Previous lesson</small>'+prev.id+' '+esc(prev.title)+'</a>':'<span></span>'}${next?'<a class="next" href="'+next.url+'"><small>Next lesson</small>'+next.id+' '+esc(next.title)+'</a>':'<a class="next" href="'+testsPath+'"><small>Finished</small>Take a practice test</a>'}</nav>`})});
 });
 
-// Cheat sheet: full width, prints on two or three pages (print rules in learn.css).
+// Cheat sheet: full width, prints at a readable size, about 5-6 pages (print rules in learn.css).
 if(cheat){
   const bp=EXAM.blueprint;
+  // Printed only: where to go next. Tagged, so visits from the PDF show in /admin/ > Traffic. Coupons are emailed
+  // from the home page's offers box, so the course line points there and never to a coupon.
+  const course=JSON.parse(fs.readFileSync(path.join(ROOT,'courses.json'),'utf8'))[examId]||{},host=SITE.replace(/^https?:\/\//,'');
+  const go=(p,t)=>{const [u,h]=p.split('#');return '<a href="'+SITE+u+'?utm_source=cheatsheet&amp;utm_medium=pdf&amp;utm_campaign='+examId+(h?'#'+h:'')+'">'+(t||host+p)+'</a>';};
+  const goHtml=`<aside class="cs-go"><strong>Keep preparing at ${go('/',host)}</strong><ul>
+<li><b>Free practice tests</b> ${EXAM.code} questions with every answer explained: ${go(testsPath)}</li>
+<li><b>Free lessons</b> The learning guide behind this sheet: ${go(learnPath)}</li>
+${course.udemy?`<li><b>More practice</b> The full Udemy course, ${course.udemy.tests} tests and ${course.udemy.questions} questions (free coupons when available)${course.gumroad?', and 2 extra tests on Gumroad':''}: ${go('/#offers')}</li>`:''}</ul></aside>`;
   pages.push({url:csPath,html:page({
     title:EXAM.code+' Cheat Sheet - '+EXAM.name,desc:cheat.summary,url:csPath,side:false,wrapCls:'wrap-cs',
     crumbs:[[EXAM.code,testsPath],['Learning guide',learnPath],['Cheat sheet']],
     jsonld:orgJson('LearningResource',EXAM.code+' Cheat Sheet',csPath,cheat.summary,{learningResourceType:'Cheat sheet',
       isPartOf:{'@type':'Course',name:EXAM.code+' Learning Guide',url:SITE+learnPath}}),
-    main:`<div class="tag">${esc(EXAM.code)} Learning Guide &middot; Cheat sheet</div>
+    main:`<div class="tag">${esc(EXAM.code)} Learning Guide &middot; Cheat sheet<span class="cs-url"> &middot; ${go('/',host)}</span></div>
 <h1>${esc(cheat.title)}</h1>
 <p class="lead">${esc(cheat.summary)}</p>
 ${NAV.byline(examId)}
 ${searchBox().replace('class="ls js-only"','class="ls ls-wide js-only"')}
 <div class="cs-act js-only"><button type="button" class="btn" data-print>Print or save as PDF</button><span>Numbers like <a class="cs-l" href="${written[0].url}">${written[0].id}</a> open the lesson behind each point.</span></div>
-<div class="cs-glance"><div><b>${bp.questionCount}</b>items</div><div><b>${Math.round(bp.durationSec/60)}</b>minutes</div><div><b>${bp.passScaled}</b>to pass, of ${bp.scaledMax}</div>
+<div class="cs-glance"><div><b>${bp.questionCount}</b>items</div><div><b>${Math.round(bp.durationSec/60)}</b>minutes</div>${bp.passScaled?`<div><b>${bp.passScaled}</b>to pass, of ${bp.scaledMax}</div>`:`<div><b>${bp.tiers.pass}%</b>target score</div>`}
 <ul>${OUT.domains.map(d=>`<li style="--dc:${d.color}"><b>${DL}${d.n}</b> ${esc(d.name)} <i>${d.weight}%</i></li>`).join('')}</ul></div>
 ${cheat.sections.map(s=>`<section class="cs-s${s.d?'':' cs-x'}"${s.d?` style="--dc:${s.d.color};--dt:${s.d.tint}"`:''}><h2 id="${slugify(s.h)}">${s.d?`<span>${DWC} ${s.d.n} &middot; ${s.d.weight}%</span>`+esc(s.d.name):esc(s.h)}</h2>${s.html}</section>`).join('\n')}
-<p class="after">Unsure about a point? Open its lesson from the number beside it. Ready to check yourself? Take the <a href="${testsPath}">${esc(EXAM.code)} practice tests</a>.</p>`})});
+<p class="after">Unsure about a point? Open its lesson from the number beside it. Ready to check yourself? Take the <a href="${testsPath}">${esc(EXAM.code)} practice tests</a>.</p>
+${goHtml}`})});
 }
 
 // Glossary page

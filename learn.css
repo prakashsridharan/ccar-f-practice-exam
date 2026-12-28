@@ -189,7 +189,7 @@ td:first-child{font-weight:600;color:var(--ac-h)}
 .res li span a{color:var(--text-2)}
 @media(max-width:560px){.res li{flex-direction:column;gap:.15rem}}
 /* Cheat sheet (learn/cheat-sheet/): wide page, two columns per section on large screens and
-   in print, where it is meant to fit on two or three pages. The curriculum page links it with .cs-card. */
+   in print, where readable type matters more than the page count. The curriculum page links it with .cs-card. */
 .cs-card{display:block;margin:0 0 1.25rem;padding:.9rem 1.1rem;background:linear-gradient(135deg,#EEF5FB,#E8F6F8);border:1px solid #c5d9ec;border-left:4px solid var(--ac);border-radius:var(--r);text-decoration:none;color:var(--text);box-shadow:var(--sh)}
 .cs-card:hover{box-shadow:var(--sh-m);color:var(--text)}
 .cs-card b{display:block;font-size:1.05rem;color:var(--ac-h);margin:.1rem 0 .15rem}
@@ -223,36 +223,48 @@ td:first-child{font-weight:600;color:var(--ac-h)}
 :is(.cs-b,.cs-w) th,:is(.cs-b,.cs-w) td{padding:.45rem .6rem}
 :is(.cs-b,.cs-w) li{margin-bottom:.45rem}
 @media(min-width:1000px){.cs-b{columns:2;column-gap:2.2rem}}
+/* Site links at the end of the printed cheat sheet, and the address in its top line: print only */
+.cs-go,.cs-url{display:none}
 @media print{
  @page{margin:6mm}
  html,body{background:#fff}
+ /* Installed fonts in print: Chrome stores the variable web fonts in a PDF as drawings (Type 3), which look blurry */
+ body,body *{font-family:Arial,Helvetica,sans-serif!important;letter-spacing:0!important}
+ h1,h2,h3,b,strong{font-weight:700!important}
+ code,pre,pre *{font-family:Consolas,Menlo,'Courier New',monospace!important}
  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .hdr-mini,.wrap-cs .crumbs,.wrap-cs .after,.cs-act{display:none!important}
- .wrap.wrap-cs{padding:7mm;max-width:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
- .wrap-cs .main{font-size:8pt;line-height:1.33}
- .wrap-cs .tag{font-size:6.8pt;margin-bottom:1pt}
- .wrap-cs h1{font-size:15pt;margin-bottom:2pt}
- .wrap-cs .lead{font-size:8.3pt;margin-bottom:5pt}
- .cs-glance{box-shadow:none;padding:4pt 6pt;margin-bottom:6pt;gap:3pt 10pt;border-radius:4pt}
- .cs-glance>div{font-size:6.8pt}.cs-glance>div b{font-size:10pt}
- .cs-glance ul{gap:2pt}.cs-glance li{font-size:6.6pt;padding:0 4pt}
- .cs-s{margin:0 0 5pt}
- .cs-s h2{font-size:10pt;padding-top:3pt;margin-bottom:3pt;border-top-width:2pt;break-after:avoid}
- .cs-s h2 span{font-size:6.4pt}
- .cs-b{columns:2;column-gap:6mm;font-size:8pt}
- .cs-w{font-size:8pt}
- .cs-s h2{break-inside:avoid}
- :is(.cs-b,.cs-w) p{margin-bottom:3pt}
- :is(.cs-b,.cs-w) .cs-rem{padding:2pt 5pt;margin:0 0 3pt;border-left-width:2pt}
- :is(.cs-b,.cs-w) .tbl.cue{margin-bottom:4pt}
- :is(.cs-b,.cs-w) ul,:is(.cs-b,.cs-w) ol{margin:0 0 3pt 9pt}:is(.cs-b,.cs-w) li{margin-bottom:2pt}
- :is(.cs-b,.cs-w) .tbl{margin:0 0 4pt;border-radius:3pt}
- :is(.cs-b,.cs-w) table{font-size:7.2pt;line-height:1.3}
- :is(.cs-b,.cs-w) th,:is(.cs-b,.cs-w) td{padding:1.5pt 3.5pt}
- :is(.cs-b,.cs-w) code{font-size:7pt;padding:0 1.5pt}
+ .wrap.wrap-cs{padding:5mm 6mm;max-width:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+ /* Readable print sizes: page count follows the content (about 4 to 6 pages), do not shrink type to save a page */
+ .wrap-cs .main{font-size:9.6pt;line-height:1.35}
+ .wrap-cs .tag{font-size:8.5pt;margin-bottom:3pt}
+ .wrap-cs h1{font-size:20pt;margin-bottom:4pt}
+ .wrap-cs .lead{font-size:10.5pt;margin-bottom:5pt}
+ .wrap-cs .byline{font-size:9pt;margin:0 0 9pt}
+ .cs-glance{box-shadow:none;padding:8pt 10pt;margin-bottom:12pt;gap:6pt 14pt;border-radius:5pt}
+ .cs-glance>div{font-size:8.5pt}.cs-glance>div b{font-size:14pt}
+ .cs-glance ul{gap:4pt;flex-basis:100%}.cs-glance li{font-size:8.5pt;padding:1.5pt 6pt}
+ .cs-s{margin:0 0 7pt}
+ .cs-s h2{font-size:14pt;padding-top:5pt;margin-bottom:5pt;border-top-width:2.5pt;break-after:avoid;break-inside:avoid}
+ .cs-s h2 span{font-size:8.5pt;margin-bottom:2pt}
+ .cs-b{columns:2;column-gap:8mm;font-size:9.6pt}
+ .cs-b:has(>:only-child){columns:1}
+ .cue tr:nth-child(-n+2){break-after:avoid}
+ .cs-w{font-size:9.6pt}
+ :is(.cs-b,.cs-w) p{margin-bottom:6pt}
+ :is(.cs-b,.cs-w) .cs-rem{padding:5pt 9pt;margin:0 0 7pt;border-left-width:3pt;break-after:avoid}
+ :is(.cs-b,.cs-w) ul,:is(.cs-b,.cs-w) ol{margin:0 0 6pt 13pt}:is(.cs-b,.cs-w) li{margin-bottom:3.5pt;break-inside:avoid}
+ :is(.cs-b,.cs-w) .tbl,:is(.cs-b,.cs-w) .tbl.cue{margin:0 0 7pt;border-radius:4pt}
+ :is(.cs-b,.cs-w) table{font-size:9pt;line-height:1.3}
+ :is(.cs-b,.cs-w) th,:is(.cs-b,.cs-w) td{padding:2.8pt 6pt}
+ :is(.cs-b,.cs-w) code{font-size:9pt;padding:0 2pt}
  .wrap-cs a{color:inherit;text-decoration:none}
- .cs-l{font-size:6.4pt;padding:0 2pt;color:var(--dc)!important}
- .wrap-cs .notice{margin-top:5pt;padding:3pt 6pt;font-size:6.4pt;border-radius:3pt}
+ .cs-l{font-size:8pt;padding:0 3pt;color:var(--dc)!important}
+ .cs-url{display:inline;text-transform:none;letter-spacing:0}
+ .cs-go{display:block;break-inside:avoid;break-after:avoid;margin-top:6pt;padding:7pt 11pt;border:1pt solid #0097A7;border-radius:5pt;font-size:9.5pt;line-height:1.5}
+ .cs-go strong{font-size:12pt;color:#1A2E45}.cs-go ul{list-style:none;margin:1pt 0 0;padding:0}.cs-go li{margin:2pt 0 0}.cs-go li b{color:#1A2E45;margin-right:3pt}
+ .wrap-cs .cs-go a,.wrap-cs .cs-url a{color:#1B4F8A;font-weight:600}
+ .wrap-cs .notice{margin-top:7pt;padding:5pt 9pt;font-size:7.5pt;border-radius:4pt;break-inside:avoid}
 }
 /* A section that is only a table (the distractors) spans the full width. */
 .cs-b:has(>.tbl:only-child){columns:1}
