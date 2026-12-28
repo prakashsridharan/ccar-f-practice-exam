@@ -57,7 +57,7 @@ window.CPCouponAdmin=function(rpc,table){
     $('cpa-n').textContent='('+real.length+(real.length<R.length?', '+(R.length-real.length)+' test':'')+')';
     if(R.length){if(!real.length)$('cpa-tot').textContent='Only tests so far.';else table('cpa-tot',Object.keys(by).map(function(k){return by[k];}),['Course','Requests','Sent','Opened','Tips and news'],function(x){return x;});table('cpa-req',R,HEAD,cells);}
     else{$('cpa-tot').textContent='';$('cpa-req').textContent='No requests yet.';}
-    $('cpa-wait').hidden=!w;$('cpa-wait').textContent='Send '+w+' waiting coupon'+(w===1?'':'s');$('cpa-left').textContent=D.left+' emails left today (resets at midnight UTC).';}
+    $('cpa-wait').hidden=!w;$('cpa-wait').textContent='Send '+w+' waiting coupon'+(w===1?'':'s');$('cpa-left').textContent=D.left+' emails left today (resets at midnight UTC). '+'Site accounts that agreed to tips and news without asking for a coupon: '+(D.members||[]).length+' (listed under Email 3).';}
   $('cpa-wait').addEventListener('click',function(){var b=this;b.disabled=true;say('cpa-rst','Sending...');
     fn({a:'waiting'}).then(function(r){say('cpa-rst',r.error||('Sent '+r.sent+'.'+(r.failed?' Not sent: '+r.failed+' ('+r.reason+').':'')),!!(r.error||r.failed));return load();}).catch(function(){say('cpa-rst','Could not reach the email service.',true);}).then(function(){b.disabled=false;});});
   $('cpa-csv').addEventListener('click',function(){if(!D||!D.requests.length)return;
@@ -83,14 +83,14 @@ window.CPCouponAdmin=function(rpc,table){
     $('cpa-ps').textContent=r.subject;$('cpa-pf').srcdoc=r.html;$('cpa-prev').hidden=false;}).catch(function(){say('cpa-mst','Could not reach the email service.',true);});});
   $('cpa-test').addEventListener('click',function(){say('cpa-mst','Sending...');fn(draft('test')).then(function(r){say('cpa-mst',r.error||'Test sent to '+r.to+'.',!!r.error);}).catch(function(){say('cpa-mst','Could not reach the email service.',true);});});
   // Who may get this email: agreed, address confirmed, coupon sent, not had it yet. One row per person for email 3.
-  function eligible(){var seen={},min=+days.value||0;return D.requests.filter(function(r){
+  function eligible(){var seen={},min=+days.value||0,all=kind.value==='course'?D.requests.concat((D.members||[]).map(function(m){return {email:m.email,optin:'yes',course_at:m.course_at,created_at:m.optin_at,member:true};})):D.requests;return all.filter(function(r){
     if(r.optin!=='yes'||(kind.value==='tips'?(r.course!==course.value||r.tips_at||!r.sent_at):r.course_at)||seen[r.email])return false;
     if((Date.now()-new Date(r.sent_at||r.created_at))/864e5<min)return false;
     seen[r.email]=1;return true;});}
   function people(){var box=$('cpa-list');box.textContent='';if(kind.value==='coupon')return;var L=eligible();
     if(!L.length)box.textContent='Nobody to send this to yet.';
     L.forEach(function(r){var c=el('input',{type:'checkbox',value:r.email});c.checked=!r.is_test;c.addEventListener('change',count);
-      box.appendChild(el('label',{},[c,el('span',{text:r.email}),el('small',{text:(r.is_test?'Test \u00b7 ':'')+r.code+' \u00b7 asked '+Math.floor((Date.now()-new Date(r.created_at))/864e5)+' days ago'+(r.opened_at?' \u00b7 opened the coupon':'')})]));});
+      box.appendChild(el('label',{},[c,el('span',{text:r.email}),el('small',{text:r.member?'Site account \u00b7 agreed '+day(r.created_at):(r.is_test?'Test \u00b7 ':'')+r.code+' \u00b7 asked '+Math.floor((Date.now()-new Date(r.created_at))/864e5)+' days ago'+(r.opened_at?' \u00b7 opened the coupon':'')})]));});
     count();}
   function picked(){return [].map.call(document.querySelectorAll('#cpa-list input:checked'),function(c){return c.value;});}
   function count(){var n=picked().length,b=$('cpa-send');b.disabled=!n;b.textContent='Send to '+n+' '+(n===1?'person':'people');}

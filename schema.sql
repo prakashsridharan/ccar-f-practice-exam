@@ -737,21 +737,7 @@ CREATE OR REPLACE FUNCTION mail_setting(p_key TEXT)
 RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT value FROM mail_settings WHERE key = p_key; $$;
 
 -- ---- for the admin page (each returns nothing or false unless is_admin()) ----
-CREATE OR REPLACE FUNCTION coupon_admin()
-RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE WHEN is_admin() THEN json_build_object(
-    'offers', COALESCE((SELECT json_agg(json_build_object('course',o.course,'code',o.code,'url',o.url,'until',o.until,'cap',o.cap,'active',o.active,
-        'used',(SELECT count(*) FROM coupon_requests r WHERE r.course=o.course AND r.url=o.url AND NOT r.is_test),'live',coupon_is_live(o)) ORDER BY o.course) FROM coupon_offers o), '[]'::json),
-    'requests', COALESCE((SELECT json_agg(x ORDER BY x.created_at DESC) FROM (
-        SELECT r.created_at, r.email, r.course, r.code, r.sent_at, r.error, r.opened_at, r.signed_in, r.is_test,
-          CASE WHEN m.unsub_at IS NOT NULL THEN 'unsubscribed' WHEN m.optin_at IS NOT NULL THEN 'yes' WHEN r.optin THEN 'unconfirmed' ELSE 'no' END AS optin,
-          (SELECT s.at FROM mail_sends s WHERE s.email=r.email AND s.kind='tips' AND s.course=r.course) AS tips_at,
-          (SELECT s.at FROM mail_sends s WHERE s.email=r.email AND s.kind='course') AS course_at
-        FROM coupon_requests r JOIN mail_contacts m ON m.email=r.email ORDER BY r.created_at DESC LIMIT 5000) x), '[]'::json),
-    'templates', (SELECT json_agg(t ORDER BY t.kind, t.course) FROM mail_templates t),
-    'settings', (SELECT json_object_agg(key, value) FROM mail_settings),
-    'left', mail_left()) END;
-$$;
+-- coupon_admin() is in section 9.
 CREATE OR REPLACE FUNCTION coupon_save(p_course TEXT, p_code TEXT, p_name TEXT, p_url TEXT, p_until DATE, p_cap INT, p_active BOOLEAN)
 RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
@@ -795,7 +781,7 @@ REVOKE ALL ON FUNCTION coupon_is_live(coupon_offers), mail_left(), coupon_claim(
   mail_template(TEXT,TEXT), mail_log_test(), mail_claim(TEXT,TEXT,TEXT[]), mail_result(TEXT,TEXT,TEXT,BOOLEAN), mail_setting(TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION mail_left(), coupon_claim(TEXT,TEXT,BOOLEAN,BOOLEAN,TEXT,TEXT,TEXT,BOOLEAN), coupon_claim_waiting(INT), coupon_result(BIGINT,TEXT),
   mail_template(TEXT,TEXT), mail_log_test(), mail_claim(TEXT,TEXT,TEXT[]), mail_result(TEXT,TEXT,TEXT,BOOLEAN), mail_setting(TEXT) TO service_role;
-GRANT EXECUTE ON FUNCTION coupon_live(), coupon_open(UUID), mail_unsub(UUID), coupon_admin(), coupon_save(TEXT,TEXT,TEXT,TEXT,DATE,INT,BOOLEAN),
+GRANT EXECUTE ON FUNCTION coupon_live(), coupon_open(UUID), mail_unsub(UUID), coupon_save(TEXT,TEXT,TEXT,TEXT,DATE,INT,BOOLEAN),
   mail_template_save(TEXT,TEXT,TEXT,TEXT), mail_setting_save(TEXT,TEXT), mail_forget(TEXT) TO anon, authenticated;
 
 -- Starting texts; edit them in /admin/ (re-running this file keeps your edits). Blank lines make
@@ -863,3 +849,57 @@ FROM (VALUES
  ('aif-c01','**1. Textract or Rekognition?** Fields and tables from an invoice mean Textract. Objects, faces or unsafe images mean Rekognition.','**2. Temperature zero as a fact check.** A low temperature makes answers more consistent, not more accurate. Grounding and review are what address accuracy.'),
  ('gail','**1. Understanding is not generating.** Gemini can describe or summarize a video. Veo creates new video, and Imagen creates new images.','**2. Prompt tuning is not fine-tuning.** Fine-tuning changes the model''s weights. Prompt tuning leaves them frozen and learns only a small prompt.')
 ) AS v(c,a,b) ON CONFLICT DO NOTHING;
+
+-- ============================================
+-- 9. TIPS AND COURSE NEWS FOR SITE ACCOUNTS (2026-12-28)
+-- New accounts are asked once, after their first sign-in, whether they want study tips and course
+-- news; anyone signed in can change it in the account menu. The answer lives in mail_contacts with
+-- the coupon opt-ins, so one unsubscribe stops everything. Accounts made before 29 December 2026
+-- (India time) are not asked and count as not opted in (Prakash).
+-- ============================================
+ALTER TABLE mail_contacts ADD COLUMN IF NOT EXISTS asked_at TIMESTAMPTZ;  -- when they answered on the site
+-- {on, ask} for the signed-in account; nothing for anyone else.
+CREATE OR REPLACE FUNCTION mail_pref()
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, auth AS $$
+  SELECT json_build_object('on', m.optin_at IS NOT NULL AND m.unsub_at IS NULL,
+    'ask', u.created_at >= '2026-12-28 18:30:00+00' AND m.asked_at IS NULL AND m.optin_at IS NULL AND m.unsub_at IS NULL)
+  FROM auth.users u LEFT JOIN mail_contacts m ON m.email = lower(u.email)
+  WHERE u.id = auth.uid() AND u.email_confirmed_at IS NOT NULL;
+$$;
+CREATE OR REPLACE FUNCTION mail_pref_set(p_on BOOLEAN)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth AS $$
+DECLARE e TEXT := (SELECT lower(email) FROM auth.users WHERE id = auth.uid() AND email_confirmed_at IS NOT NULL);
+BEGIN
+  IF COALESCE(e,'') = '' OR p_on IS NULL THEN RETURN FALSE; END IF;
+  INSERT INTO mail_contacts (email) VALUES (e) ON CONFLICT DO NOTHING;
+  IF p_on THEN
+    UPDATE mail_contacts SET asked_at = now(), optin_at = COALESCE(optin_at, now()), unsub_at = NULL WHERE email = e;
+  ELSE
+    UPDATE mail_contacts SET asked_at = now(), unsub_at = CASE WHEN optin_at IS NOT NULL THEN now() ELSE unsub_at END, optin_at = NULL WHERE email = e;
+    UPDATE coupon_requests SET optin = FALSE WHERE email = e;  -- a ticked box not confirmed yet
+  END IF;
+  RETURN TRUE;
+END $$;
+CREATE OR REPLACE FUNCTION coupon_admin()
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN is_admin() THEN json_build_object(
+    'offers', COALESCE((SELECT json_agg(json_build_object('course',o.course,'code',o.code,'url',o.url,'until',o.until,'cap',o.cap,'active',o.active,
+        'used',(SELECT count(*) FROM coupon_requests r WHERE r.course=o.course AND r.url=o.url AND NOT r.is_test),'live',coupon_is_live(o)) ORDER BY o.course) FROM coupon_offers o), '[]'::json),
+    'requests', COALESCE((SELECT json_agg(x ORDER BY x.created_at DESC) FROM (
+        SELECT r.created_at, r.email, r.course, r.code, r.sent_at, r.error, r.opened_at, r.signed_in, r.is_test,
+          CASE WHEN m.unsub_at IS NOT NULL THEN 'unsubscribed' WHEN m.optin_at IS NOT NULL THEN 'yes' WHEN r.optin THEN 'unconfirmed' ELSE 'no' END AS optin,
+          (SELECT s.at FROM mail_sends s WHERE s.email=r.email AND s.kind='tips' AND s.course=r.course) AS tips_at,
+          (SELECT s.at FROM mail_sends s WHERE s.email=r.email AND s.kind='course') AS course_at
+        FROM coupon_requests r JOIN mail_contacts m ON m.email=r.email ORDER BY r.created_at DESC LIMIT 5000) x), '[]'::json),
+    -- Site accounts that said yes and never asked for a coupon (email 3 only).
+    'members', COALESCE((SELECT json_agg(json_build_object('email',m.email,'optin_at',m.optin_at,
+        'course_at',(SELECT s.at FROM mail_sends s WHERE s.email=m.email AND s.kind='course')) ORDER BY m.optin_at DESC)
+        FROM mail_contacts m WHERE m.optin_at IS NOT NULL AND m.unsub_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM coupon_requests r WHERE r.email=m.email)), '[]'::json),
+    'templates', (SELECT json_agg(t ORDER BY t.kind, t.course) FROM mail_templates t),
+    'settings', (SELECT json_object_agg(key, value) FROM mail_settings),
+    'left', mail_left()) END;
+$$;
+REVOKE ALL ON FUNCTION mail_pref(), mail_pref_set(BOOLEAN) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION mail_pref(), mail_pref_set(BOOLEAN) TO authenticated;
+GRANT EXECUTE ON FUNCTION coupon_admin() TO anon, authenticated;

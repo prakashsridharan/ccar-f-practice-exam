@@ -63,7 +63,7 @@ function render(subject, body, v, foot) {
   };
 }
 const COUPON_FOOT = [{ t: 'You received this because you requested a coupon at certprep.pratechlabs.com. If that was not you, you can ignore this email.' }];
-const newsFoot = (postal, unsub) => [{ t: 'You received this because you asked for study tips and course news when you requested a coupon at certprep.pratechlabs.com.' },
+const newsFoot = (postal, unsub) => [{ t: 'You received this because you asked for study tips and course news at certprep.pratechlabs.com.' },
   { t: 'Unsubscribe', url: unsub }, { t: 'CertPrep, ' + postal }];
 
 // '' when Resend accepted it, else a short reason.

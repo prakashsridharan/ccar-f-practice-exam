@@ -258,6 +258,7 @@ const privHtml=`<!DOCTYPE html>
     <li><b>What we store:</b> your email address; if you sign in with Google, the name and profile picture address Google shares; the dates you signed up and last signed in; and your study progress (practice test attempts and scores, your latest answer to each question, study mode answers, completed lessons and exercise ticks).</li>
     <li><b>What we do not store:</b> passwords (there are none), payment details, or your Google contacts, files or any other Google data.</li>
     <li><b>How it is used:</b> to sign you in and to show your progress on any device. In future it may power features for you, such as a progress dashboard or study suggestions. We will not sell it, share it for advertising, or send you marketing email without asking first.</li>
+    <li><b>Study tips and course news:</b> only if you say yes. New accounts are asked once after signing in, and anyone can turn it on or off in the account menu. We store your answer and when you gave it. Every one of those emails has an unsubscribe link.</li>
     <li><b>Signing out</b> removes your progress from that browser. It stays in your account and comes back when you sign in again.</li>
     <li><b>Sign-in emails:</b> when you ask for a sign-in link, we send one email with a link and a 6-digit code.</li>
   </ul>
@@ -373,7 +374,7 @@ const admHtml=`<!DOCTYPE html>
         <div id="cpa-prev" hidden><p class="cpa-ps">Subject: <b id="cpa-ps"></b></p><iframe id="cpa-pf" title="Email preview" sandbox></iframe></div>
         <div id="cpa-people">
           <h2>Who gets it</h2>
-          <div class="cpa-row"><label>At least <input type="number" id="cpa-days" min="0" value="3"> days since their coupon</label><button type="button" class="adm-fbf" id="cpa-none">Clear all</button></div>
+          <div class="cpa-row"><label>At least <input type="number" id="cpa-days" min="0" value="3"> days since their coupon (or since they agreed)</label><button type="button" class="adm-fbf" id="cpa-none">Clear all</button></div>
           <div id="cpa-list"></div>
           <button type="button" class="adm-in" id="cpa-send" disabled>Send</button>
         </div>
