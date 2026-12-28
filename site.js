@@ -66,6 +66,7 @@
     function hit(e){
       if(e.type==='auxclick'&&e.button!==1)return;// middle-click opens a tab; right-click does not count
       var a=e.target&&e.target.closest&&e.target.closest('a[href*="udemy.com"],a[href*="gumroad.com"],a[data-art]');if(!a)return;
+      if(a.hasAttribute('data-cpn'))return;// opens the coupon popup, not Udemy
       var u;try{u=new URL(a.href);}catch(x){return;}
       var b=a.querySelector('b'),slug=(u.pathname.match(/\/(?:course|l)\/([^\/]+)/)||[])[1]||u.pathname;
       var body={target:((a.getAttribute('data-course')||(b&&b.textContent)||slug)+'').trim().slice(0,60),
@@ -74,6 +75,30 @@
       try{fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)}).catch(function(){});}catch(x){}
     }
     document.addEventListener('click',hit,true);document.addEventListener('auxclick',hit,true);
+  })();
+
+  // Free Udemy coupons by email (schema.sql section 8). window.cpOffers() resolves to {examId: 'YYYY-MM-DD'},
+  // the courses with a live offer and its last day (never the link). An a[data-coupon="<examId>"] links
+  // to the plain course page; with a live offer it opens the popup (/coupon.js) instead.
+  (function(){
+    var K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
+      me=document.querySelector('script[src*="/site.js"]'),v=(String(me&&me.getAttribute('src')||'').split('?v=')[1]||''),p=null,loading=false;
+    window.cpOffers=function(){return p||(p=window.fetch?fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/coupon_live',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'})
+      .then(function(r){return r.ok?r.json():[];}).then(function(l){var m={};(Array.isArray(l)?l:[]).forEach(function(o){m[o.course]=o.until;});return m;}).catch(function(){return {};}):Promise.resolve({}));};
+    window.cpDay=function(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});};
+    // Marks a link as live: the popup opens and the click is not counted as a visit to Udemy.
+    window.cpCoupon=function(a,until,code){a.setAttribute('data-cpn',until);a.setAttribute('data-code',code);a.setAttribute('aria-haspopup','dialog');};
+    document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[data-cpn]');if(!a)return;
+      e.preventDefault();if(loading)return;
+      var o={id:a.getAttribute('data-coupon'),code:a.getAttribute('data-code'),until:window.cpDay(a.getAttribute('data-cpn'))};
+      if(window.CPCoupon){window.CPCoupon.open(o);return;}
+      loading=true;var s=document.createElement('script');s.src='/coupon.js?v='+v;
+      s.onload=function(){loading=false;if(window.CPCoupon)window.CPCoupon.open(o);};s.onerror=function(){loading=false;location.href=a.href;};document.head.appendChild(s);});
+    var rows=document.querySelectorAll('.promo-b[data-coupon]');
+    if(rows.length)window.cpOffers().then(function(m){var n=0;
+      rows.forEach(function(a){var u=m[a.getAttribute('data-coupon')];if(!u)return;n++;var b=a.querySelector('b');
+        window.cpCoupon(a,u,b.textContent);b.nextSibling.nodeValue=' until '+window.cpDay(u);a.querySelector('i').textContent='Free \u2192';});
+      if(n)document.querySelectorAll('[data-cpn-t]').forEach(function(x){x.textContent=x.getAttribute('data-cpn-t');});});
   })();
 
   // Account (header "Sign in"): account.js and the sign-in library load only when they are
@@ -96,6 +121,7 @@
     }
     // For the admin panels: is the signed-in account an admin (see CPAccount.admin), and open sign-in.
     window.cpAdmin=function(){return load().then(function(){return window.CPAccount.admin();});};
+    window.cpSession=function(){return load().then(function(){return window.CPAccount.session();});};
     window.cpSignIn=function(){load().then(function(){window.CPAccount.click();}).catch(function(){});};
     // Private preview (site.json "preview", see tools/site-nav.js previewHead): the page starts hidden
     // and is shown only to a signed-in admin; anyone else sees a cover with a Sign in button.

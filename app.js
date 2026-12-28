@@ -797,13 +797,13 @@ function renderReport(){const app=document.getElementById('app');app.innerHTML='
 function renderCourse(){
  const box=E('div',{className:'crs',hidden:true});
  if(typeof fetch!=='function')return box;
- fetch('/courses.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(all=>{
+ Promise.all([fetch('/courses.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null),window.cpOffers?window.cpOffers():{}]).then(([all,offers])=>{
   const c=all&&all[EX.id];if(!c||!(c.udemy||c.gumroad))return;
-  const u=c.udemy,live=u&&u.coupon&&(!u.until||new Date()<new Date(u.until+'T00:00:00'));
+  const u=c.udemy,until=u&&offers[EX.id],live=!!until;
   box.appendChild(E('div',{className:'crs-h'},'Want more practice?'));
-  box.appendChild(E('p',{className:'crs-p'},u?'The full '+EX.code+' course on Udemy has '+(u.tests?u.tests+' practice tests, ':'')+(u.questions?u.questions+' questions, ':'')+'each answer explained'+(live?'. Free coupon for the first 100 people, until '+(u.ends||u.until)+'.':'.'):'More '+EX.code+' practice tests with every answer explained.'));
+  box.appendChild(E('p',{className:'crs-p'},u?'The full '+EX.code+' course on Udemy has '+(u.tests?u.tests+' practice tests, ':'')+(u.questions?u.questions+' questions, ':'')+'each answer explained'+(live?'. Free coupon by email for the first 100 people, until '+window.cpDay(until)+'.':'.'):'More '+EX.code+' practice tests with every answer explained.'));
   const a=E('div',{className:'crs-a'});
-  if(u)a.appendChild(E('a',{className:'btn btn-p',href:u.url+(live?'?couponCode='+encodeURIComponent(u.coupon):''),target:'_blank',rel:'noopener','data-course':EX.code+' Udemy (results)'},live?'Get it free on Udemy':'See the course on Udemy'));
+  if(u){const l=E('a',{className:'btn btn-p',href:u.url,target:'_blank',rel:'noopener','data-course':EX.code+' Udemy (results)','data-coupon':EX.id},live?'Email me the free coupon':'See the course on Udemy');if(live)window.cpCoupon(l,until,EX.code);a.appendChild(l);}
   if(c.gumroad)a.appendChild(E('a',{className:'btn btn-g',href:c.gumroad.url,target:'_blank',rel:'noopener','data-course':EX.code+' Gumroad (results)'},'2 extra tests on Gumroad'));
   box.appendChild(a);if(c.gumroad&&c.gumroad.label)box.appendChild(E('p',{className:'crs-n'},'Gumroad: '+c.gumroad.label+', new questions not on Udemy or this site.'));
   box.hidden=false;}).catch(()=>{});

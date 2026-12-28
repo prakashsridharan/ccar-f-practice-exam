@@ -398,54 +398,16 @@ GRANT EXECUTE ON FUNCTION feedback_set_status(BIGINT, TEXT) TO anon, authenticat
 -- drops a second row from the same browser within 60 seconds (double clicks, several tabs).
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS vid     TEXT    NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS is_test BOOLEAN NOT NULL DEFAULT FALSE;
-DO $ BEGIN
+DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'feedback_vid_len') THEN
     ALTER TABLE feedback ADD CONSTRAINT feedback_vid_len CHECK (length(vid) <= 40);
   END IF;
-END $;
+END $$;
 CREATE INDEX IF NOT EXISTS feedback_vid_idx ON feedback (vid);
 CREATE INDEX IF NOT EXISTS visits_vid_idx   ON visits (vid);
 -- Browsers the admin has opened /#admin in (registered by admin_register_vid). No API access.
 CREATE TABLE IF NOT EXISTS admin_vids (
-  vid       TEXT PRIMARY KEY CHECK (vid ~ '^[0-9a-f]{24}
--- ============================================
--- 7. UDEMY COURSE CLICKS (2026-11-27): clicks on links to udemy.com, from any page
--- site.js inserts one row per click (left or middle click). Anyone can insert; nobody can
--- read through the API. click_stats() returns totals for the admin panel only.
--- ============================================
-CREATE TABLE IF NOT EXISTS outbound_clicks (
-  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  clicked_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  target      TEXT NOT NULL DEFAULT '' CHECK (char_length(target) <= 60),
-  coupon      TEXT NOT NULL DEFAULT '' CHECK (char_length(coupon) <= 60),
-  url         TEXT NOT NULL DEFAULT '' CHECK (char_length(url) <= 300),
-  path        TEXT NOT NULL DEFAULT '' CHECK (char_length(path) <= 200),
-  vid         TEXT NOT NULL DEFAULT '' CHECK (char_length(vid) <= 40),
-  ua          TEXT NOT NULL DEFAULT '' CHECK (char_length(ua) <= 200)
-);
-ALTER TABLE outbound_clicks ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Anyone can record a click" ON outbound_clicks;
-CREATE POLICY "Anyone can record a click" ON outbound_clicks FOR INSERT TO anon, authenticated WITH CHECK (true);
-REVOKE ALL ON outbound_clicks FROM anon, authenticated;
-GRANT INSERT ON outbound_clicks TO anon, authenticated;
-
--- Admin panel: clicks and distinct people per course and coupon over the last p_days days,
--- plus overall totals. Crawlers are left out. NULL for anyone who is not an admin.
-CREATE OR REPLACE FUNCTION click_stats(p_days INT DEFAULT 90)
-RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE WHEN is_admin() THEN json_build_object(
-    'clicks', (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
-    'people', (SELECT COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
-    'today',  (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')),
-    'by_course', COALESCE((SELECT json_agg(t ORDER BY t.clicks DESC) FROM (
-      SELECT target, coupon, COUNT(*) AS clicks, COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) AS people, MAX(clicked_at) AS last
-      FROM outbound_clicks
-      WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)
-      GROUP BY target, coupon) t), '[]'::json)
-  ) END;
-$$;
-GRANT EXECUTE ON FUNCTION click_stats(INT) TO anon, authenticated;
-),
+  vid       TEXT PRIMARY KEY CHECK (vid ~ '^[0-9a-f]{24}$'),
   added_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE admin_vids ENABLE ROW LEVEL SECURITY;
@@ -453,7 +415,7 @@ REVOKE ALL ON admin_vids FROM anon, authenticated;
 -- Before each insert: drop a repeat within 60 s from the same browser (the insert still answers 201),
 -- and set is_test from admin_vids (the sender cannot set it).
 CREATE OR REPLACE FUNCTION feedback_before_insert()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF NEW.vid <> '' AND EXISTS (SELECT 1 FROM feedback WHERE vid = NEW.vid AND created_at > now() - interval '60 seconds') THEN
     RETURN NULL;
@@ -461,70 +423,32 @@ BEGIN
   NEW.is_test := NEW.vid <> '' AND EXISTS (SELECT 1 FROM admin_vids WHERE vid = NEW.vid);
   RETURN NEW;
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS feedback_before_insert ON feedback;
 CREATE TRIGGER feedback_before_insert BEFORE INSERT ON feedback FOR EACH ROW EXECUTE FUNCTION feedback_before_insert();
 -- Admin panel: register the browser the admin is using, so its feedback is flagged as a test.
 CREATE OR REPLACE FUNCTION admin_register_vid(p_vid TEXT)
-RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-  IF NOT is_admin() OR p_vid !~ '^[0-9a-f]{24}
--- ============================================
--- 7. UDEMY COURSE CLICKS (2026-11-27): clicks on links to udemy.com, from any page
--- site.js inserts one row per click (left or middle click). Anyone can insert; nobody can
--- read through the API. click_stats() returns totals for the admin panel only.
--- ============================================
-CREATE TABLE IF NOT EXISTS outbound_clicks (
-  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  clicked_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  target      TEXT NOT NULL DEFAULT '' CHECK (char_length(target) <= 60),
-  coupon      TEXT NOT NULL DEFAULT '' CHECK (char_length(coupon) <= 60),
-  url         TEXT NOT NULL DEFAULT '' CHECK (char_length(url) <= 300),
-  path        TEXT NOT NULL DEFAULT '' CHECK (char_length(path) <= 200),
-  vid         TEXT NOT NULL DEFAULT '' CHECK (char_length(vid) <= 40),
-  ua          TEXT NOT NULL DEFAULT '' CHECK (char_length(ua) <= 200)
-);
-ALTER TABLE outbound_clicks ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Anyone can record a click" ON outbound_clicks;
-CREATE POLICY "Anyone can record a click" ON outbound_clicks FOR INSERT TO anon, authenticated WITH CHECK (true);
-REVOKE ALL ON outbound_clicks FROM anon, authenticated;
-GRANT INSERT ON outbound_clicks TO anon, authenticated;
-
--- Admin panel: clicks and distinct people per course and coupon over the last p_days days,
--- plus overall totals. Crawlers are left out. NULL for anyone who is not an admin.
-CREATE OR REPLACE FUNCTION click_stats(p_days INT DEFAULT 90)
-RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE WHEN is_admin() THEN json_build_object(
-    'clicks', (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
-    'people', (SELECT COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)),
-    'today',  (SELECT COUNT(*) FROM outbound_clicks WHERE NOT is_crawler(ua) AND clicked_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')),
-    'by_course', COALESCE((SELECT json_agg(t ORDER BY t.clicks DESC) FROM (
-      SELECT target, coupon, COUNT(*) AS clicks, COUNT(DISTINCT COALESCE(NULLIF(vid,''), ua)) AS people, MAX(clicked_at) AS last
-      FROM outbound_clicks
-      WHERE NOT is_crawler(ua) AND clicked_at >= now() - make_interval(days => p_days)
-      GROUP BY target, coupon) t), '[]'::json)
-  ) END;
-$$;
-GRANT EXECUTE ON FUNCTION click_stats(INT) TO anon, authenticated;
- THEN RETURN FALSE; END IF;
+  IF NOT is_admin() OR p_vid !~ '^[0-9a-f]{24}$' THEN RETURN FALSE; END IF;
   INSERT INTO admin_vids (vid) VALUES (p_vid) ON CONFLICT DO NOTHING;
   UPDATE feedback SET is_test = TRUE WHERE vid = p_vid AND NOT is_test;
   RETURN TRUE;
 END;
-$;
+$$;
 -- Admin panel: mark an item as a test (or not). False for anyone else.
 CREATE OR REPLACE FUNCTION feedback_set_test(p_id BIGINT, p_test BOOLEAN)
-RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF NOT is_admin() THEN RETURN FALSE; END IF;
   UPDATE feedback SET is_test = p_test WHERE id = p_id;
   RETURN FOUND;
 END;
-$;
+$$;
 -- feedback_list with the browser ID, the test flag and, per row, how many real ratings that browser
 -- has sent (vid_rows) and on how many days (India time) it visited the site (vid_days).
 CREATE OR REPLACE FUNCTION feedback_list(p_days INT DEFAULT 365)
-RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT CASE WHEN is_admin() THEN COALESCE((
     SELECT json_agg(f ORDER BY f.created_at DESC) FROM (
       SELECT x.id, x.created_at, x.path, x.page_title, x.area, x.rating, x.category, x.message, x.email, x.status, x.quote,
@@ -533,7 +457,7 @@ RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
              CASE WHEN x.vid = '' THEN 0 ELSE (SELECT count(DISTINCT (v.visited_at AT TIME ZONE 'Asia/Kolkata')::date) FROM visits v WHERE v.vid = x.vid) END AS vid_days
       FROM feedback x WHERE x.created_at > now() - make_interval(days => p_days)
       ORDER BY x.created_at DESC LIMIT 500) f), '[]'::json) END;
-$;
+$$;
 GRANT EXECUTE ON FUNCTION feedback_list(INT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION admin_register_vid(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION feedback_set_test(BIGINT, BOOLEAN) TO anon, authenticated;
@@ -575,3 +499,367 @@ RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   ) END;
 $$;
 GRANT EXECUTE ON FUNCTION click_stats(INT) TO anon, authenticated;
+
+-- ============================================
+-- 8. COUPON REQUESTS AND COURSE EMAILS (2026-12-28)
+-- The free Udemy coupon is emailed instead of shown on the page. The site knows only which
+-- courses have an offer and until when; the link stays here and in the email.
+--   Visitor -> Edge Function "coupon" -> coupon_claim() -> Resend -> coupon_result()
+--   Email link -> /coupon/?t=<token> -> coupon_open() -> Udemy
+-- Emails 2 (study tips) and 3 (new course) are sent by hand from /admin/ (Coupons tab), only to
+-- people who ticked the box AND proved the address is theirs (opened the emailed link, or were
+-- signed in with it). No table here can be read or written through the API; only the functions can.
+-- ============================================
+CREATE TABLE IF NOT EXISTS coupon_offers (
+  course     TEXT PRIMARY KEY CHECK (course ~ '^[a-z0-9-]{2,40}$'),
+  code       TEXT NOT NULL CHECK (char_length(code) BETWEEN 1 AND 40),
+  name       TEXT NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
+  url        TEXT NOT NULL CHECK (url ~ '^https://www\.udemy\.com/course/[A-Za-z0-9_-]+/\?couponCode=[A-Za-z0-9._-]+$'),
+  until      DATE NOT NULL,                    -- last day it works, Pacific time like Udemy
+  cap        INT  NOT NULL DEFAULT 100 CHECK (cap BETWEEN 1 AND 100000),
+  active     BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS mail_contacts (
+  email      TEXT PRIMARY KEY CHECK (email = lower(email) AND char_length(email) <= 200),
+  token      UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),  -- unsubscribe link
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  optin_at   TIMESTAMPTZ,                      -- agreed to tips and course news, address confirmed
+  unsub_at   TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS coupon_requests (
+  id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  email      TEXT NOT NULL REFERENCES mail_contacts(email) ON DELETE CASCADE,
+  course     TEXT NOT NULL,
+  code       TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  url        TEXT NOT NULL,
+  until      DATE NOT NULL,
+  token      UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),  -- the emailed link
+  optin      BOOLEAN NOT NULL DEFAULT FALSE,   -- box ticked, address not confirmed yet
+  signed_in  BOOLEAN NOT NULL DEFAULT FALSE,
+  is_test    BOOLEAN NOT NULL DEFAULT FALSE,   -- the admin's own test: takes no place, left out of the totals
+  vid        TEXT NOT NULL DEFAULT '' CHECK (char_length(vid) <= 40),
+  path       TEXT NOT NULL DEFAULT '' CHECK (char_length(path) <= 200),
+  sends      INT  NOT NULL DEFAULT 0,
+  tried_at   TIMESTAMPTZ,
+  sent_at    TIMESTAMPTZ,
+  error      TEXT NOT NULL DEFAULT '',
+  opened_at  TIMESTAMPTZ,
+  UNIQUE (email, course)
+);
+-- One row per tips/course email per person, so nobody can get the same one twice.
+CREATE TABLE IF NOT EXISTS mail_sends (
+  email   TEXT NOT NULL REFERENCES mail_contacts(email) ON DELETE CASCADE,
+  kind    TEXT NOT NULL CHECK (kind IN ('tips','course')),
+  course  TEXT NOT NULL DEFAULT '',            -- '' for kind 'course'
+  status  TEXT NOT NULL DEFAULT 'sending' CHECK (status IN ('sending','sent')),
+  at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (email, kind, course)
+);
+-- Every email handed to Resend (no address), to keep under its daily quota.
+CREATE TABLE IF NOT EXISTS mail_log (
+  id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  kind TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mail_log_at_idx ON mail_log (at);
+-- Rate limiting: a salted hash of the sender's IP address, removed after two days.
+CREATE TABLE IF NOT EXISTS coupon_hits (
+  at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ip_hash TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS coupon_hits_idx ON coupon_hits (ip_hash, at);
+CREATE TABLE IF NOT EXISTS mail_templates (
+  kind    TEXT NOT NULL CHECK (kind IN ('coupon','tips','course')),
+  course  TEXT NOT NULL DEFAULT '',
+  subject TEXT NOT NULL CHECK (char_length(subject) BETWEEN 1 AND 200),
+  body    TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 8000),
+  PRIMARY KEY (kind, course)
+);
+-- postal (address printed in emails 2 and 3), course_url (email 3), daily_max (emails per UTC day).
+CREATE TABLE IF NOT EXISTS mail_settings (
+  key   TEXT PRIMARY KEY CHECK (key IN ('postal','course_url','daily_max')),
+  value TEXT NOT NULL CHECK (char_length(value) <= 300)
+);
+-- Resend's free plan allows 100 a day, shared with the sign-in codes: 70 leaves room for those.
+INSERT INTO mail_settings (key, value) VALUES ('postal',''), ('course_url',''), ('daily_max','70') ON CONFLICT DO NOTHING;
+
+DO $$ DECLARE t TEXT; BEGIN
+  FOREACH t IN ARRAY ARRAY['coupon_offers','mail_contacts','coupon_requests','mail_sends','mail_log','coupon_hits','mail_templates','mail_settings'] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('REVOKE ALL ON %I FROM anon, authenticated', t);
+  END LOOP;
+END $$;
+
+-- ---- for everyone ----
+CREATE OR REPLACE FUNCTION coupon_is_live(o coupon_offers)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT o.active AND (now() AT TIME ZONE 'America/Los_Angeles')::date <= o.until
+     AND (SELECT count(*) FROM coupon_requests r WHERE r.course = o.course AND r.url = o.url AND NOT r.is_test) < o.cap;
+$$;
+CREATE OR REPLACE FUNCTION coupon_live()
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT COALESCE(json_agg(json_build_object('course', o.course, 'until', o.until) ORDER BY o.course), '[]'::json)
+  FROM coupon_offers o WHERE coupon_is_live(o);
+$$;
+-- The emailed link. Opening it proves the address, so a ticked box takes effect here (once: a
+-- later unsubscribe is not undone by opening the old link again).
+CREATE OR REPLACE FUNCTION coupon_open(p_token UUID)
+RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE r coupon_requests;
+BEGIN
+  SELECT * INTO r FROM coupon_requests WHERE token = p_token FOR UPDATE;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF r.optin THEN UPDATE mail_contacts SET optin_at = now(), unsub_at = NULL WHERE email = r.email; END IF;
+  UPDATE coupon_requests SET opened_at = COALESCE(opened_at, now()), optin = FALSE WHERE id = r.id;
+  RETURN json_build_object('url', r.url, 'code', r.code, 'live', (now() AT TIME ZONE 'America/Los_Angeles')::date <= r.until);
+END $$;
+CREATE OR REPLACE FUNCTION mail_unsub(p_token UUID)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE e TEXT;
+BEGIN
+  UPDATE mail_contacts SET unsub_at = now(), optin_at = NULL WHERE token = p_token RETURNING email INTO e;
+  IF e IS NULL THEN RETURN FALSE; END IF;
+  UPDATE coupon_requests SET optin = FALSE WHERE email = e;
+  RETURN TRUE;
+END $$;
+
+-- ---- for the Edge Function only (service_role) ----
+CREATE OR REPLACE FUNCTION mail_left()
+RETURNS INT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT GREATEST(0, COALESCE((SELECT value::int FROM mail_settings WHERE key = 'daily_max' AND value ~ '^\d{1,6}$'), 70)
+    - (SELECT count(*)::int FROM mail_log WHERE at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'));
+$$;
+-- Checks a request and records it. state: send (with the row to email), sent (already sent, nothing
+-- to do), queued (daily limit reached: send later from /admin/), gone (no offer), busy, email.
+-- p_test (the Edge Function sets it only for an admin): takes no place and skips the repeat limits.
+CREATE OR REPLACE FUNCTION coupon_claim(p_email TEXT, p_course TEXT, p_optin BOOLEAN, p_signed BOOLEAN, p_vid TEXT, p_path TEXT, p_ip TEXT, p_test BOOLEAN)
+RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE e TEXT := lower(btrim(COALESCE(p_email,''))); o coupon_offers; r coupon_requests; have BOOLEAN;
+BEGIN
+  IF char_length(e) > 200 OR e !~ '^[a-z0-9_][a-z0-9._%+''-]*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$' THEN RETURN json_build_object('state','email'); END IF;
+  DELETE FROM coupon_hits WHERE at < now() - interval '2 days';
+  IF p_ip <> '' AND NOT p_test THEN
+    IF (SELECT count(*) FROM coupon_hits WHERE ip_hash = p_ip AND at > now() - interval '1 hour') >= 10
+      OR (SELECT count(*) FROM coupon_hits WHERE ip_hash = p_ip AND at > now() - interval '1 day') >= 30 THEN RETURN json_build_object('state','busy'); END IF;
+    INSERT INTO coupon_hits (ip_hash) VALUES (p_ip);
+  END IF;
+  -- One request per course at a time, so the cap cannot be passed by requests arriving together.
+  PERFORM pg_advisory_xact_lock(hashtext('coupon:' || p_course));
+  SELECT * INTO o FROM coupon_offers WHERE course = p_course;
+  IF NOT FOUND OR NOT o.active OR (now() AT TIME ZONE 'America/Los_Angeles')::date > o.until THEN RETURN json_build_object('state','gone'); END IF;
+  SELECT * INTO r FROM coupon_requests WHERE email = e AND course = p_course;
+  -- A real request after a test starts over, so that it is counted.
+  have := FOUND AND r.url = o.url AND (p_test OR NOT r.is_test);
+  IF NOT have AND NOT p_test AND NOT coupon_is_live(o) THEN RETURN json_build_object('state','gone'); END IF;
+  -- The same coupon again: at most 3 emails, 2 minutes apart.
+  IF have AND NOT p_test AND (r.sends >= 3 OR r.tried_at > now() - interval '2 minutes') THEN RETURN json_build_object('state','sent'); END IF;
+  -- Protects a stranger's inbox: at most 7 coupon emails to one address in a day.
+  IF NOT p_test AND (SELECT count(*) FROM coupon_requests WHERE email = e AND NOT is_test AND tried_at > now() - interval '1 day') >= 7 THEN RETURN json_build_object('state','busy'); END IF;
+  INSERT INTO mail_contacts (email) VALUES (e) ON CONFLICT DO NOTHING;
+  IF p_optin AND p_signed THEN UPDATE mail_contacts SET optin_at = now(), unsub_at = NULL WHERE email = e; END IF;
+  INSERT INTO coupon_requests (email, course, code, name, url, until, optin, signed_in, vid, path, is_test)
+    VALUES (e, o.course, o.code, o.name, o.url, o.until, p_optin AND NOT p_signed, p_signed, left(COALESCE(p_vid,''),40), left(COALESCE(p_path,''),200), p_test)
+    ON CONFLICT (email, course) DO UPDATE SET code = EXCLUDED.code, name = EXCLUDED.name, url = EXCLUDED.url, until = EXCLUDED.until,
+      optin = coupon_requests.optin OR EXCLUDED.optin, signed_in = coupon_requests.signed_in OR EXCLUDED.signed_in,
+      is_test = EXCLUDED.is_test,
+      -- A new coupon for the same course starts over.
+      created_at = CASE WHEN have THEN coupon_requests.created_at ELSE now() END,
+      sends = CASE WHEN have THEN coupon_requests.sends ELSE 0 END,
+      sent_at = CASE WHEN have THEN coupon_requests.sent_at END,
+      opened_at = CASE WHEN have THEN coupon_requests.opened_at END;
+  IF mail_left() <= 0 THEN
+    UPDATE coupon_requests SET error = CASE WHEN sent_at IS NULL THEN 'queued' ELSE '' END WHERE email = e AND course = p_course;
+    RETURN json_build_object('state','queued');
+  END IF;
+  UPDATE coupon_requests SET tried_at = now(), sends = sends + 1, error = '' WHERE email = e AND course = p_course RETURNING * INTO r;
+  INSERT INTO mail_log (kind) VALUES ('coupon');
+  RETURN json_build_object('state','send','row',row_to_json(r));
+END $$;
+-- Coupon emails that were queued or failed, for "Send waiting coupons" in /admin/.
+CREATE OR REPLACE FUNCTION coupon_claim_waiting(p_limit INT)
+RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE out JSON; n INT := LEAST(GREATEST(p_limit,0), mail_left());
+BEGIN
+  WITH pick AS (SELECT id FROM coupon_requests
+      WHERE sent_at IS NULL AND (tried_at IS NULL OR tried_at < now() - interval '2 minutes') AND (now() AT TIME ZONE 'America/Los_Angeles')::date <= until
+      ORDER BY created_at LIMIT n FOR UPDATE SKIP LOCKED),
+    up AS (UPDATE coupon_requests c SET tried_at = now(), sends = sends + 1, error = '' FROM pick WHERE c.id = pick.id RETURNING c.*),
+    lg AS (INSERT INTO mail_log (kind) SELECT 'coupon' FROM up)
+  SELECT COALESCE(json_agg(row_to_json(up)), '[]'::json) INTO out FROM up;
+  RETURN out;
+END $$;
+CREATE OR REPLACE FUNCTION coupon_result(p_id BIGINT, p_error TEXT)
+RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  UPDATE coupon_requests SET sent_at = CASE WHEN p_error = '' THEN now() ELSE sent_at END, error = left(p_error, 200) WHERE id = p_id;
+$$;
+CREATE OR REPLACE FUNCTION mail_template(p_kind TEXT, p_course TEXT)
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT row_to_json(t) FROM mail_templates t WHERE kind = p_kind AND course IN (p_course, '') ORDER BY course DESC LIMIT 1;
+$$;
+CREATE OR REPLACE FUNCTION mail_log_test()
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN IF mail_left() <= 0 THEN RETURN FALSE; END IF; INSERT INTO mail_log (kind) VALUES ('test'); RETURN TRUE; END $$;
+-- Reserves emails 2 or 3 for the chosen people, skipping anyone who may not or need not get it.
+-- A reservation left 'sending' by a crash can be taken again after 10 minutes.
+CREATE OR REPLACE FUNCTION mail_claim(p_kind TEXT, p_course TEXT, p_emails TEXT[])
+RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE out JSON; c TEXT := CASE WHEN p_kind = 'course' THEN '' ELSE p_course END;
+BEGIN
+  IF p_kind NOT IN ('tips','course') THEN RETURN json_build_object('error','Unknown email.'); END IF;
+  IF COALESCE((SELECT btrim(value) FROM mail_settings WHERE key = 'postal'),'') = '' THEN RETURN json_build_object('error','Add your postal address in Settings first.'); END IF;
+  IF p_kind = 'course' AND COALESCE((SELECT btrim(value) FROM mail_settings WHERE key = 'course_url'),'') = '' THEN RETURN json_build_object('error','Add the new course link in Settings first.'); END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('mail_claim'));
+  WITH who AS (
+      SELECT m.email, m.token FROM mail_contacts m
+      WHERE m.email = ANY (p_emails) AND m.optin_at IS NOT NULL AND m.unsub_at IS NULL
+        AND (p_kind = 'course' OR EXISTS (SELECT 1 FROM coupon_requests r WHERE r.email = m.email AND r.course = p_course AND r.sent_at IS NOT NULL))
+        AND NOT EXISTS (SELECT 1 FROM mail_sends s WHERE s.email = m.email AND s.kind = p_kind AND s.course = c
+          AND (s.status = 'sent' OR s.at > now() - interval '10 minutes'))
+      ORDER BY m.created_at LIMIT mail_left()),
+    ins AS (INSERT INTO mail_sends (email, kind, course) SELECT email, p_kind, c FROM who
+      ON CONFLICT (email, kind, course) DO UPDATE SET status = 'sending', at = now() RETURNING email),
+    lg AS (INSERT INTO mail_log (kind) SELECT p_kind FROM ins)
+  SELECT json_build_object('rows', COALESCE(json_agg(json_build_object('email', w.email, 'token', w.token, 'code', r.code, 'name', r.name, 'url', r.url)), '[]'::json))
+    INTO out FROM who w JOIN ins USING (email) LEFT JOIN coupon_requests r ON r.email = w.email AND r.course = p_course;
+  RETURN out;
+END $$;
+CREATE OR REPLACE FUNCTION mail_result(p_kind TEXT, p_course TEXT, p_email TEXT, p_ok BOOLEAN)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE c TEXT := CASE WHEN p_kind = 'course' THEN '' ELSE p_course END;
+BEGIN
+  IF p_ok THEN UPDATE mail_sends SET status = 'sent', at = now() WHERE email = p_email AND kind = p_kind AND course = c;
+  ELSE DELETE FROM mail_sends WHERE email = p_email AND kind = p_kind AND course = c AND status = 'sending'; END IF;
+END $$;
+CREATE OR REPLACE FUNCTION mail_setting(p_key TEXT)
+RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT value FROM mail_settings WHERE key = p_key; $$;
+
+-- ---- for the admin page (each returns nothing or false unless is_admin()) ----
+CREATE OR REPLACE FUNCTION coupon_admin()
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN is_admin() THEN json_build_object(
+    'offers', COALESCE((SELECT json_agg(json_build_object('course',o.course,'code',o.code,'url',o.url,'until',o.until,'cap',o.cap,'active',o.active,
+        'used',(SELECT count(*) FROM coupon_requests r WHERE r.course=o.course AND r.url=o.url AND NOT r.is_test),'live',coupon_is_live(o)) ORDER BY o.course) FROM coupon_offers o), '[]'::json),
+    'requests', COALESCE((SELECT json_agg(x ORDER BY x.created_at DESC) FROM (
+        SELECT r.created_at, r.email, r.course, r.code, r.sent_at, r.error, r.opened_at, r.signed_in, r.is_test,
+          CASE WHEN m.unsub_at IS NOT NULL THEN 'unsubscribed' WHEN m.optin_at IS NOT NULL THEN 'yes' WHEN r.optin THEN 'unconfirmed' ELSE 'no' END AS optin,
+          (SELECT s.at FROM mail_sends s WHERE s.email=r.email AND s.kind='tips' AND s.course=r.course) AS tips_at,
+          (SELECT s.at FROM mail_sends s WHERE s.email=r.email AND s.kind='course') AS course_at
+        FROM coupon_requests r JOIN mail_contacts m ON m.email=r.email ORDER BY r.created_at DESC LIMIT 5000) x), '[]'::json),
+    'templates', (SELECT json_agg(t ORDER BY t.kind, t.course) FROM mail_templates t),
+    'settings', (SELECT json_object_agg(key, value) FROM mail_settings),
+    'left', mail_left()) END;
+$$;
+CREATE OR REPLACE FUNCTION coupon_save(p_course TEXT, p_code TEXT, p_name TEXT, p_url TEXT, p_until DATE, p_cap INT, p_active BOOLEAN)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT is_admin() THEN RETURN FALSE; END IF;
+  INSERT INTO coupon_offers (course, code, name, url, until, cap, active) VALUES (p_course, p_code, p_name, p_url, p_until, p_cap, p_active)
+    ON CONFLICT (course) DO UPDATE SET code=EXCLUDED.code, name=EXCLUDED.name, url=EXCLUDED.url, until=EXCLUDED.until, cap=EXCLUDED.cap, active=EXCLUDED.active, updated_at=now();
+  RETURN TRUE;
+END $$;
+CREATE OR REPLACE FUNCTION mail_template_save(p_kind TEXT, p_course TEXT, p_subject TEXT, p_body TEXT)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT is_admin() THEN RETURN FALSE; END IF;
+  INSERT INTO mail_templates VALUES (p_kind, p_course, p_subject, p_body) ON CONFLICT (kind, course) DO UPDATE SET subject=EXCLUDED.subject, body=EXCLUDED.body;
+  RETURN TRUE;
+END $$;
+CREATE OR REPLACE FUNCTION mail_setting_save(p_key TEXT, p_value TEXT)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT is_admin() THEN RETURN FALSE; END IF;
+  IF p_key = 'daily_max' AND p_value !~ '^\d{1,6}$' THEN RETURN FALSE; END IF;
+  IF p_key = 'course_url' AND p_value <> '' AND p_value !~ '^https://www\.udemy\.com/course/' THEN RETURN FALSE; END IF;
+  UPDATE mail_settings SET value = btrim(p_value) WHERE key = p_key;
+  RETURN FOUND;
+END $$;
+-- Deletion request: removes the address and everything recorded with it.
+CREATE OR REPLACE FUNCTION mail_forget(p_email TEXT)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN IF NOT is_admin() THEN RETURN FALSE; END IF; DELETE FROM mail_contacts WHERE email = lower(btrim(p_email)); RETURN FOUND; END $$;
+
+-- "Delete my account" also removes coupon requests made with the account's address.
+CREATE OR REPLACE FUNCTION delete_my_account()
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'not signed in'; END IF;
+  DELETE FROM mail_contacts WHERE email = (SELECT lower(email) FROM auth.users WHERE id = auth.uid());
+  DELETE FROM auth.users WHERE id = auth.uid();
+END $$;
+
+-- Functions are open to everyone by default in Postgres, so close the private ones by name.
+REVOKE ALL ON FUNCTION coupon_is_live(coupon_offers), mail_left(), coupon_claim(TEXT,TEXT,BOOLEAN,BOOLEAN,TEXT,TEXT,TEXT,BOOLEAN), coupon_claim_waiting(INT), coupon_result(BIGINT,TEXT),
+  mail_template(TEXT,TEXT), mail_log_test(), mail_claim(TEXT,TEXT,TEXT[]), mail_result(TEXT,TEXT,TEXT,BOOLEAN), mail_setting(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION mail_left(), coupon_claim(TEXT,TEXT,BOOLEAN,BOOLEAN,TEXT,TEXT,TEXT,BOOLEAN), coupon_claim_waiting(INT), coupon_result(BIGINT,TEXT),
+  mail_template(TEXT,TEXT), mail_log_test(), mail_claim(TEXT,TEXT,TEXT[]), mail_result(TEXT,TEXT,TEXT,BOOLEAN), mail_setting(TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION coupon_live(), coupon_open(UUID), mail_unsub(UUID), coupon_admin(), coupon_save(TEXT,TEXT,TEXT,TEXT,DATE,INT,BOOLEAN),
+  mail_template_save(TEXT,TEXT,TEXT,TEXT), mail_setting_save(TEXT,TEXT), mail_forget(TEXT) TO anon, authenticated;
+
+-- Starting texts; edit them in /admin/ (re-running this file keeps your edits). Blank lines make
+-- paragraphs, "- " a list, **bold**; {{code}} {{name}} {{until}} are filled in; {{button:Label}}
+-- is the link. The footer, unsubscribe link and postal address are added automatically.
+INSERT INTO mail_templates (kind, course, subject, body) VALUES
+('coupon','','Your free Udemy coupon for {{code}}',
+'Hi there,
+
+Here is your free coupon for the {{name}} practice tests on Udemy:
+
+{{button:Enroll free on Udemy}}
+
+It works for the first 100 people, until {{until}}, so enroll today even if you plan to study later. Once you enroll, the course stays in your Udemy account.
+
+**Where to start:** take Practice Test 1 under timed conditions before you read any explanations. Your result will show which domains need the most work.
+
+After Test 1, please leave an honest rating on Udemy. It helps other learners decide whether the course is right for them.
+
+If the coupon has run out or something is not working, just reply to this email.
+
+Good luck with your exam,
+Prakash
+CertPrep'),
+('course','','New course: Set Up Claude Code the Right Way',
+'Hi there,
+
+I have published a new course on Udemy: **Set Up Claude Code the Right Way: Solo, Team and Enterprise**.
+
+It covers how to install, configure, secure and roll out Claude Code, from one developer to the whole organization. It is an unofficial course.
+
+{{button:Enroll free on Udemy}}
+
+Free places are limited, so enroll now if you would like one.
+
+Best,
+Prakash
+CertPrep')
+ON CONFLICT DO NOTHING;
+INSERT INTO mail_templates (kind, course, subject, body)
+SELECT 'tips', v.c, 'Two {{code}} exam traps to know before Practice Test 1',
+'Hi there,
+
+Two traps catch many people preparing for {{code}}:
+
+' || v.a || '
+
+' || v.b || '
+
+Practice Test 1 will show you where you stand. Take it in one sitting with the timer on, then read the explanations for everything you missed.
+
+{{button:Open the course on Udemy}}
+
+If you have already finished Test 1, an honest rating on Udemy helps other learners decide whether the course is right for them.
+
+Best,
+Prakash
+CertPrep'
+FROM (VALUES
+ ('ccao-f','**1. Reaching for a bigger model.** When a draft is generic or wrong, the request is usually missing facts. A stronger model cannot supply information you never gave it.','**2. Asking Claude to confirm itself.** "Are you sure?" is not verification, and neither is regenerating the answer. Check it against a source outside the output.'),
+ ('ccdv-f','**1. Batch for a live chat.** Batch processing halves the cost, but results can take hours. It never fits a user who is waiting for a reply.','**2. Agents everywhere.** A nightly job that classifies 50,000 tickets is one fixed step. A batch workflow is cheaper and easier to test than an agent per ticket.'),
+ ('ccdv-p','**1. "Tell the agent to ask first."** An approval rule in the system prompt is only advice, and a confused turn can skip it. When money or data is at stake, enforce the limit outside the prompt.','**2. Treating rewind as version control.** Claude Code checkpoints cover edits made with its file tools, not files changed by shell commands. Commit at safe points.'),
+ ('ccar-f','**1. Reading the text to decide when to stop.** Phrases such as "I''m done" are not a signal. Claude often writes text and requests a tool in the same response, so check the stop reason.','**2. Rewording the prompt when a coordinator will not delegate.** Check its allowed tools first. If the subagent tool is missing, no wording will fix it.'),
+ ('ccar-p-v2','**1. Confidence as the gate.** Letting the model decide when it needs a person, from its own confidence score, is not a control for high-stakes steps.','**2. "The agent can handle anything."** When a scenario lists fixed steps, audit needs or tight latency, the agent option is almost always the wrong one.'),
+ ('aif-c01','**1. Textract or Rekognition?** Fields and tables from an invoice mean Textract. Objects, faces or unsafe images mean Rekognition.','**2. Temperature zero as a fact check.** A low temperature makes answers more consistent, not more accurate. Grounding and review are what address accuracy.'),
+ ('gail','**1. Understanding is not generating.** Gemini can describe or summarize a video. Veo creates new video, and Imagen creates new images.','**2. Prompt tuning is not fine-tuning.** Fine-tuning changes the model''s weights. Prompt tuning leaves them frozen and learns only a small prompt.')
+) AS v(c,a,b) ON CONFLICT DO NOTHING;

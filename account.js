@@ -299,5 +299,8 @@
     });
   }
 
-  window.CPAccount={init:init,click:click,changed:changed,admin:admin,_merge:merge,_signOut:signOut};// _merge, _signOut: for tests
+  // The signed-in address and a fresh access token, or null (coupon.js, admin-coupons.js).
+  function session(){return init().then(function(){return sb.auth.getSession();}).then(function(r){var s=r.data&&r.data.session;return s?{email:s.user.email,token:s.access_token}:null;});}
+
+  window.CPAccount={init:init,session:session,click:click,changed:changed,admin:admin,_merge:merge,_signOut:signOut};// _merge, _signOut: for tests
 })();

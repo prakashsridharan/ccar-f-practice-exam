@@ -235,3 +235,10 @@ button.sh-a{background:none;border:0;font-family:inherit}
 .cl-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 1.25rem}
 .cl-pair .cl-v{display:flex;flex-direction:column}
 .cl-pair .cl-g{flex:1;grid-template-columns:1fr}
+
+/* Coupon popup (coupon.js); the frame is the sign-in dialog's .ac-d */
+.cpn-who{margin:0 0 .3rem;font-size:.92rem;color:#1A2E45;overflow-wrap:anywhere}
+.ac-f .cpn-opt{display:flex;gap:.55rem;align-items:flex-start;margin:.9rem 0 .3rem;font-size:.82rem;font-weight:500;line-height:1.45;color:#2C3E50;cursor:pointer}
+.ac-f .cpn-opt[hidden]{display:none}
+.ac-f .cpn-opt input{flex:none;width:1.05rem;min-height:0;height:1.05rem;margin:.1rem 0 0;padding:0}
+.cpn-who[hidden],.ac-l[hidden],.ac-f [hidden]{display:none}

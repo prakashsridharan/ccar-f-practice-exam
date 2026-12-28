@@ -208,7 +208,7 @@ ${arBody()}
 }
 
 // ---- privacy policy (/privacy/): linked from the footer, the sign-in dialog and the account menu ----
-const PRIV_DATE='20 November 2026',CONTACT='contact@pratechlabs.com';// a GoDaddy alias; nothing can receive mail @certprep (its DNS name is a CNAME to GitHub Pages)
+const PRIV_DATE='28 December 2026',CONTACT='contact@pratechlabs.com';// a GoDaddy alias; nothing can receive mail @certprep (its DNS name is a CNAME to GitHub Pages)
 const privHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -239,9 +239,17 @@ const privHtml=`<!DOCTYPE html>
   <ul>
     <li><b>Your progress stays in your browser.</b> Practice test scores, study answers and completed lessons are saved in your browser's local storage. They never leave your device unless you sign in. Clearing your browser data removes them.</li>
     <li><b>Visit counts.</b> When a page opens we record the page, your browser type (user agent), the site that linked to us, any campaign tags in the link (such as utm_source) and an anonymous visitor ID. The ID is a random code made in your browser and kept in its local storage, so that one person reading ten pages counts as one visitor, not ten. It is not linked to your account, name or email, and clearing this site's data in your browser removes it. We do not record your name or email, and we do not use this to identify you. It tells us which pages and which shared posts are useful.</li>
-    <li><b>Course link clicks.</b> When you click a link to one of our courses on Udemy, we record which course and coupon the link was for, the page you clicked it on, your browser type and the same anonymous visitor ID. It tells us how many people use those links. What happens on Udemy itself is covered by Udemy's own privacy policy.</li>
+    <li><b>Course link clicks.</b> When you click a link to one of our courses on Udemy, we record which course and coupon the link was for, the page you clicked it on, your browser type and the same anonymous visitor ID. It tells us how many people use those links. If you ask for a coupon by email, see the next section. What happens on Udemy itself is covered by Udemy's own privacy policy.</li>
     <li><b>Feedback.</b> If you send feedback with the Feedback button, we store your message, the rating and topic you choose, the address and title of the page you sent it from, your browser type and the anonymous visitor ID described above (so we can tell when two messages come from the same browser). Your email is stored only if you add it, and is used only to reply to you. Only the site owner can read feedback, unless you tick &ldquo;OK to show this comment on the site&rdquo;: then the comment may be shown on the site, without your name or email.</li>
     <li><b>No advertising or tracking cookies.</b> We do not set cookies.</li>
+  </ul>
+
+  <h2>Coupons by email</h2>
+  <p>Free Udemy coupons are sent by email. You do not need an account to ask for one.</p>
+  <ul>
+    <li><b>What we store:</b> your email address, the course you asked for, when we sent the coupon and whether you opened its link, whether you ticked the box for tips and news, the page you asked from and the anonymous visitor ID. To stop abuse we also keep a scrambled code made from your internet address for about two days.</li>
+    <li><b>How it is used:</b> to send the coupon you asked for. Only if you tick the box do we also send study tips for that exam and news of our new courses. Every one of those emails has an unsubscribe link.</li>
+    <li><b>Who sees it:</b> only the site owner. We do not sell your email or share it for advertising. The coupon link opens Udemy, but we do not pass your email to Udemy.</li>
   </ul>
 
   <h2>With an account</h2>
@@ -256,20 +264,21 @@ const privHtml=`<!DOCTYPE html>
 
   <h2>Services we use</h2>
   <ul>
-    <li><b>Supabase</b> stores accounts, saved progress, visit counts, course link clicks and feedback, and runs sign-in.</li>
-    <li><b>Resend</b> sends the sign-in emails.</li>
+    <li><b>Supabase</b> stores accounts, saved progress, visit counts, course link clicks, coupon requests and feedback, and runs sign-in.</li>
+    <li><b>Resend</b> sends the sign-in, coupon and course emails.</li>
     <li><b>Google</b> handles "Continue with Google" if you choose it, and serves the fonts on these pages.</li>
     <li><b>GitHub Pages</b> hosts the site. Like any web host, it keeps standard server logs.</li>
   </ul>
   <p>These providers may process data in countries other than yours. Each acts under its own privacy terms.</p>
 
   <h2>How long we keep it</h2>
-  <p>Account data and saved progress are kept until you delete your account. Visit counts are kept as aggregate statistics. Feedback is kept while it is useful for improving the site, and you can ask for yours to be deleted.</p>
+  <p>Account data and saved progress are kept until you delete your account. Visit counts are kept as aggregate statistics. Feedback is kept while it is useful for improving the site, and you can ask for yours to be deleted. Coupon requests are kept until you ask us to delete them, so that we do not send the same email twice and can respect an unsubscribe.</p>
 
   <h2>Your choices</h2>
   <ul>
-    <li><b>Delete your account</b> at any time: sign in, open the account menu in the header and choose "Delete my account". This deletes your account and the progress saved to it straight away. Progress stored in your browser stays there until you clear it.</li>
-    <li><b>See or correct your data, or ask any question:</b> email <a href="mailto:${CONTACT}">${CONTACT}</a>.</li>
+    <li><b>Delete your account</b> at any time: sign in, open the account menu in the header and choose "Delete my account". This deletes your account, the progress saved to it and any coupon requests made with its email address straight away. Progress stored in your browser stays there until you clear it.</li>
+    <li><b>Stop tips and news emails</b> with the unsubscribe link in any of them.</li>
+    <li><b>See, correct or delete your data, or ask any question:</b> email <a href="mailto:${CONTACT}">${CONTACT}</a>.</li>
   </ul>
 
   <h2>Children</h2>
@@ -296,7 +305,7 @@ fs.writeFileSync(path.join(ROOT,'privacy','index.html'),privHtml);
 // database's is_admin() checks, not by hiding the page. Each exam keeps its own #admin popup,
 // because custom questions are stored in that exam page's browser storage.
 const stat=(id,label,go)=>'<div class="adm-stat'+(go?' ap-go" data-go="'+go+'" role="button" tabindex="0':'')+'"><b id="'+id+'">-</b><span>'+label+'</span></div>';
-const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['courses','Courses'],['accounts','Accounts'],['exams','Exams']];
+const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['coupons','Coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams']];
 const admHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -341,6 +350,42 @@ const admHtml=`<!DOCTYPE html>
       <h2>Top guide pages (last 90 days)</h2>
       <div class="adm-tw" id="tr-pages">Loading...</div>
     </section>
+    <section class="ap-pane" data-t="coupons" hidden>
+      <script type="application/json" id="cp-exams">${JSON.stringify(liveExams.map(x=>({id:x.id,code:x.code,name:x.name})))}</script>
+      <div class="adm-fbt"><button type="button" class="adm-fbf cpa-sub on" data-s="offers">Coupons</button><button type="button" class="adm-fbf cpa-sub" data-s="req">Requests <span id="cpa-n"></span></button><button type="button" class="adm-fbf cpa-sub" data-s="mail">Send email</button><button type="button" class="adm-fbf cpa-sub" data-s="set">Settings</button></div>
+      <div class="cpa-p" data-s="offers">
+        <div id="cpa-offers">Loading...</div>
+        <p class="adm-note">The link is stored privately and only goes out by email. Last day is in US Pacific time, like Udemy. The offer leaves the site after the last day, when the limit is reached or when you turn it off. Udemy does not report how many people enrolled, so the count here is requests.</p>
+      </div>
+      <div class="cpa-p" data-s="req" hidden>
+        <div class="adm-fbt"><button type="button" class="adm-fbf" id="cpa-csv">Download CSV</button><button type="button" class="adm-fbf" id="cpa-wait" hidden></button><span class="cpa-st" id="cpa-rst" role="status"></span></div>
+        <div class="adm-tw" id="cpa-tot"></div>
+        <div class="adm-tw" id="cpa-req"></div>
+        <p class="adm-note"><span id="cpa-left"></span> Tips and news: "yes" means they ticked the box and the address is confirmed (they opened the emailed link, or were signed in). "unconfirmed" people have not opened the coupon yet and cannot be sent Email 2 or 3.</p>
+        <form class="cpa-row" id="cpa-del"><label>Delete a person's data <input type="email" id="cpa-dele" placeholder="email"></label><button type="submit" class="adm-fbf">Delete</button></form>
+      </div>
+      <div class="cpa-p" data-s="mail" hidden>
+        <div class="cpa-row"><label>Email <select id="cpa-kind"><option value="tips">Email 2: study tips</option><option value="course">Email 3: new course</option><option value="coupon">Email 1: coupon (sent automatically)</option></select></label><label id="cpa-cw">Course <select id="cpa-course"></select></label></div>
+        <label class="cpa-l">Subject <input type="text" id="cpa-sub" maxlength="200"></label>
+        <label class="cpa-l">Text <textarea id="cpa-body" rows="16" maxlength="8000"></textarea></label>
+        <p class="adm-note">Blank lines make paragraphs, "- " a list, **bold**. {{code}}, {{name}} and {{until}} (Email 1) are filled in. {{button:Label}} is the link. The unsubscribe link and postal address are added automatically.</p>
+        <div class="adm-fbt"><button type="button" class="adm-fbf" id="cpa-save">Save text</button><button type="button" class="adm-fbf" id="cpa-pv">Preview</button><button type="button" class="adm-fbf" id="cpa-test">Send me a test</button><span class="cpa-st" id="cpa-mst" role="status"></span></div>
+        <div id="cpa-prev" hidden><p class="cpa-ps">Subject: <b id="cpa-ps"></b></p><iframe id="cpa-pf" title="Email preview" sandbox></iframe></div>
+        <div id="cpa-people">
+          <h2>Who gets it</h2>
+          <div class="cpa-row"><label>At least <input type="number" id="cpa-days" min="0" value="3"> days since their coupon</label><button type="button" class="adm-fbf" id="cpa-none">Clear all</button></div>
+          <div id="cpa-list"></div>
+          <button type="button" class="adm-in" id="cpa-send" disabled>Send</button>
+        </div>
+      </div>
+      <div class="cpa-p" data-s="set" hidden>
+        <form id="cpa-set"><label class="cpa-l">Postal address (printed in Emails 2 and 3, seen by everyone who gets them) <input type="text" id="cpa-postal" maxlength="300" placeholder="PO Box ..."></label>
+        <label class="cpa-l">New course link for Email 3 (with its coupon) <input type="text" id="cpa-curl" maxlength="300" placeholder="https://www.udemy.com/course/..."></label>
+        <label class="cpa-l">Most emails to send per day <input type="number" id="cpa-max" min="0"></label>
+        <p class="adm-note">Resend's free plan allows 100 emails a day, shared with sign-in codes. 70 leaves room for people signing in.</p>
+        <button type="submit" class="adm-fbf">Save settings</button> <span class="cpa-st" id="cpa-sst" role="status"></span></form>
+      </div>
+    </section>
     <section class="ap-pane" data-t="courses" hidden>
       <h2>Udemy and Gumroad clicks (last 90 days)</h2>
       <div class="adm-stats">${stat('co-clicks','Clicks')}${stat('co-people','People')}${stat('co-today','Clicks today')}</div>
@@ -360,12 +405,26 @@ const admHtml=`<!DOCTYPE html>
 </div>
 <!--site-footer--><!--/site-footer-->
 <script src="/site.js?v=${V}"></script>
+<script src="/admin-coupons.js?v=${V}"></script>
 <script src="/admin.js?v=${V}"></script>
 </body>
 </html>
 `;
 fs.mkdirSync(path.join(ROOT,'admin'),{recursive:true});
 fs.writeFileSync(path.join(ROOT,'admin','index.html'),admHtml);
+
+// ---- /coupon/: where the emailed coupon and unsubscribe links land (script in /coupon.js). noindex. ----
+const cpnHtml=admHtml.slice(0,admHtml.indexOf('<div class="container ap">')).replace('<title>Admin - ','<title>Your coupon - ').replace(' site administration.">',' coupon and email preferences.">')+`<div class="container">
+  <div class="cpn-pg" id="cpn-pg"><h2>One moment...</h2><p role="status">Checking your link.</p><a class="adm-in" hidden rel="noopener">Open</a><button type="button" class="adm-in" hidden>Unsubscribe</button><noscript><p>Please turn on JavaScript to open this link, or reply to the email and we will help.</p></noscript></div>
+</div>
+<!--site-footer--><!--/site-footer-->
+<script src="/site.js?v=${V}"></script>
+<script src="/coupon.js?v=${V}"></script>
+</body>
+</html>
+`;
+fs.mkdirSync(path.join(ROOT,'coupon'),{recursive:true});
+fs.writeFileSync(path.join(ROOT,'coupon','index.html'),cpnHtml);
 
 // ---- About (/about/): who writes the guides and tests (site.json author; empty fields are left out) ----
 const A=SITE.author;
@@ -632,7 +691,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
 }
 
 // ---- fill the marked regions ----
-const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html','admin/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
+const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html','admin/index.html','coupon/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
   ...SITE.vendors.filter(v=>v.url).map(v=>v.url.replace(/^\//,'')+'index.html'),
   ...liveExams.map(x=>x.path.replace(/^\//,'')+'index.html')];
 // The exam FAQ comes from the generated exams/<id>.js, so the crawler copy can never drift

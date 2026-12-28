@@ -7,6 +7,7 @@ Disallow: /README.md
 Disallow: /PROMPT.md
 Disallow: /schema.sql
 Disallow: /tools/
+Disallow: /supabase/
 Disallow: /claude/*/learn/search.json
 Disallow: /aws/*/learn/search.json
 Disallow: /google/*/learn/search.json
