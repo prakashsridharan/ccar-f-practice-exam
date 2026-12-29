@@ -40,7 +40,7 @@ for(const t of tests){
   for(const q of items){const k=keys[q.n],id=EXAM.idPrefix+q.n;n++;
     const stem=typed(q.stem.some(s=>s.startsWith('```'))?q.stem.map(s=>s.startsWith('```')?s.replace(/^```\n|\n```$/g,''):plain(s)).join('\n\n'):plain(q.stem.join(' ')));
     const sc=scOf(id)?SC[scOf(id)]:null;
-    const lines=[...(sc?['Scenario: '+sc.t,'',...sc.d.split('\n\n').flatMap(p=>[plain(p),'']),'Question','']:[]),q.ty==='match'?stem+' Type the letter of the matching option in each blank.':stem,''];
+    const lines=[...(sc?['Scenario '+q.s%100+': '+sc.t,'',...sc.d.split('\n\n').flatMap(p=>[plain(p),'']),'Question','']:[]),q.ty==='match'?stem+' Type the letter of the matching option in each blank.':stem,''];
     if(q.ty==='match'){q.o.forEach(o=>lines.push(o.l+'. '+plain(o.t)));lines.push('');}
     q.st.forEach((s,i)=>lines.push((i+1)+'. '+plain(s.t)+' __'+k.sa[i].v+'__'));
     const exp=[plain(k.r.join(' ')),'',...k.sn.map(x=>x.n+'. '+plain(x.t))];

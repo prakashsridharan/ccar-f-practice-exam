@@ -34,8 +34,8 @@ const html=s=>esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/
 // Exhibits (``` lines in a stem) become <pre>, which Udemy keeps; it strips tables.
 const stem=s=>s.map(p=>{const m=p.match(/^```\n([\s\S]*)\n```$/);return m?'<pre>'+esc(m[1])+'</pre>':'<p>'+html(p)+'</p>';});
 const stemHtml=s=>s.some(p=>p.startsWith('```'))?stem(s).join(''):s.map(html).join('<br><br>');
-const scHead=(at,s,sc,no)=>{if(at[s])return '<p><b>Scenario '+at[s].n+': '+esc(sc.t)+'</b> (full text in question '+at[s].no+')</p>';
-  at[s]={n:Object.keys(at).length+1,no};return '<p><b>Scenario '+at[s].n+': '+esc(sc.t)+'</b></p>'+stem(sc.d.split('\n\n')).join('')+'<p><b>Question</b></p>';};
+// Scenario ids are test*100+number, so s%100 is the scenario's number within its test.
+const scHead=(s,sc)=>'<p><b>Scenario '+s%100+': '+esc(sc.t)+'</b></p>'+stem(sc.d.split('\n\n')).join('')+'<p><b>Question</b></p>';
 const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
 const HEAD=['Question','Question Type'];for(let i=1;i<=6;i++)HEAD.push('Answer Option '+i,'Explanation '+i);HEAD.push('Correct Answers','Overall Explanation','Domain');
 const prefix=EXAM.code+((EXAM.blueprint&&EXAM.blueprint.guide)?'-v'+EXAM.blueprint.guide:'');
@@ -43,9 +43,8 @@ const outDir=path.join(dir,'udemy');fs.mkdirSync(outDir,{recursive:true});
 const errs=[];let total=0;const summary=[];
 for(const t of tests){
   const rows=[HEAD.map(cell).join(',')],res=[];let multi=0,single=0,skipped=0;
-  // The full scenario stands above the first question of its group; the others point back to it, which
-  // saves about 5,000 words of rereading per test. Udemy must keep the questions in this order.
-  const at={};
+  // Udemy has no field for a shared scenario, so every question carries it in full (Prakash, 2026-12-29).
+  // The number and title let a learner who has read it skip to "Question", and no question depends on another.
   for(const id of order(t.ids)){
     const q=qs.find(x=>EXAM.idPrefix+x.n===id),k=keys[q.n];
     if(q.ty==='yn'||q.ty==='match'){skipped++;continue;}
@@ -55,7 +54,7 @@ for(const t of tests){
     const correct=q.o.map((o,i)=>k.a.includes(o.l)?i+1:0).filter(Boolean);
     if(correct.length!==q.se)errs.push(id+': '+correct.length+' correct options for Select '+q.se);
     const sc=scOf(id)?SC[scOf(id)]:null;
-    const r=[sc?scHead(at,scOf(id),sc,rows.length)+stem(q.stem).join(''):stemHtml(q.stem),q.se>1?'multi-select':'multiple-choice'];
+    const r=[sc?scHead(scOf(id),sc)+stem(q.stem).join(''):stemHtml(q.stem),q.se>1?'multi-select':'multiple-choice'];
     for(let i=0;i<6;i++){r.push(q.o[i]?html(q.o[i].t):'',q.o[i]?html(nx[i]):'');}
     const ref=(refs[id]||'').split('|');
     // The link stays in the explanation for upload; tools/udemy-move-resources.browser.js then
