@@ -440,3 +440,16 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 /* Exhibit in a question stem (app.js rich) */
 .exh{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.76rem;line-height:1.55;font-variant-ligatures:none;white-space:pre;overflow-x:auto;background:#f4f7fb;border:1px solid #d5dde8;border-left:3px solid #1B4F8A;border-radius:7px;padding:.6rem .75rem;margin:.55rem 0;color:#1A2E45}
 @media(max-width:560px){.exh{font-size:.68rem;padding:.5rem .6rem}}
+/* Shared scenarios: beside the question on wide screens in exam and session views, above it elsewhere. */
+.scn{border-bottom:1px solid var(--border);background:#f4f7fb}
+.scn summary{cursor:pointer;padding:.6rem .85rem;font-size:.85rem;font-weight:700;color:var(--ac-h)}
+.scn summary:focus-visible{outline:3px solid rgba(46,134,193,.45);outline-offset:-3px}
+.scn-l{font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1B4F8A;margin-right:.35rem}
+.scn-b{padding:0 .85rem .75rem}.scn-b p{font-size:.84rem;line-height:1.6;margin:0 0 .55rem}.scn-b p:last-child{margin:0}
+.scn-hdr{margin-top:1.2rem;border-left:4px solid #1B4F8A}.scn-hdr h2{margin:.1rem 0 .4rem}.scn-hdr p{font-size:.84rem;line-height:1.6;color:var(--text);margin:0 0 .5rem}.scn-hdr p:last-child{margin:0}
+@media(min-width:1000px){.container.wide{max-width:1160px}
+ .qc.scn-side{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);grid-template-rows:auto auto auto 1fr;overflow:visible}
+ .qc.scn-side>.qh{grid-column:1/-1}.qc.scn-side>.scn{grid-column:1;grid-row:2/span 3;border-bottom:0;border-right:1px solid var(--border);border-radius:0 0 0 var(--r)}
+ .qc.scn-side>.qb,.qc.scn-side>.ans-b,.qc.scn-side>.qa{grid-column:2;align-self:start}
+ .qc.scn-side .scn-b{position:sticky;top:.75rem}}
+@media print{.scn-b{display:block}}

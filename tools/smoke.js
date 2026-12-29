@@ -52,7 +52,7 @@ ok('home overview: stats, try a question, domains, FAQ',()=>{run('renderHome()')
  if(new Set(seen).size!==pool.length)throw new Error('samples repeat while stepping');
  run('renderHome()');if(!text(run("document.getElementById('app')")).includes('last of the'))throw new Error('no end message after the last sample');run('tryI=0');
  run("tryS.sel[tryPool()[0].id]=[tryPool()[0].answer[0]];renderHome()");if(run('st.sel[tryPool()[0].id]'))throw new Error('sample answer leaked into st');run('tryS.sel={}');
- const faq=run('EX.copy.faq||[]');let nd=0;const cnt=n=>{if(n.tagName==='DETAILS')nd++;(n.children||[]).forEach(cnt);};cnt(app);
+ const faq=run('EX.copy.faq||[]');let nd=0;const cnt=n=>{if(n.tagName==='DETAILS'&&n.className!=='scn')nd++;(n.children||[]).forEach(cnt);};cnt(app);
  if(nd!==faq.length)throw new Error('FAQ items '+nd+' != '+faq.length);
  if(faq.length){const m=html.match(/<script type="application\/ld\+json">\s*(\{[^<]*"FAQPage"[^<]*\})\s*<\/script>/);if(!m)throw new Error('shell has no FAQPage JSON-LD');
   const ld=JSON.parse(m[1]).mainEntity.map(x=>[x.name,x.acceptedAnswer.text]);
@@ -342,6 +342,17 @@ ok('learning guide return point: Read lesson saves the view, #/back restores it 
  if(run('readBack()'))throw new Error('record not consumed');
  ctx.location.hash='#/back';run('routeFromHash()');if(run('view')!=='home')throw new Error('#/back with no record -> '+run('view'));
  run("PROG=freshProgress();saveProgress();st.pq=[];st.pdone=false;go('home')");});
+ok('shared scenarios: only published ones ship, shown with their question, kept together in exam mode, grouped in Study',()=>{
+ const set=run('Object.keys(BS).filter(k=>BS[k].set)'),used=new Set(run('BQ.filter(q=>BS[q.s]&&BS[q.s].set).map(q=>String(q.s))'));
+ if(set.length!==used.size||set.some(k=>!used.has(k)))throw new Error('a scenario without a published question is in the file');
+ console.log('     '+set.length+' scenario(s)');if(!set.length)return;
+ const t=run('FIXED.find(t=>BUILTIN.some(q=>t.ids.includes(q.id)&&scnOf(q))).n');
+ run('PROG.cur=null;startPractice('+t+')');const o=[...run('st.pq.map(q=>q.scenario)')],seen=new Set();o.forEach((s,i)=>{if(s!==o[i-1]){if(seen.has(s))throw new Error('scenario '+s+' is split');seen.add(s);}});
+ if(o.length!==run('FIXED['+(t-1)+'].ids.length'))throw new Error('questions lost by grouping');
+ const d=run('scnOf(st.pq[0]).d').split('\n\n');run('renderPractice()');d.forEach(p=>{if(!text(byId.app).includes(p.replace(/[`*]/g,'')))throw new Error('exam mode does not show the scenario');});
+ run("PROG.cur=null;st.pq=[];startStudy("+t+");renderStudy()");const T=text(byId.app);set.filter(k=>o.includes(+k)).forEach(k=>{if(!T.includes(run('BS['+k+'].t')))throw new Error('Study lacks scenario '+k)});
+ const one=run('BUILTIN.find(q=>q.type==="single").id');run("st.sel={'"+one+"':['A','B','C']};st.sub={'"+one+"':true};fitSaved()");if(run("st.sel['"+one+"']")||run("st.sub['"+one+"']"))throw new Error('saved answer of another type kept');
+ run("st.sel={};st.sub={};PROG=freshProgress();saveProgress();go('home')");});
 ok('exhibits: each ``` block in a stem renders as one <pre> with its line breaks, and the question line follows it',()=>{
  const ids=run("BUILTIN.filter(q=>q.question.indexOf('```\\n')>=0).map(q=>q.id)");
  [...ids].forEach(id=>{const want=[...run("BUILTIN.find(q=>q.id==='"+id+"').question").matchAll(/```\n([\s\S]*?)\n```/g)].map(m=>m[1]);

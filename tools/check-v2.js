@@ -32,7 +32,9 @@ const refs=JSON.parse(fs.readFileSync(own('refs.json'),'utf8'));
 const notes=JSON.parse(fs.readFileSync(own('option-notes.json'),'utf8'));
 const tests=JSON.parse(fs.readFileSync(own('tests.json'),'utf8'));
 const QN=EXAM.blueprint.questionCount,MIX=EXAM.blueprint.mix||{multi:33,yn:5,match:5};
-const TARGET=Object.assign({},MIX,{single:QN-MIX.multi-MIX.yn-MIX.match});
+const full=m=>Object.assign({},m,{single:QN-m.multi-m.yn-m.match}),TARGET=full(MIX);
+// CCAR-P v1.1 tests not yet rewritten as shared scenarios keep the mix they were made with.
+const OLD=EXAM.blueprint.mixOld?full(EXAM.blueprint.mixOld):TARGET;
 // Domain targets per test: the blueprint weights over questionCount, largest remainder (as app.js weightsFor).
 const DK=Object.keys(EXAM.domains),DT={};{let used=0;const raw=DK.map(k=>{const x=QN*EXAM.domains[k].weightPct/100;DT[k]=Math.floor(x);used+=DT[k];return[k,x-DT[k]];});
   raw.sort((a,b)=>b[1]-a[1]);for(let i=0;used<QN;i++,used++)DT[raw[i][0]]++;}
@@ -93,7 +95,8 @@ const raw=fs.readFileSync(file,'utf8');if(raw.includes(EM)||raw.includes(EN))con
 console.log('Test  items  multi  yes/no  match  single   (target '+QN+': '+TARGET.multi+' / '+TARGET.yn+' / '+TARGET.match+' / '+TARGET.single+')');
 for(const t of tests){const c={multi:0,yn:0,match:0,single:0};t.ids.forEach(id=>c[type[id]]++);
   console.log(String(t.n).padEnd(6)+String(t.ids.length).padStart(5)+String(c.multi).padStart(7)+String(c.yn).padStart(8)+String(c.match).padStart(7)+String(c.single).padStart(8));
-  if(t.ids.length===QN)for(const x in TARGET)if(c[x]!==TARGET[x])errs.push('test '+t.n+': '+c[x]+' '+x+' items, target '+TARGET[x]);}
+  const T=qs.some(q=>q.s&&t.ids.includes(EXAM.idPrefix+q.n))?TARGET:OLD;
+  if(t.ids.length===QN)for(const x in T)if(c[x]!==T[x])errs.push('test '+t.n+': '+c[x]+' '+x+' items, target '+T[x]);}
 // Domains per test against the blueprint weights
 console.log('\nTest  '+DK.map(k=>('D'+k).padStart(5)).join('')+'   (target '+DK.map(k=>DT[k]).join('/')+' of '+QN+')');
 for(const t of tests){const c={};DK.forEach(k=>c[k]=0);t.ids.forEach(id=>c[dom[id]]++);

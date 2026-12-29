@@ -171,13 +171,15 @@ function buildExam(dir){
   // the rest stay only in the private content repo (e.g. reserved for a paid course).
   // The whole bank is still validated above. Published tests are renumbered 1..N.
   const pubPath=src('publish.json');
-  let outBQ=BQ,outREFS=REFS,outTESTS=TESTS,held=0;
+  let outBQ=BQ,outREFS=REFS,outTESTS=TESTS,outBS=BS,held=0;
   if(fs.existsSync(pubPath)){
     const pub=JSON.parse(fs.readFileSync(pubPath,'utf8'));
     if(!Array.isArray(pub.tests)||!pub.tests.length||pub.tests.some(n=>!TESTS[n-1]))throw new Error(dir+': publish.json "tests" must list existing test numbers');
     outTESTS=pub.tests.map((n,i)=>({...TESTS[n-1],n:i+1}));
     const keep=new Set(outTESTS.flatMap(t=>t.ids));
     outBQ=BQ.filter(q=>keep.has(q.id));outREFS={};outBQ.forEach(q=>outREFS[q.id]=REFS[q.id]);held=BQ.length-outBQ.length;
+    // Scenarios of held-back questions stay private too. Entry 1 is the default for custom questions.
+    const used=new Set(outBQ.map(q=>q.s));outBS={};Object.keys(BS).forEach(k=>{if(!BS[k].set||used.has(+k))outBS[k]=BS[k];});
   }
   const out=[
     '// '+EXAM.code+' exam definition: config (EXAM), question bank (BQ), scenarios (BS),',
@@ -187,7 +189,7 @@ function buildExam(dir){
     '// change the source there and rebuild.',
     cfgSrc,
     'const BQ=[\n'+outBQ.map(q=>JSON.stringify(q)).join(',\n')+'\n];',
-    'const BS='+JSON.stringify(BS)+';',
+    'const BS='+JSON.stringify(outBS)+';',
     'const REFS='+JSON.stringify(outREFS,null,0)+';',
     'const TESTS='+JSON.stringify(outTESTS)+';',
     ...learnIndex(shared&&!fs.existsSync(path.join(dir,'learn'))?shared:dir,EXAM,outBQ),

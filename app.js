@@ -123,6 +123,7 @@ function clearCur(){PROG.cur=null;PROG.curU=new Date().toISOString();}
 function restoreCur(){const c=PROG.cur;if(!c)return false;const by=new Map(allQ().map(q=>[q.id,q]));const pq=c.ids.map(id=>by.get(id)).filter(Boolean);
  if(!pq.length){clearCur();saveProgress();return false;}
  st.pq=pq;st.pi=Math.min(c.pi||0,pq.length-1);st.psec=c.psec;st.ptest=c.t||0;st.pdone=false;st.sel={...c.sel};st.sub={};st.rev={};st.pflag={};(c.flag||[]).forEach(id=>st.pflag[id]=true);st.rf='all';
+ fitSaved();const now=st.pq[st.pi];st.pq=groupScn(st.pq);st.pi=st.pq.indexOf(now);
  startTimer();return true;}
 const EXIT_MSG='Leave this exam? Your answers are saved and the timer pauses. You can resume from the home page.';
 function resumePractice(){if(restoreCur())go('practice');else render();}
@@ -136,7 +137,7 @@ function saveStudy(){if(view!=='study')return;const ids=new Set(studySet(st.stes
  PROG.study=PROG.study||{};const prev=PROG.study[st.stest]||{};
  PROG.study[st.stest]={sel,sub:pick(st.sub),rev:pick(st.rev),as:st.as,y:prev.y||0};saveProgress();}
 function saveStudyScroll(){if(view!=='study'||!PROG.study||!PROG.study[st.stest])return;PROG.study[st.stest].y=Math.round(window.scrollY||0);saveProgress();}
-function loadStudy(n){const s=(PROG.study||{})[n]||{};st.sel={...(s.sel||{})};st.sub={};st.rev={};(s.sub||[]).forEach(id=>st.sub[id]=true);(s.rev||[]).forEach(id=>st.rev[id]=true);st.as=s.as||0;return s.y||0;}
+function loadStudy(n){const s=(PROG.study||{})[n]||{};st.sel={...(s.sel||{})};st.sub={};st.rev={};(s.sub||[]).forEach(id=>st.sub[id]=true);(s.rev||[]).forEach(id=>st.rev[id]=true);fitSaved();st.as=s.as||0;return s.y||0;}
 function studyStats(n){const s=(PROG.study||{})[n];if(!s||!s.sub||!s.sub.length)return null;const by=new Map(allQ().map(q=>[q.id,q]));let c=0;
  s.sub.forEach(id=>{const q=by.get(id);if(q&&answerMatches(q,(s.sel||{})[id]))c++;});return{done:s.sub.length,c};}
 // Latest graded answer per question: PROG.ql[id] = [1 right | 0 wrong, ISO date].
@@ -226,12 +227,21 @@ function nextId(sn){const p='C'+sn+'.';const ex=CQ.filter(q=>q.id.startsWith(p))
 
 function selectPracticeQuestions(){const pool=allQ();const selected=[];const byD={};pool.forEach(q=>{if(!byD[q.domain])byD[q.domain]=[];byD[q.domain].push(q);});Object.entries(WEIGHTS).forEach(([d,count])=>{const avail=byD[d]||[];const sh=[...avail].sort(()=>Math.random()-.5);selected.push(...sh.slice(0,count));});return selected.sort(()=>Math.random()-.5);}
 function shuffled(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+// Shared scenarios: a BS entry with set:1 is a case that several questions refer to. groupScn keeps
+// the questions of one scenario next to each other, in the order in which the scenarios first appear.
+function scnOf(q){const s=q&&allS()[q.scenario];return s&&s.set?s:null;}
+function groupScn(list){const g=new Map();list.forEach((q,i)=>{const k=scnOf(q)?'s'+q.scenario:'q'+i;if(!g.has(k))g.set(k,[]);g.get(k).push(q);});return[...g.values()].flat();}
+// A question may change its type or its statements between versions of the bank. A saved answer that no
+// longer fits is dropped, with its result, so that the question can be answered again.
+function fitSaved(){Object.keys(st.sel).forEach(id=>{const q=allQ().find(x=>x.id===id),v=st.sel[id];if(!q||!Array.isArray(v))return;
+ const ok=isGrid(q)?v.length<=q.statements.length&&v.every(x=>x==null||(q.type==='yn'?x==='Yes'||x==='No':q.options.some(o=>o.l===x))):v.length<=(q.type==='multi'?q.select||2:1)&&v.every(x=>q.options.some(o=>o.l===x));
+ if(!ok){delete st.sel[id];delete st.sub[id];}});}
 // t: a fixed test number, or 0 for the Random mix. A fixed test always has the
-// same questions; only their order changes between attempts.
+// same questions; only their order changes between attempts (scenarios stay together).
 function startPractice(t){t=typeof t==='number'?t:0;
  if(PROG.cur&&!confirm(testLabel(PROG.cur.t)+' is still in progress. Discard it and start '+testLabel(t)+'?'))return;
- if(t&&FIXED[t-1]){const by=new Map(allQ().map(q=>[q.id,q]));st.pq=shuffled(FIXED[t-1].ids.map(id=>by.get(id)).filter(Boolean));}
- else{t=0;st.pq=selectPracticeQuestions();}
+ if(t&&FIXED[t-1]){const by=new Map(allQ().map(q=>[q.id,q]));st.pq=groupScn(shuffled(FIXED[t-1].ids.map(id=>by.get(id)).filter(Boolean)));}
+ else{t=0;st.pq=groupScn(selectPracticeQuestions());}
  st.ptest=t;st.pi=0;st.psec=testSecs(t);st.pflag={};st.pdone=false;st.sel={};st.sub={};st.rev={};st.rf='all';
  saveCur();startTimer();go('practice');}
 let timerInt=null;
@@ -305,6 +315,17 @@ function renderGrid(q,opts,S,card,graded,revealed,showAns,allowSel){
     card.appendChild(act);}
   return card;}
 
+// The scenario a question belongs to. mode 'side' (exam, retry, drill, flagged): open, beside the question on
+// wide screens; 'top' (Try a question, Study by domain): open above it; 'shut': one line that opens.
+// Whether the reader opened or closed it is kept across re-renders, per scenario (per question for 'shut').
+const scnOpen={};
+function renderScn(q,s,mode,card){const key=mode==='shut'?q.id:'s'+q.scenario,open=key in scnOpen?scnOpen[key]:mode!=='shut';
+  const box=E('details',{className:'scn'},E('summary',null,E('span',{className:'scn-l'},'Scenario'),' ',s.t),E('div',{className:'scn-b'},...String(s.d||'').split('\n\n').map(p=>E('p',null,rich(p)))));
+  const cls=on=>{card.className=card.className.replace(/ scn-(side|top|shut|off)/g,'')+' scn-'+(mode==='side'&&!on?'off':mode);};
+  if(open)box.setAttribute('open','');cls(open);
+  box.addEventListener('toggle',()=>{scnOpen[key]=box.open;cls(box.open);});
+  card.appendChild(box);}
+
 // Shared question card renderer
 function renderQCard(q,opts){
   var S=opts.state||st;var showAns=opts.showAnswer===true;var allowSel=opts.allowSelect!==false;var showAdmin=opts.showAdmin;
@@ -317,6 +338,7 @@ function renderQCard(q,opts){
    var fb=E('button',{type:'button',className:'btn btn-g btn-sm qflag'}),drawF=function(){var on=isFlagged(q.id);fb.innerHTML=IC.flag+(on?'Flagged':'Flag');fb.className='btn btn-g btn-sm qflag'+(on?' on':'');fb.setAttribute('aria-pressed',String(on));fb.setAttribute('title',on?'Remove from your Flagged list':'Save to your Flagged list');};
    drawF();fb.addEventListener('click',function(){setFlag(q.id,!isFlagged(q.id));saveProgress();drawF();});qh.appendChild(fb);}
   card.appendChild(qh);
+  var sc=scnOf(q);if(sc)renderScn(q,sc,opts.scn||'side',card);
 
   // Two independent states, deliberately kept apart:
   //   graded (S.sub)  - set ONLY by Submit. Permanent: it is the user's
@@ -476,7 +498,7 @@ function renderTryCard(){const pool=tryPool();if(!pool.length)return null;if(try
   const acts=E('div',{className:'try-acts'});acts.appendChild(E('button',{type:'button',className:'btn btn-g',onClick:()=>{tryS.sel={};tryS.sub={};tryS.rev={};tryI=0;render();}},'Start the samples again'));acts.appendChild(start);p.appendChild(acts);return p;}
  const q=pool[tryI];
  p.appendChild(E('div',{className:'try-h'},E('h2',null,'Try a question'),E('span',null,'Sample '+(tryI+1)+' of '+n+' from '+FIXED[0].title)));
- p.appendChild(renderQCard(q,{state:tryS}));
+ p.appendChild(renderQCard(q,{state:tryS,scn:'top'}));
  const acts=E('div',{className:'try-acts'});
  acts.appendChild(E('button',{type:'button',className:'btn btn-g',onClick:()=>{tryI++;render();}},tryI+1<n?'Next sample':'Finish samples'));
  acts.appendChild(start);p.appendChild(acts);return p;}
@@ -766,7 +788,7 @@ function renderReadiness(){const R=readiness(),DT=EX.blueprint.domainThreshold,P
 const SESSION={retry:'retry',drilling:'drill',flagged:'flagged'};
 function qsOf(ids){const by=new Map(allQ().map(q=>[q.id,q]));return ids.map(id=>by.get(id)).filter(Boolean);}
 function retryQs(d,ids){return qsOf(shuffled(ids||missedIds(d)));}
-function initSession(kind,d,qs){if(st.pdone)st.pq=[];// a finished run's review is replaced, as with Study
+function initSession(kind,d,qs){qs=groupScn(qs);if(st.pdone)st.pq=[];// a finished run's review is replaced, as with Study
  st.rk=kind;st.rq=qs;st.ri=0;st.rd=d||0;st.sel={};st.sub={};st.rev={};}
 function startRetry(d,ids){const qs=retryQs(d,ids);if(!qs.length){alert('Nothing to retry: every question you have answered is now correct.');render();return;}initSession('retry',d,qs);go('retry');window.scrollTo(0,0);}
 function startFlagged(){const qs=qsOf(shuffled(flaggedIds()));if(!qs.length){alert('Your Flagged list is empty. Use the Flag button on any question to add it.');render();return;}initSession('flagged',0,qs);go('flagged');window.scrollTo(0,0);}
@@ -835,6 +857,7 @@ function renderSession(){const app=document.getElementById('app');app.innerHTML=
    if(ls.length)sum.appendChild(E('div',{className:'dr-ls'},E('b',null,'Lessons for what you missed'),E('ul',null,...ls.map(l=>E('li',null,E('a',{href:l.u},l.id+' '+l.n))))));}
   act('btn-g',IC.home,'Home',()=>go('home'));
   sum.appendChild(acts);ct.appendChild(sum);app.appendChild(ct);return;}
+ if(scnOf(st.rq[st.ri]))ct.className='container wide';
  ct.appendChild(renderQCard(st.rq[st.ri],{}));
  const last=st.ri===N-1;
  ct.appendChild(E('div',{className:'retry-nav'},E('button',{className:'btn btn-g',style:st.ri===0?{opacity:'.4',pointerEvents:'none'}:{},onClick:()=>{if(st.ri>0){st.ri--;render();window.scrollTo(0,0);}}},'< Previous'),
@@ -846,7 +869,7 @@ function renderSession(){const app=document.getElementById('app');app.innerHTML=
 function renderPractice(){const app=document.getElementById('app');app.innerHTML='';const q=st.pq[st.pi];if(!q)return;saveCur();const answered=st.pq.filter(q=>hasAnswer(q)).length;
  app.appendChild(E('div',{className:'hdr',style:{padding:'1rem 1.5rem'}},E('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center'}},E('button',{className:'btn-h',onClick:()=>{if(confirm(EXIT_MSG)){pausePractice();go('home');}}},E('span',{innerHTML:IC.home}),'Exit'),E('h1',{style:{fontSize:'1.1rem'}},testLabel(st.ptest)),E('button',{className:'btn-h',onClick:()=>{const left=st.pq.length-answered;if(confirm(left?'Submit now? '+left+' question'+(left===1?' is':'s are')+' unanswered and will be marked wrong.':'Submit your exam now?'))submitPractice();}},E('span',{innerHTML:IC.flag}),'Submit'))));
  app.appendChild(E('div',{className:'timer-bar'},E('span',{className:'qi'},'Q '+(st.pi+1)+'/'+st.pq.length),E('span',{id:'timer',className:st.psec<=600?'timer warn':'timer'},fmtTime(st.psec)),E('span',{className:'qi'},answered+' answered')));
- const ct=E('div',{className:'container'});ct.appendChild(renderQCard(q,{flaggable:true,hideActions:true}));
+ const ct=E('div',{className:'container'+(scnOf(q)?' wide':'')});ct.appendChild(renderQCard(q,{flaggable:true,hideActions:true}));
  ct.appendChild(E('div',{style:{display:'flex',justifyContent:'space-between',padding:'.5rem 0',gap:'.5rem'}},E('button',{className:'btn btn-g',style:st.pi===0?{opacity:'.4',pointerEvents:'none'}:{},onClick:()=>{if(st.pi>0){st.pi--;render();}}},'< Previous'),E('button',{className:'btn btn-p',style:st.pi===st.pq.length-1?{opacity:'.4',pointerEvents:'none'}:{},onClick:()=>{if(st.pi<st.pq.length-1){st.pi++;render();}}},'Next >')));
  const grid=E('div',{style:{display:'flex',flexWrap:'wrap',gap:'3px',justifyContent:'center',padding:'.75rem 0'}});st.pq.forEach((pq,i)=>{const hasSel=hasAnswer(pq);const isCur=i===st.pi;const isFl=st.pflag[pq.id];let cls='qnum-dot';if(isCur)cls+=' cur';else if(hasSel)cls+=' ans';if(isFl)cls+=' flagged';grid.appendChild(E('button',{className:cls,onClick:()=>{st.pi=i;render();}},String(i+1)));});
  ct.appendChild(grid);app.appendChild(ct);}
@@ -918,7 +941,7 @@ function renderReview(){const app=document.getElementById('app');app.innerHTML='
  const F={all:['All',()=>true],wrong:['Incorrect',q=>!isCorrect(q)],flag:['Flagged',q=>!!st.pflag[q.id]],skip:['Unanswered',q=>!hasAnswer(q)]};
  const nav=E('div',{className:'nav'});Object.entries(F).forEach(([k,[label,fn]])=>{const n=st.pq.filter(fn).length;if(k!=='all'&&k!=='wrong'&&!n)return;nav.appendChild(E('button',{className:'nav-t'+(st.rf===k?' on':''),onClick:()=>{st.rf=k;render();}},label,E('span',{className:'tc'},String(n))));});app.appendChild(nav);
  const list=st.pq.filter((F[st.rf]||F.all)[1]);
- const ct=E('div',{className:'container'});list.forEach(q=>ct.appendChild(renderQCard(q,{showAnswer:true,allowSelect:false})));
+ const ct=E('div',{className:'container'});list.forEach(q=>ct.appendChild(renderQCard(q,{showAnswer:true,allowSelect:false,scn:'shut'})));
  if(!list.length)ct.appendChild(E('div',{className:'empty'},st.rf==='wrong'?'No incorrect answers. Well done.':'Nothing to show.'));app.appendChild(ct);}
 
 // Study works on one test's questions (st.stest = test number). Test 0 means
@@ -936,7 +959,11 @@ function renderStudy(){saveStudy();const app=document.getElementById('app');app.
  const fl=st.as===0?aq:aq.filter(q=>q.domain===st.as);const pct=Math.round(sc.at/Math.max(sc.tot,1)*100);
  app.appendChild(E('div',{className:'prog'},E('div',{className:'prog-bar'},E('div',{className:'prog-fill',style:'width:'+pct+'%'})),E('span',{className:'prog-lbl'},sc.at+'/'+sc.tot)));
  const ct=E('div',{className:'container'});if(sc.at>0)ct.appendChild(renderDomainScores(sc));
- if(st.as===0){let ld=0;fl.forEach(q=>{if(q.domain!==ld){ld=q.domain;const d=DM[q.domain];ct.appendChild(E('div',{className:'sc-hdr'},E('div',null,E('h2',null,DWC+' '+q.domain+': '+d.n),E('p',null,(EX.domains[q.domain]||{}).keywords||''))));}ct.appendChild(renderQCard(q,{showAdmin:true}));});}else{fl.forEach(q=>ct.appendChild(renderQCard(q,{showAdmin:true})));}
+ // A test built from shared scenarios is studied scenario by scenario; other questions follow by domain.
+ let rest=fl;if(st.as===0){const by=new Map();fl.filter(scnOf).forEach(q=>{if(!by.has(q.scenario))by.set(q.scenario,[]);by.get(q.scenario).push(q);});rest=fl.filter(q=>!scnOf(q));
+  [...by.keys()].sort((a,b)=>a-b).forEach((k,i,all)=>{const s=as[k];ct.appendChild(E('div',{className:'sc-hdr scn-hdr'},E('div',null,E('span',{className:'scn-l'},'Scenario '+(i+1)+' of '+all.length),E('h2',null,s.t),...s.d.split('\n\n').map(p=>E('p',null,rich(p))))));
+   by.get(k).forEach(q=>ct.appendChild(renderQCard(q,{showAdmin:true,scn:'shut'})));});}
+ if(st.as===0){let ld=0;rest.forEach(q=>{if(q.domain!==ld){ld=q.domain;const d=DM[q.domain];ct.appendChild(E('div',{className:'sc-hdr'},E('div',null,E('h2',null,DWC+' '+q.domain+': '+d.n),E('p',null,(EX.domains[q.domain]||{}).keywords||''))));}ct.appendChild(renderQCard(q,{showAdmin:true}));});}else{fl.forEach(q=>ct.appendChild(renderQCard(q,{showAdmin:true,scn:'top'})));}
  if(!fl.length)ct.appendChild(E('div',{className:'empty'},'No questions found.'));
  app.appendChild(ct);}
 

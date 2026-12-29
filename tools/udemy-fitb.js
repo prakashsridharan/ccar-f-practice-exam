@@ -17,6 +17,11 @@ const shared=EXAM.shares?path.join(dir,'..',EXAM.shares):dir;
 const {qs,keys}=parseQuestions(fs.readFileSync(path.join(dir,'questions.md'),'utf8'),'questions.md');
 const refs=JSON.parse(fs.readFileSync(path.join(fs.existsSync(path.join(dir,'refs.json'))?dir:shared,'refs.json'),'utf8'));
 const tests=JSON.parse(fs.readFileSync(path.join(fs.existsSync(path.join(dir,'tests.json'))?dir:shared,'tests.json'),'utf8'));
+const src=f=>path.join(fs.existsSync(path.join(dir,f))?dir:shared,f);
+// Questions of one scenario follow each other, in the order of the scenarios.
+const SC=fs.existsSync(src('scenarios.json'))?JSON.parse(fs.readFileSync(src('scenarios.json'),'utf8')):{};
+const scOf=id=>{const q=qs.find(x=>EXAM.idPrefix+x.n===id);return q&&SC[q.s]&&SC[q.s].set?q.s:0;};
+const order=ids=>ids.map((id,i)=>[scOf(id),i,id]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
 // Udemy shows plain text: drop Markdown emphasis and code ticks.
 const plain=s=>String(s).replace(/\*\*([^*]+)\*\*/g,'$1').replace(/`([^`]+)`/g,'$1');
 // The bank says "select Yes ... or No"; in Udemy the learner types the answer.
@@ -29,12 +34,13 @@ const out=[EXAM.code+' '+(EXAM.name.match(/\(Version [\d.]+\)/)||[''])[0]+' - Ud
   'capital letter, and every item tells the learner exactly what to type.',''];
 let n=0;
 for(const t of tests){
-  const items=t.ids.map(id=>qs.find(q=>EXAM.idPrefix+q.n===id)).filter(q=>q&&(q.ty==='yn'||q.ty==='match'));
+  const items=order(t.ids).map(id=>qs.find(q=>EXAM.idPrefix+q.n===id)).filter(q=>q&&(q.ty==='yn'||q.ty==='match'));
   if(!items.length)continue;
   out.push('='.repeat(72),t.title.toUpperCase()+' ('+items.length+' items)','='.repeat(72),'');
   for(const q of items){const k=keys[q.n],id=EXAM.idPrefix+q.n;n++;
     const stem=typed(q.stem.some(s=>s.startsWith('```'))?q.stem.map(s=>s.startsWith('```')?s.replace(/^```\n|\n```$/g,''):plain(s)).join('\n\n'):plain(q.stem.join(' ')));
-    const lines=[q.ty==='match'?stem+' Type the letter of the matching option in each blank.':stem,''];
+    const sc=scOf(id)?SC[scOf(id)]:null;
+    const lines=[...(sc?['Scenario: '+sc.t,'',...sc.d.split('\n\n').flatMap(p=>[plain(p),'']),'Question','']:[]),q.ty==='match'?stem+' Type the letter of the matching option in each blank.':stem,''];
     if(q.ty==='match'){q.o.forEach(o=>lines.push(o.l+'. '+plain(o.t)));lines.push('');}
     q.st.forEach((s,i)=>lines.push((i+1)+'. '+plain(s.t)+' __'+k.sa[i].v+'__'));
     const exp=[plain(k.r.join(' ')),'',...k.sn.map(x=>x.n+'. '+plain(x.t))];

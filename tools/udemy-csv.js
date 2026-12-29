@@ -23,6 +23,10 @@ const {qs,keys}=parseQuestions(fs.readFileSync(path.join(dir,'questions.md'),'ut
 const refs=JSON.parse(fs.readFileSync(src('refs.json'),'utf8'));
 const notes=JSON.parse(fs.readFileSync(src('option-notes.json'),'utf8'));
 const tests=JSON.parse(fs.readFileSync(src('tests.json'),'utf8'));
+// Questions of one scenario follow each other, in the order of the scenarios.
+const SC=fs.existsSync(src('scenarios.json'))?JSON.parse(fs.readFileSync(src('scenarios.json'),'utf8')):{};
+const scOf=id=>{const q=qs.find(x=>EXAM.idPrefix+x.n===id);return q&&SC[q.s]&&SC[q.s].set?q.s:0;};
+const order=ids=>ids.map((id,i)=>[scOf(id),i,id]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
 const EM=String.fromCharCode(0x2014),EN=String.fromCharCode(0x2013);
 // Markdown in the bank to the HTML the earlier Udemy files use. Text is escaped first.
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -37,7 +41,7 @@ const outDir=path.join(dir,'udemy');fs.mkdirSync(outDir,{recursive:true});
 const errs=[];let total=0;const summary=[];
 for(const t of tests){
   const rows=[HEAD.map(cell).join(',')],res=[];let multi=0,single=0,skipped=0;
-  for(const id of t.ids){
+  for(const id of order(t.ids)){
     const q=qs.find(x=>EXAM.idPrefix+x.n===id),k=keys[q.n];
     if(q.ty==='yn'||q.ty==='match'){skipped++;continue;}
     if(q.o.length>6){errs.push(id+': more than 6 options');continue;}
@@ -45,14 +49,15 @@ for(const t of tests){
     if(!nx||nx.length!==q.o.length){errs.push(id+': no option explanations');continue;}
     const correct=q.o.map((o,i)=>k.a.includes(o.l)?i+1:0).filter(Boolean);
     if(correct.length!==q.se)errs.push(id+': '+correct.length+' correct options for Select '+q.se);
-    const r=[stemHtml(q.stem),q.se>1?'multi-select':'multiple-choice'];
+    const sc=scOf(id)?SC[scOf(id)]:null;
+    const r=[sc?'<p><b>Scenario: '+esc(sc.t)+'</b></p>'+stem(sc.d.split('\n\n')).join('')+'<p><b>Question</b></p>'+stem(q.stem).join(''):stemHtml(q.stem),q.se>1?'multi-select':'multiple-choice'];
     for(let i=0;i<6;i++){r.push(q.o[i]?html(q.o[i].t):'',q.o[i]?html(nx[i]):'');}
     const ref=(refs[id]||'').split('|');
     // The link stays in the explanation for upload; tools/udemy-move-resources.browser.js then
     // moves it into the question's Resources field (new tab) in one run after the upload.
     const overall=html(k.r.join(' '))+(ref[0]?'<br><br>Resources: <a target="_blank" rel="noopener noreferrer" href="'+ref[0]+'">'+esc(ref[1]||ref[0])+'</a>':'');
     if(!ref[0])errs.push(id+': no documentation link');
-    res.push({q:r[0],url:ref[0]||'',title:ref[1]||ref[0]||''});
+    res.push({q:(sc?'['+esc(sc.t)+'] ':'')+stemHtml(q.stem),url:ref[0]||'',title:ref[1]||ref[0]||''});
     r.push(correct.join(','),overall,EXAM.domains[q.d].n);
     const line=r.map(cell).join(',');
     if(line.includes(EM)||line.includes(EN))errs.push(id+': em or en dash');
