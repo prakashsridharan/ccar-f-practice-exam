@@ -6,6 +6,7 @@
 // Sources, in <content-dir>/<vendor>/<exam>/:
 //   config.js            const EXAM={...}  domain names, weights, colours, blurbs, path, storagePrefix
 //   refs.json            the title-checked doc links; every lesson source must use one of these pages
+//                        or a page listed in outline.json sourcePages (title-checked, cited by lessons only)
 //   learn/outline.json   {title, intro, notice, taskLabel?, storyFirst?:true (text before a lesson's first ## shows under the title instead of the summary), exercises?:false (guide without "Apply it" exercises, e.g. GAIL for non-technical readers), outOfScope?:{intro, items}, domains:[{n, slug, lessons:[{id, slug, title, task, desc?}]}]}
 //                        (taskLabel names the box that shows each lesson's task, "Exam task" by default; desc is shown under it)
 //   learn/<slug>.md      one per lesson; a lesson with no file is listed as "coming soon"
@@ -82,6 +83,8 @@ const pub={};vm.createContext(pub);
 vm.runInContext(fs.readFileSync(path.join(ROOT,'exams',examId+'.js'),'utf8')+';this.BQ=BQ;this.TESTS=typeof TESTS!=="undefined"?TESTS:[];',pub);
 const refPages=new Set(Object.values(JSON.parse(fs.readFileSync(path.join(SRC,'refs.json'),'utf8'))).map(r=>r.split('|')[0].split('#')[0]));
 const OUT=JSON.parse(fs.readFileSync(path.join(LSRC,'outline.json'),'utf8'));
+// Title-checked pages that lessons cite but no question does (outline.json sourcePages).
+for(const u of OUT.sourcePages||[])refPages.add(u);
 // Names that must never appear in lesson text (kept in the private outline, not in this public file).
 for(const t of OUT.bannedTerms||[])BANNED.push([new RegExp(t,'i'),'a banned term']);
 const examPath=EXAM.path; // e.g. /claude/ccar-p/
