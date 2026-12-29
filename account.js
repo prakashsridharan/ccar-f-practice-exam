@@ -287,8 +287,8 @@
     // Study plan (app.js PROG.plan): the side that changed it last wins, a removal included.
     if(r.plan&&typeof r.plan==='object'&&String(r.plan.u||'')>String(o.plan&&o.plan.u||''))o.plan=r.plan;
     if(r.study&&typeof r.study==='object'){o.study=o.study||{};Object.keys(r.study).forEach(function(k){if(!o.study[k])o.study[k]=r.study[k];});}
-    if(r.ql&&typeof r.ql==='object'){o.ql=o.ql||{};Object.keys(r.ql).forEach(function(id){var v=r.ql[id];
-      if(Array.isArray(v)&&(!o.ql[id]||String(v[1]||'')>String(o.ql[id][1]||'')))o.ql[id]=v;});}
+    if(r.ql&&typeof r.ql==='object'){o.ql=o.ql||{};Object.keys(r.ql).forEach(function(id){var v=r.ql[id],w=o.ql[id];// [2]: version of a rewritten test, the higher one wins
+      if(Array.isArray(v)&&(!w||(v[2]||1)>(w[2]||1)||((v[2]||1)===(w[2]||1)&&String(v[1]||'')>String(w[1]||''))))o.ql[id]=v;});}
     if(typeof r.fp==='string'&&r.fp>String(o.fp||''))o.fp=r.fp;
     // Saved Flagged list (app.js PROG.fl): the newer change per question wins, a removal included.
     if(r.fl&&typeof r.fl==='object'){o.fl=o.fl||{};Object.keys(r.fl).forEach(function(id){var v=r.fl[id];

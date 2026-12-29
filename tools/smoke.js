@@ -139,7 +139,7 @@ ok('discard and submit stamp curU',()=>{run("PROG.cur=null;startPractice(1);save
  run('discardCur()');if(run('PROG.cur')!==null||!(run('PROG.curU')>=u1))throw new Error('discard did not stamp');
  run('startPractice(1);submitPractice()');if(run('PROG.cur')!==null||!run('PROG.curU'))throw new Error('submit did not stamp');run("go('home')");});
 ok('resume: exit saves, reload and Forward restore, discard clears',()=>{const T=run('FIXED.length?FIXED.length:0');
- run("PROG.cur=null;startPractice("+T+");st.pi=3;st.sel[st.pq[2].id]=['A'];st.pflag[st.pq[1].id]=true;st.psec=4000;renderPractice()");
+ run("PROG.cur=null;startPractice("+T+");st.pi=3;st.sel[st.pq[2].id]=[st.pq[2].type==='yn'?'Yes':'A'];st.pflag[st.pq[1].id]=true;st.psec=4000;renderPractice()");
  const ids=run('st.pq.map(q=>q.id)');
  ctx.location.hash='#/';run('routeFromHash()');
  if(run('view')!=='home'||run('st.pq.length'))throw new Error('leaving did not pause');
@@ -149,7 +149,7 @@ ok('resume: exit saves, reload and Forward restore, discard clears',()=>{const T
  if(run('view')!=='practice')throw new Error('#/practice did not resume, view '+run('view'));
  if(run('st.pq.map(q=>q.id)').join()!==ids.join())throw new Error('order changed');
  if(run('st.pi')!==3||run('st.psec')!==4000||run('st.ptest')!==T)throw new Error('pi/psec/ptest not restored');
- if(run("(st.sel[st.pq[2].id]||[]).join()")!=='A'||!run('st.pflag[st.pq[1].id]'))throw new Error('answers/flags not restored');
+ if(run("(st.sel[st.pq[2].id]||[]).join()")!==run("st.pq[2].type==='yn'?'Yes':'A'")||!run('st.pflag[st.pq[1].id]'))throw new Error('answers/flags not restored');
  ctx.location.hash='#/';run('routeFromHash()');run('discardCur()');ctx.location.hash='#/practice';run('routeFromHash()');
  if(run('view')!=='home')throw new Error('discarded run came back');});
 ok('export/import progress merges and rejects other exams',()=>{
@@ -203,7 +203,7 @@ ok('latest answer per question: exam submit records it, old progress is back-fil
  if(!T.length)return;
  // Progress saved before ql existed: a Test 1 attempt and a study answer.
  const t1=T[0].ids,sq=run("allQ().find(q=>q.id==='"+t1[1]+"')");
- store[run('PKEY')]=JSON.stringify({v:1,cur:null,attempts:[{t:1,d:'2026-10-01T00:00:00.000Z',c:59,n:60,ds:{},wrong:[t1[0]]}],study:{1:{sel:{[t1[1]]:sq.answer.filter((_,i)=>i>0).concat(sq.options.find(o=>!sq.answer.includes(o.l)).l)},sub:[t1[1]],rev:[]}}});
+ store[run('PKEY')]=JSON.stringify({v:1,cur:null,attempts:[{t:1,v:T[0].v,d:'2026-10-01T00:00:00.000Z',c:59,n:60,ds:{},wrong:[t1[0]]}],study:{[run('sk(1)')]:{sel:{[t1[1]]:sq.answer.filter((_,i)=>i>0).concat(sq.options.find(o=>!sq.answer.includes(o.l)).l)},sub:[t1[1]],rev:[]}}});
  run('PROG=loadProgress()');const b=run('PROG.ql');
  if(b[t1[0]][0]!==0)throw new Error('missed exam answer not back-filled');
  if(b[t1[1]][0]!==1)throw new Error('exam attempt should override the undated study answer');
@@ -288,7 +288,7 @@ ok('readiness: hidden without data, verdict needs enough answers, weighted overa
  run('renderHome()');if(!find(byId.app,n=>n.textContent==='Readiness by '+run('DWC')))throw new Error('panel missing');
  if(!find(byId.app,n=>n.textContent==='Retry 5 mistakes'))throw new Error('no retry-all button');
  // Import keeps the more recent answer for each question.
- const id=pool[0],f={app:'certprep',exam:run('EX.id'),progress:{attempts:[],ql:{[id]:[0,'2999-01-01T00:00:00.000Z'],[p2[0]]:[1,'2000-01-01T00:00:00.000Z']}}};
+ const id=pool[0],f={app:'certprep',exam:run('EX.id'),progress:{attempts:[],ql:{[id]:run("qres('"+id+"',0,'2999-01-01T00:00:00.000Z')"),[p2[0]]:run("qres('"+p2[0]+"',1,'2000-01-01T00:00:00.000Z')")}}};
  run('mergeProgress('+JSON.stringify(f)+')');if(run("PROG.ql['"+id+"'][0]")!==0||run("PROG.ql['"+p2[0]+"'][0]")!==0)throw new Error('import merge did not keep the newer answer');
  run('PROG=freshProgress();saveProgress()');});
 ok('study plan: create, every lesson and test once, ordered, ticks, reset keeps it, remove',()=>{
@@ -302,7 +302,7 @@ ok('study plan: create, every lesson and test once, ordered, ticks, reset keeps 
   if(it.some(x=>x.due<s||x.due>=e))throw new Error(days+' days: an item is due outside the plan');
   for(let i=1;i<it.length;i++)if(it[i].due<it[i-1].due)throw new Error('not ordered');
   run('renderHome()');if(!has(days+' days left'))throw new Error(days+' days: no countdown');}
- run("recordResult({id:'zz'},1);PROG.attempts.push({t:1,d:'2026-01-01',c:1,n:1,ds:{},wrong:[],flag:[]})");
+ run("recordResult({id:'zz'},1);PROG.attempts.push({t:1,v:tv(1),d:'2026-01-01',c:1,n:1,ds:{},wrong:[],flag:[]})");
  if(T&&!run("planItems(PROG.plan).find(x=>x.k==='test'&&x.n===1).done"))throw new Error('test 1 not ticked after an attempt');
  run('const pl=PROG.plan;PROG=freshProgress();if(pl)PROG.plan=pl;');if(!run('activePlan()'))throw new Error('reset lost the plan');
  run("PROG.plan={date:'"+d(-2)+"',start:'"+d(-30)+"',u:'x'};renderHome()");if(!has('Exam date passed'))throw new Error('past date not handled');
@@ -353,6 +353,17 @@ ok('shared scenarios: only published ones ship, shown with their question, kept 
  run("PROG.cur=null;st.pq=[];startStudy("+t+");renderStudy()");const T=text(byId.app);set.filter(k=>o.includes(+k)).forEach(k=>{if(!T.includes(run('BS['+k+'].t')))throw new Error('Study lacks scenario '+k)});
  const one=run('BUILTIN.find(q=>q.type==="single").id');run("st.sel={'"+one+"':['A','B','C']};st.sub={'"+one+"':true};fitSaved()");if(run("st.sel['"+one+"']")||run("st.sub['"+one+"']"))throw new Error('saved answer of another type kept');
  run("st.sel={};st.sub={};PROG=freshProgress();saveProgress();go('home')");});
+ok('a rewritten test starts fresh: nothing saved for its old version is used, other tests keep theirs, new answers are kept',()=>{
+ const was=run('FIXED[0].v'),two=run('FIXED.length>1');
+ run("PROG=freshProgress();FIXED[0].v=undefined;var A=FIXED[0].ids[0],B=FIXED.length>1?FIXED[1].ids[0]:null;recordResult({id:A},true);if(B)recordResult({id:B},true);PROG.study={1:{sel:{[A]:['A']},sub:[A],rev:[],as:0,y:0}};if(B)PROG.study[2]={sel:{[B]:['A']},sub:[B],rev:[],as:0,y:0};PROG.attempts=[{t:1,d:'2026-01-01',c:1,n:2,ds:{},wrong:[],flag:[]}];PROG.cur={t:1,ids:[A],pi:0,psec:9,sel:{[A]:['A']},flag:[]};saveProgress();PROG=loadProgress()");
+ if(!run('PROG.cur&&PROG.ql[A]&&studyStats(1)&&attemptsFor(1).length'))throw new Error('version 1 progress was lost');
+ run("FIXED[0].v=9;PROG=loadProgress()");
+ if(run('PROG.cur||PROG.ql[A]||studyStats(1)||attemptsFor(1).length'))throw new Error('old answers still used');
+ if(two&&!run('PROG.ql[B]&&studyStats(2)'))throw new Error('another test lost its progress');
+ run("PROG.ql={};PROG.study={};PROG.attempts=[];PROG.cur=null;startStudy(1);loadStudy(1);if(Object.keys(st.sel).length)throw new Error('study not empty');startPractice(1);saveCur();recordResult({id:A},true);saveProgress();PROG=loadProgress()");
+ if(!run('PROG.cur&&PROG.ql[A]&&PROG.ql[A][2]===9'))throw new Error('new version progress was dropped');
+ run("submitPractice();saveProgress();PROG=loadProgress()");if(run('attemptsFor(1).length')!==1||run('Object.keys(qlFromProgress(PROG)).filter(id=>FIXED[0].ids.includes(id)).some(id=>qlFromProgress(PROG)[id][2]!==9)'))throw new Error('new score not kept');
+ run("FIXED[0].v="+JSON.stringify(was)+";clearInterval(timerInt);PROG=freshProgress();saveProgress();st.pq=[];st.pdone=false;st.sel={};st.sub={};go('home')");});
 ok('exhibits: each ``` block in a stem renders as one <pre> with its line breaks, and the question line follows it',()=>{
  const ids=run("BUILTIN.filter(q=>q.question.indexOf('```\\n')>=0).map(q=>q.id)");
  [...ids].forEach(id=>{const want=[...run("BUILTIN.find(q=>q.id==='"+id+"').question").matchAll(/```\n([\s\S]*?)\n```/g)].map(m=>m[1]);

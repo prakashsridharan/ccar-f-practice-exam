@@ -52,6 +52,16 @@ let st={as:0,rev:{},sel:{},sub:{},modal:null,pq:[],pi:0,psec:EX.blueprint.durati
 //   attempts: finished runs {t, d (ISO date), c, n, ds:{domain:[correct,total]}, wrong, flag, secs}
 //   cur:      the unfinished run {t, ids (in shown order), pi, psec, sel, flag}, for resume
 const FIXED=typeof TESTS!=='undefined'?TESTS:[];
+// A test whose questions were rewritten gets "v":2 (then 3...) in tests.json. Everything saved about it
+// carries that version (none = 1), and what was saved for another version is ignored: study answers
+// (sk), exam scores (attemptsFor), the unfinished run and the latest results per question (cleanProg).
+function tv(t){return t>0&&FIXED[t-1]&&FIXED[t-1].v||1;}
+function qv(id){const t=FIXED.find(t=>t.ids.includes(id));return t&&t.v||1;}
+function sk(n){return tv(n)>1?n+'.'+tv(n):n;}
+function stamp(ids){const vs=ids.map(qv);return vs.some(v=>v>1)?{vs}:{};}
+function fits(o){return(o.ids||[]).every((id,i)=>qv(id)===((o.vs||[])[i]||1));}
+function qres(id,ok,d){return qv(id)>1?[ok,d,qv(id)]:[ok,d];}
+function cleanProg(p){if(p.cur&&!fits(p.cur))p.cur=null;Object.keys(p.ql||{}).forEach(id=>{if(((p.ql[id]||[])[2]||1)!==qv(id))delete p.ql[id];});return p;}
 // Learning-guide lessons (exams/<exam>.js, from the guide's outline): answer panels link
 // a question's objective to the lesson that teaches it. Exams without a guide have none.
 const LESSONS=typeof LEARN!=='undefined'?LEARN.lessons:[];
@@ -68,10 +78,12 @@ function saveBack(q){const r={at:Date.now(),h:location.hash||'#/',v:view,q:q.id,
  else if(view==='review'){Object.assign(r,{ids:ids(st.pq),sel:st.sel,flag:on(st.pflag),t:st.ptest,psec:st.psec,rf:st.rf});r.label='your review';}
  else if(SESSION[view]){Object.assign(r,{ids:ids(st.rq),ri:st.ri,rd:st.rd,sel:st.sel,sub:on(st.sub),rev:on(st.rev)});r.label={retry:'Retry mistakes',drilling:'your drill',flagged:'Flagged questions'}[view];}
  else r.label='the practice tests';
+ if(r.ids)Object.assign(r,stamp(r.ids));
  try{localStorage.setItem(BKEY,JSON.stringify(r));}catch(e){}}
 function readBack(){try{const r=JSON.parse(localStorage.getItem(BKEY)||'null');if(r&&Date.now()-r.at<BACK_TTL)return r;}catch(e){}return null;}
 // Rebuild the saved view. False when there is nothing usable (then the caller routes home).
 function restoreBack(r){try{localStorage.removeItem(BKEY);}catch(e){}
+ if(!fits(r))return false;
  const by=new Map(allQ().map(q=>[q.id,q])),list=a=>(a||[]).map(id=>by.get(id)).filter(Boolean),flags=a=>{const o={};(a||[]).forEach(id=>o[id]=true);return o;};
  if(r.v==='review'){const pq=list(r.ids);if(!pq.length)return false;clearInterval(timerInt);
   Object.assign(st,{pq,pi:0,pdone:true,ptest:r.t||0,psec:r.psec||0,sel:r.sel||{},pflag:flags(r.flag),rev:{},rf:r.rf||'all'});st.sub=flags(r.ids);}
@@ -91,7 +103,7 @@ function selectedTest(){if(homeTest!==null&&(homeTest===0||homeTest===FOCUS||FIX
 function selectTest(n){homeTest=n;try{localStorage.setItem(TKEY,String(n));}catch(e){}render();}
 const PKEY=EX.storagePrefix+'-progress';
 function freshProgress(){return{v:1,attempts:[],cur:null,ql:{}};}
-function loadProgress(){try{const p=JSON.parse(localStorage.getItem(PKEY)||'null');if(p&&p.v===1&&Array.isArray(p.attempts)){if(!p.ql||typeof p.ql!=='object')p.ql=qlFromProgress(p);return p;}}catch(e){}return freshProgress();}
+function loadProgress(){try{const p=JSON.parse(localStorage.getItem(PKEY)||'null');if(p&&p.v===1&&Array.isArray(p.attempts)){if(!p.ql||typeof p.ql!=='object')p.ql=qlFromProgress(p);return cleanProg(p);}}catch(e){}return freshProgress();}
 function saveProgress(){try{localStorage.setItem(PKEY,JSON.stringify(PROG));}catch(e){}if(window.cpSync)window.cpSync(PKEY);}
 // Signed-in sync (account.js) merged in progress from another device: reload it, and redraw
 // the home page, the only view that summarises it (an exam in progress is left alone).
@@ -105,7 +117,7 @@ let PROG=loadProgress();
 // (a 40-question test of a 60-question, 120-minute exam gets 80 minutes).
 function testSecs(t){const T=t&&FIXED[t-1];if(!T)return EX.blueprint.durationSec;return T.secs||Math.round(EX.blueprint.durationSec*T.ids.length/EX.blueprint.questionCount/60)*60;}
 function testLabel(t){return t&&FIXED[t-1]?FIXED[t-1].title:'Random Mix';}
-function attemptsFor(t){return PROG.attempts.filter(a=>a.t===t);}
+function attemptsFor(t){return PROG.attempts.filter(a=>a.t===t&&(t<1||(a.v||1)===tv(t)));}
 function pctOf(a){return a.n?Math.round(a.c/a.n*100):0;}
 function fmtTime(sec){const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
 // Yes/No and Match items (q.statements) keep one answer per statement, in order: sel[i] is
@@ -115,7 +127,7 @@ function answerMatches(q,sel){sel=sel||[];if(isGrid(q))return q.answer.length===
 function hasAnswer(q,S){return((S||st).sel[q.id]||[]).some(Boolean);}
 function isCorrect(q,S){S=S||st;return answerMatches(q,S.sel[q.id]);}
 function saveCur(){if(!st.pq.length||st.pdone)return;const sel={};st.pq.forEach(q=>{if(st.sel[q.id])sel[q.id]=st.sel[q.id];});
- PROG.cur={t:st.ptest,ids:st.pq.map(q=>q.id),pi:st.pi,psec:st.psec,sel,flag:Object.keys(st.pflag).filter(k=>st.pflag[k])};PROG.curU=new Date().toISOString();saveProgress();}
+ PROG.cur={t:st.ptest,ids:st.pq.map(q=>q.id),...stamp(st.pq.map(q=>q.id)),pi:st.pi,psec:st.psec,sel,flag:Object.keys(st.pflag).filter(k=>st.pflag[k])};PROG.curU=new Date().toISOString();saveProgress();}
 // Every change to the unfinished run (saved, discarded, submitted) stamps PROG.curU, so
 // account sync keeps the newer side. Without it a discarded run came back from the account.
 function clearCur(){PROG.cur=null;PROG.curU=new Date().toISOString();}
@@ -134,11 +146,11 @@ function discardCur(){clearCur();saveProgress();}
 // already hold a practice run. Only the scroll position is saved on leave.
 function saveStudy(){if(view!=='study')return;const ids=new Set(studySet(st.stest).map(q=>q.id)),pick=o=>Object.keys(o).filter(k=>ids.has(k)&&o[k]);
  const sel={};Object.keys(st.sel).forEach(k=>{if(ids.has(k)&&st.sel[k]&&st.sel[k].length)sel[k]=st.sel[k];});
- PROG.study=PROG.study||{};const prev=PROG.study[st.stest]||{};
- PROG.study[st.stest]={sel,sub:pick(st.sub),rev:pick(st.rev),as:st.as,y:prev.y||0};saveProgress();}
-function saveStudyScroll(){if(view!=='study'||!PROG.study||!PROG.study[st.stest])return;PROG.study[st.stest].y=Math.round(window.scrollY||0);saveProgress();}
-function loadStudy(n){const s=(PROG.study||{})[n]||{};st.sel={...(s.sel||{})};st.sub={};st.rev={};(s.sub||[]).forEach(id=>st.sub[id]=true);(s.rev||[]).forEach(id=>st.rev[id]=true);fitSaved();st.as=s.as||0;return s.y||0;}
-function studyStats(n){const s=(PROG.study||{})[n];if(!s||!s.sub||!s.sub.length)return null;const by=new Map(allQ().map(q=>[q.id,q]));let c=0;
+ PROG.study=PROG.study||{};const prev=PROG.study[sk(st.stest)]||{};
+ PROG.study[sk(st.stest)]={sel,sub:pick(st.sub),rev:pick(st.rev),as:st.as,y:prev.y||0};saveProgress();}
+function saveStudyScroll(){if(view!=='study'||!PROG.study||!PROG.study[sk(st.stest)])return;PROG.study[sk(st.stest)].y=Math.round(window.scrollY||0);saveProgress();}
+function loadStudy(n){const s=(PROG.study||{})[sk(n)]||{};st.sel={...(s.sel||{})};st.sub={};st.rev={};(s.sub||[]).forEach(id=>st.sub[id]=true);(s.rev||[]).forEach(id=>st.rev[id]=true);fitSaved();st.as=s.as||0;return s.y||0;}
+function studyStats(n){const s=(PROG.study||{})[sk(n)];if(!s||!s.sub||!s.sub.length)return null;const by=new Map(allQ().map(q=>[q.id,q]));let c=0;
  s.sub.forEach(id=>{const q=by.get(id);if(q&&answerMatches(q,(s.sel||{})[id]))c++;});return{done:s.sub.length,c};}
 // Latest graded answer per question: PROG.ql[id] = [1 right | 0 wrong, ISO date].
 // Written by every grading event (exam submit, Study Submit, Retry Submit),
@@ -149,11 +161,12 @@ function attemptIds(a){return Array.isArray(a.ids)?a.ids:a.t>0&&FIXED[a.t-1]?FIX
 // first and any exam attempt overrides them. Old Random Mix attempts did not
 // store their ids, so only their wrong answers are known.
 function qlFromProgress(p){const ql={},by=new Map([...BUILTIN,...CQ].map(q=>[q.id,q]));
- Object.values(p.study||{}).forEach(s=>{(s&&s.sub||[]).forEach(id=>{const q=by.get(id);if(q)ql[id]=[answerMatches(q,(s.sel||{})[id])?1:0,''];});});
- (p.attempts||[]).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(a=>{const w=new Set(a.wrong||[]);(attemptIds(a)||[]).forEach(id=>{ql[id]=[w.has(id)?0:1,a.d];});w.forEach(id=>{ql[id]=[0,a.d];});});
+ const put=(id,ok,d,v)=>{ql[id]=v>1?[ok,d,v]:[ok,d];};
+ Object.entries(p.study||{}).forEach(([k,s])=>{(s&&s.sub||[]).forEach(id=>{const q=by.get(id);if(q)put(id,answerMatches(q,(s.sel||{})[id])?1:0,'',+k.split('.')[1]||1);});});
+ (p.attempts||[]).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(a=>{const w=new Set(a.wrong||[]);const v=id=>a.t>0?a.v||1:(a.vs||[])[(a.ids||[]).indexOf(id)]||1;(attemptIds(a)||[]).forEach(id=>put(id,w.has(id)?0:1,a.d,v(id)));w.forEach(id=>put(id,0,a.d,v(id)));});
  return ql;}
 // An answer in a Drill, Retry or Flagged session also stamps PROG.fp, which ticks the Focused practice tab.
-function recordResult(q,ok,d){d=d||new Date().toISOString();PROG.ql=PROG.ql||{};PROG.ql[q.id]=[ok?1:0,d];if(SESSION[view])PROG.fp=d;}
+function recordResult(q,ok,d){d=d||new Date().toISOString();PROG.ql=PROG.ql||{};PROG.ql[q.id]=qres(q.id,ok?1:0,d);if(SESSION[view])PROG.fp=d;}
 // Saved Flagged list: PROG.fl[id] = [1 on | 0 off, ISO date]. The off entry stays so account
 // sync and backups can tell a removed flag from one never set (newer date wins, like ql).
 // The Flag button in Study, Retry, Drill, Flagged and Review writes it. A flag in Exam mode
@@ -188,7 +201,7 @@ function mergeProgress(d){
  if(d.progress.study&&typeof d.progress.study==='object'){PROG.study=PROG.study||{};Object.keys(d.progress.study).forEach(k=>{const s=d.progress.study[k];if(!PROG.study[k]&&s&&typeof s==='object')PROG.study[k]=s;});}
  // Latest answer per question: keep whichever side answered more recently.
  const inQl=d.progress.ql&&typeof d.progress.ql==='object'?d.progress.ql:qlFromProgress(d.progress);PROG.ql=PROG.ql||{};
- Object.keys(inQl).forEach(id=>{const v=inQl[id];if(Array.isArray(v)&&(v[0]===0||v[0]===1)&&(!PROG.ql[id]||String(v[1]||'')>String(PROG.ql[id][1]||'')))PROG.ql[id]=[v[0],String(v[1]||'')];});
+ Object.keys(inQl).forEach(id=>{const v=inQl[id];if(Array.isArray(v)&&(v[0]===0||v[0]===1)&&(v[2]||1)===qv(id)&&(!PROG.ql[id]||String(v[1]||'')>String(PROG.ql[id][1]||'')))PROG.ql[id]=[v[0],String(v[1]||''),...(v[2]>1?[v[2]]:[])];});cleanProg(PROG);
  if(typeof d.progress.fp==='string'&&d.progress.fp>String(PROG.fp||''))PROG.fp=d.progress.fp;
  const inFl=d.progress.fl&&typeof d.progress.fl==='object'?d.progress.fl:{};
  Object.keys(inFl).forEach(id=>{const v=inFl[id],h=(PROG.fl||{})[id];if(Array.isArray(v)&&(v[0]===0||v[0]===1)&&(!h||String(v[1]||'')>String(h[1]||'')))setFlag(id,v[0]===1,String(v[1]||''));});
@@ -253,7 +266,7 @@ function pausePractice(){saveCur();clearInterval(timerInt);st.pq=[];}
 function submitPractice(){if(st.pdone)return;clearInterval(timerInt);st.pdone=true;st.pq.forEach(q=>{st.sub[q.id]=true;});
  const now=new Date().toISOString();st.pq.forEach(q=>{recordResult(q,isCorrect(q),now);if(st.pflag[q.id]&&!isFlagged(q.id))setFlag(q.id,true,now);});
  const sc=calcScore(st.pq),ds={};Object.entries(sc.ds).forEach(([d,x])=>{if(x.t)ds[d]=[x.c,x.t];});
- PROG.attempts.push({t:st.ptest,d:now,c:sc.c,n:sc.tot,ds,...(st.ptest?{}:{ids:st.pq.map(q=>q.id)}),wrong:st.pq.filter(q=>!isCorrect(q)).map(q=>q.id),flag:Object.keys(st.pflag).filter(k=>st.pflag[k]),secs:testSecs(st.ptest)-st.psec});
+ PROG.attempts.push({t:st.ptest,...(tv(st.ptest)>1?{v:tv(st.ptest)}:{}),d:now,c:sc.c,n:sc.tot,ds,...(st.ptest?{}:{ids:st.pq.map(q=>q.id),...stamp(st.pq.map(q=>q.id))}),wrong:st.pq.filter(q=>!isCorrect(q)).map(q=>q.id),flag:Object.keys(st.pflag).filter(k=>st.pflag[k]),secs:testSecs(st.ptest)-st.psec});
  if(PROG.attempts.length>300)PROG.attempts=PROG.attempts.slice(-300);
  clearCur();saveProgress();go('report');}
 function calcScore(questions){let c=0,at=0;const ds={};Object.keys(DM).forEach(d=>ds[d]={c:0,t:0,a:0});questions.forEach(q=>{if(ds[q.domain])ds[q.domain].t++;if(st.sub[q.id]){at++;if(ds[q.domain])ds[q.domain].a++;if(answerMatches(q,st.sel[q.id])){c++;if(ds[q.domain])ds[q.domain].c++;}}});return{c,at,tot:questions.length,ds};}

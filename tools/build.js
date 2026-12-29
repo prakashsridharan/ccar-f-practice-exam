@@ -164,6 +164,7 @@ function buildExam(dir){
     // A test may be shorter than the real exam (e.g. the leftover questions while
     // a bank grows); its timer then scales, or is set explicitly with "secs".
     if(!Array.isArray(t.ids)||!t.ids.length||t.ids.length>EXAM.blueprint.questionCount)errs.push(at+': needs 1 to '+EXAM.blueprint.questionCount+' ids');
+    if(t.v!==undefined&&!(Number.isInteger(t.v)&&t.v>1))errs.push(at+': v (version of a rewritten test) must be 2 or more');
     if(t.secs!==undefined&&!(Number.isInteger(t.secs)&&t.secs>0))errs.push(at+': secs must be a positive whole number');
     (t.ids||[]).forEach(id=>{if(!seen.has(id))errs.push(at+': unknown id '+id);if(inTest.has(id))errs.push(at+': '+id+' is already in another test');inTest.add(id);});});
   if(errs.length)throw new Error(dir+': '+errs.length+' problem(s)\n  '+errs.join('\n  '));
