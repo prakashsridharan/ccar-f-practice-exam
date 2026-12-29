@@ -265,7 +265,7 @@ ok('flagged list: set, exam flags join on submit, session, remove, URL, backup m
  const btn=(id,o)=>!!find(run("renderQCard(allQ().find(q=>q.id==='"+id+"'),"+o+")"),n=>/\bqflag\b/.test(n.className||''));
  if(!btn(x,'{}')||btn(x,'{state:tryS}')||btn(x,'{flaggable:true}'))throw new Error('Flag button shown in the wrong places');
  run("setFlag('"+x+"',true);saveProgress();PROG=loadProgress();homeTest=FOCUS;renderHome()");if(!run("isFlagged('"+x+"')")||!find(byId.app,n=>/\bflag\b/.test(n.className||'')&&!('disabled' in n.attrs)&&/Questions1/.test(n.textContent)))throw new Error('not saved or not on home');
- run('startPractice(1)');const e=run('st.pq.find(q=>q.id!=="'+x+'").id');run("st.pflag['"+e+"']=true");if(run("isFlagged('"+e+"')"))throw new Error('exam flag saved before submit');
+ run('startPractice(1)');const e=run('st.pq.find(q=>q.id!=="'+x+'"&&q.id!=="'+z+'").id');run("st.pflag['"+e+"']=true");if(run("isFlagged('"+e+"')"))throw new Error('exam flag saved before submit');
  run('submitPractice()');if(!run("isFlagged('"+e+"')")||run('flaggedIds().length')!==2)throw new Error('exam flag did not join');
  run('startFlagged()');if(run('view')!=='flagged'||ctx.location.hash!=='#/flagged'||run('st.rq.length')!==2)throw new Error('session');
  run("setFlag('"+x+"',false);st.ri=2;renderSession()");if(!find(byId.app,n=>n.textContent==='1 question is still on your Flagged list.'))throw new Error('summary count');
