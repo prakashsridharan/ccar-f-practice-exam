@@ -253,3 +253,9 @@ a.ab-b:hover{border-color:#1B4F8A}
 .pf-b{font:600 .86rem Inter,system-ui,sans-serif;padding:.55rem 1rem;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:#1A2E45;cursor:pointer}.pf-b:hover{border-color:#1B4F8A}
 .pf-del{color:#C0522A;margin-top:.8rem}.pf-del:hover{border-color:#C0522A}
 @media(max-width:480px){.pf-c dl{grid-template-columns:1fr;gap:.1rem}.pf-c dd{margin-bottom:.5rem}}
+.adm-fold{display:flex;align-items:center;gap:.4rem;width:100%;border:0;background:none;padding:.3rem 0;margin:0 0 .3rem;font:600 .76rem Inter,system-ui,sans-serif;color:#1B4F8A;text-align:left;cursor:pointer}
+.adm-fold::before{content:"";flex:none;width:.4rem;height:.4rem;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);margin:0 .15rem}
+.adm-fold[aria-expanded=true]::before{transform:rotate(45deg)}
+.adm-fold:focus-visible{outline:2px solid #1B4F8A;outline-offset:2px;border-radius:4px}
+.adm-fi.shut .adm-fx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:.2rem 0}.adm-fi.shut .adm-fold{margin:0}
+.adm-fall{display:block;margin:0 0 .5rem auto}

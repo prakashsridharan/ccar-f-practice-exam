@@ -112,11 +112,21 @@
           f.msgs=(f.msgs||[]).concat({admin:true,body:x,at:new Date().toISOString(),seen:null});f._open=false;f._draft='';f.status='done';drawFb();
         }).catch(function(){b.disabled=false;s.classList.add('err');s.textContent='Not sent. Try again.';});});}
     return w;}
+  // An item with a conversation folds to its first line. It starts open only when the visitor wrote last (an answer
+  // may be due); a click is remembered until the page is reloaded.
+  function lastMsg(f){return (f.msgs||[])[(f.msgs||[]).length-1];}
+  function isOpen(f){if(!lastMsg(f)||f._open)return true;return f._x==null?!lastMsg(f).admin&&f.status==='new':f._x;}
+  function foldBtn(f){var b=document.createElement('button'),n=f.msgs.length,l=lastMsg(f),o=isOpen(f);b.type='button';b.className='adm-fold';b.setAttribute('aria-expanded',String(o));
+    b.textContent=n+(n===1?' message':' messages')+' · last from '+(l.admin?'you':'visitor')+', '+new Date(l.at).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+    b.addEventListener('click',function(){f._x=!o;if(o)f._open=false;drawFb();var t=$('fb-i'+f.id);if(t)t.querySelector('.adm-fold').focus();});return b;}
   function drawFb(){var box=$('fb-list');box.textContent='';badge();
     if(!FB){box.textContent='Not available. Run section 6 of schema.sql in Supabase if this is new.';return;}
     var rows=FB.filter(function(f){return fbFilter==='all'||(fbFilter==='talk'?(f.msgs||[]).length>0:f.status==='new'&&!f.is_test);});
     if(!rows.length){box.textContent=fbFilter==='new'?'No new feedback.':fbFilter==='talk'?'No conversations yet. Use Reply on an item to start one.':'No feedback yet.';return;}
-    rows.forEach(function(f){var it=document.createElement('div');it.className='adm-fi'+((f.status==='done'||f.is_test)&&!f._open?' done':'');
+    var cv=rows.filter(lastMsg);
+    if(cv.length>1){var any=cv.some(isOpen),ab=document.createElement('button');ab.type='button';ab.className='adm-fbf adm-fall';ab.textContent=any?'Collapse all':'Expand all';
+      ab.addEventListener('click',function(){cv.forEach(function(f){f._x=!any;if(any)f._open=false;});drawFb();var t=box.querySelector('.adm-fall');if(t)t.focus();});box.appendChild(ab);}
+    rows.forEach(function(f){var it=document.createElement('div'),open=isOpen(f);it.className='adm-fi'+((f.status==='done'||f.is_test)&&!f._open?' done':'')+(open?'':' shut');
       var meta=document.createElement('div');meta.className='adm-fm';
       var a=document.createElement('a');a.href=f.path||'/';a.target='_blank';a.rel='noopener';a.textContent=f.area||f.path||'page';
       meta.appendChild(document.createTextNode(String(f.created_at||'').replace('T',' ').slice(0,16)+' · '));meta.appendChild(a);
@@ -136,7 +146,8 @@
         tb.addEventListener('click',function(){var to=!f.is_test;tb.disabled=true;
           rpc('feedback_set_test',{p_id:f.id,p_test:to}).then(function(ok){if(ok)f.is_test=to;drawFb();},function(){tb.disabled=false;});});
         foot.appendChild(tb);}
-      it.appendChild(meta);it.appendChild(m);it.id='fb-i'+f.id;if((f.msgs||[]).length||f._open)it.appendChild(talk(f));it.appendChild(foot);box.appendChild(it);});}
+      it.appendChild(meta);it.appendChild(m);it.id='fb-i'+f.id;if(lastMsg(f))it.appendChild(foldBtn(f));
+      if(open){if(lastMsg(f)||f._open)it.appendChild(talk(f));it.appendChild(foot);}box.appendChild(it);});}
   document.querySelectorAll('.adm-fbf[data-f]').forEach(function(b){b.addEventListener('click',function(){fbFilter=b.getAttribute('data-f');
     document.querySelectorAll('.adm-fbf[data-f]').forEach(function(x){x.classList.toggle('on',x===b);});drawFb();});});
   $('fb-csv').addEventListener('click',function(){if(!FB||!FB.length)return;
