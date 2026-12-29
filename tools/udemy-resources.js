@@ -20,7 +20,7 @@ function parseCsv(text){const rows=[];let row=[],f='',q=false;
     else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.length>1||row[0])rows.push(row);row=[];}
     else f+=c;}
   if(f||row.length){row.push(f);rows.push(row);}return rows;}
-const unhtml=s=>String(s).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+const unhtml=s=>String(s).replace(/<br\s*\/?>|<\/p>|<\/pre>/gi,' ').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 const snip=(s,n)=>{s=unhtml(s);return s.length<=n?s:s.slice(0,s.lastIndexOf(' ',n))+' ...';};
 
 // items: [{q: question HTML or text, title, url}] in upload order. Writes <out>/<name>_Resources.txt.

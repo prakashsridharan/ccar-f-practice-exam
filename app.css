@@ -437,3 +437,6 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .dr-note{font-size:.76rem;color:var(--text-2);line-height:1.6;margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--border)}
 .dr-res{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1rem;font-size:.8rem;margin:.3rem 0 .9rem}.dr-res b{font-family:'JetBrains Mono',monospace}
 .dr-ls{text-align:left;font-size:.82rem;background:var(--ac-s);border-radius:9px;padding:.7rem .9rem;margin:.4rem 0 1rem}.dr-ls ul{margin:.35rem 0 0;padding-left:1.1rem;line-height:1.7}.dr-ls a{color:var(--ac)}
+/* Exhibit in a question stem (app.js rich) */
+.exh{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.76rem;line-height:1.55;font-variant-ligatures:none;white-space:pre;overflow-x:auto;background:#f4f7fb;border:1px solid #d5dde8;border-left:3px solid #1B4F8A;border-radius:7px;padding:.6rem .75rem;margin:.55rem 0;color:#1A2E45}
+@media(max-width:560px){.exh{font-size:.68rem;padding:.5rem .6rem}}

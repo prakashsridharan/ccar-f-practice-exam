@@ -27,6 +27,9 @@ const EM=String.fromCharCode(0x2014),EN=String.fromCharCode(0x2013);
 // Markdown in the bank to the HTML the earlier Udemy files use. Text is escaped first.
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const html=s=>esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+// Exhibits (``` lines in a stem) become <pre>, which Udemy keeps; it strips tables.
+const stem=s=>s.map(p=>{const m=p.match(/^```\n([\s\S]*)\n```$/);return m?'<pre>'+esc(m[1])+'</pre>':'<p>'+html(p)+'</p>';});
+const stemHtml=s=>s.some(p=>p.startsWith('```'))?stem(s).join(''):s.map(html).join('<br><br>');
 const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
 const HEAD=['Question','Question Type'];for(let i=1;i<=6;i++)HEAD.push('Answer Option '+i,'Explanation '+i);HEAD.push('Correct Answers','Overall Explanation','Domain');
 const prefix=EXAM.code+((EXAM.blueprint&&EXAM.blueprint.guide)?'-v'+EXAM.blueprint.guide:'');
@@ -42,7 +45,7 @@ for(const t of tests){
     if(!nx||nx.length!==q.o.length){errs.push(id+': no option explanations');continue;}
     const correct=q.o.map((o,i)=>k.a.includes(o.l)?i+1:0).filter(Boolean);
     if(correct.length!==q.se)errs.push(id+': '+correct.length+' correct options for Select '+q.se);
-    const r=[q.stem.map(html).join('<br><br>'),q.se>1?'multi-select':'multiple-choice'];
+    const r=[stemHtml(q.stem),q.se>1?'multi-select':'multiple-choice'];
     for(let i=0;i<6;i++){r.push(q.o[i]?html(q.o[i].t):'',q.o[i]?html(nx[i]):'');}
     const ref=(refs[id]||'').split('|');
     // The link stays in the explanation for upload; tools/udemy-move-resources.browser.js then

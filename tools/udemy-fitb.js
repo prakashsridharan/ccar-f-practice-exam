@@ -20,7 +20,7 @@ const tests=JSON.parse(fs.readFileSync(path.join(fs.existsSync(path.join(dir,'te
 // Udemy shows plain text: drop Markdown emphasis and code ticks.
 const plain=s=>String(s).replace(/\*\*([^*]+)\*\*/g,'$1').replace(/`([^`]+)`/g,'$1');
 // The bank says "select Yes ... or No"; in Udemy the learner types the answer.
-const typed=s=>s.replace(/select Yes if/g,'type Yes if').replace(/, select Yes/g,', type Yes');
+const typed=s=>s.replace(/Select Yes for each/g,"Type Yes for each").replace(/select Yes if/g,'type Yes if').replace(/, select Yes/g,', type Yes');
 const out=[EXAM.code+' '+(EXAM.name.match(/\(Version [\d.]+\)/)||[''])[0]+' - Udemy "Fill in the blanks" items','',
   'One block per Yes/No or Match question. In Udemy: Add question, Fill in the blanks. Copy the lines between [STATEMENT]',
   'and [END STATEMENT] into Statement, and those between [EXPLANATION] and [END EXPLANATION] into Explanation, pasting',
@@ -33,7 +33,7 @@ for(const t of tests){
   if(!items.length)continue;
   out.push('='.repeat(72),t.title.toUpperCase()+' ('+items.length+' items)','='.repeat(72),'');
   for(const q of items){const k=keys[q.n],id=EXAM.idPrefix+q.n;n++;
-    const stem=typed(plain(q.stem.join(' ')));
+    const stem=typed(q.stem.some(s=>s.startsWith('```'))?q.stem.map(s=>s.startsWith('```')?s.replace(/^```\n|\n```$/g,''):plain(s)).join('\n\n'):plain(q.stem.join(' ')));
     const lines=[q.ty==='match'?stem+' Type the letter of the matching option in each blank.':stem,''];
     if(q.ty==='match'){q.o.forEach(o=>lines.push(o.l+'. '+plain(o.t)));lines.push('');}
     q.st.forEach((s,i)=>lines.push((i+1)+'. '+plain(s.t)+' __'+k.sa[i].v+'__'));

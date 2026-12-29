@@ -42,10 +42,13 @@ function parseQuestions(src,file){
   const cut=src.search(/^# Answer key/m);
   if(cut<0)throw new Error(file+': no "# Answer key" section');
   const qpart=src.slice(0,cut),kpart=src.slice(cut);
-  const qs=[];let domain=null,cur=null;
+  const qs=[];let domain=null,cur=null,fence=null;
   const flush=()=>{if(cur){qs.push(cur);cur=null;}};
   for(const raw of qpart.split('\n')){
     const l=raw.trim();
+    // Exhibit in a stem: the lines between ``` lines, kept as they are, as one stem item.
+    if(cur&&l==='```'){if(fence){cur.stem.push('```\n'+fence.join('\n')+'\n```');fence=null;}else fence=[];continue;}
+    if(fence){fence.push(raw.trimEnd());continue;}
     const dm=l.match(/^##\s+Domain\s+(\d+)/i);
     if(dm){flush();domain=+dm[1];continue;}
     const hm=l.match(/^\*\*Q(\d+)\.\*\*\s*(.*)$/);

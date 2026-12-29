@@ -342,5 +342,13 @@ ok('learning guide return point: Read lesson saves the view, #/back restores it 
  if(run('readBack()'))throw new Error('record not consumed');
  ctx.location.hash='#/back';run('routeFromHash()');if(run('view')!=='home')throw new Error('#/back with no record -> '+run('view'));
  run("PROG=freshProgress();saveProgress();st.pq=[];st.pdone=false;go('home')");});
+ok('exhibits: each ``` block in a stem renders as one <pre> with its line breaks, and the question line follows it',()=>{
+ const ids=run("BUILTIN.filter(q=>q.question.indexOf('```\\n')>=0).map(q=>q.id)");
+ [...ids].forEach(id=>{const want=[...run("BUILTIN.find(q=>q.id==='"+id+"').question").matchAll(/```\n([\s\S]*?)\n```/g)].map(m=>m[1]);
+  const parts=[].concat(run("rich(BUILTIN.find(q=>q.id==='"+id+"').question)")),pres=parts.filter(p=>p&&p.className==='exh');
+  if(pres.length!==want.length||pres.some((p,i)=>p.textContent!==want[i]))throw new Error(id+': exhibit text differs');
+  if(parts[parts.length-1]===pres[pres.length-1])throw new Error(id+': nothing after the exhibit');
+  if(parts.some(p=>typeof p==='string'&&p.indexOf('```')>=0))throw new Error(id+': stray fence');});
+ console.log('     '+ids.length+' question(s) with an exhibit');});
 if(dumpI>0)fs.writeFileSync(process.argv[dumpI+1],JSON.stringify(run('({EX,WEIGHTS,DM,BUILTIN:BUILTIN.map(q=>({...q,difficulty:undefined,objective:undefined})).sort((a,b)=>a.id<b.id?-1:1),BS})')));
 console.log((fail?fail+' FAILED':'ALL PASS')+'  ['+run('EX.code')+', '+run('allQ().length')+' questions]');process.exit(fail?1:0);
