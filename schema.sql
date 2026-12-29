@@ -932,3 +932,94 @@ RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, auth
 $$;
 REVOKE ALL ON FUNCTION account_list() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION account_list() TO anon, authenticated;
+
+-- ============================================
+-- 11. FEEDBACK CONVERSATIONS (2026-12-29)
+-- The admin answers feedback from /admin/ > Feedback and the sender can write back, without an email
+-- address: the thread belongs to the browser that sent the feedback (feedback.vid, a random 96-bit code
+-- known only to that browser and the admin). No table access through the API; the functions below check
+-- the browser ID or is_admin(). A visitor can write only in a thread the admin has answered, and at most
+-- 5 messages in a row. Needs section 6. Safe to re-run.
+-- ============================================
+CREATE TABLE IF NOT EXISTS feedback_msgs (
+  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  feedback_id BIGINT NOT NULL REFERENCES feedback(id) ON DELETE CASCADE,
+  from_admin  BOOLEAN NOT NULL,
+  body        TEXT NOT NULL CHECK (char_length(btrim(body)) BETWEEN 1 AND 2000),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  seen_at     TIMESTAMPTZ            -- admin messages only: when the visitor opened the thread
+);
+CREATE INDEX IF NOT EXISTS feedback_msgs_fb_idx ON feedback_msgs (feedback_id, id);
+ALTER TABLE feedback_msgs ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON feedback_msgs FROM anon, authenticated;
+
+-- Visitor: how many of the admin's messages this browser has not opened yet (the Feedback button's label).
+CREATE OR REPLACE FUNCTION feedback_unread(p_vid TEXT)
+RETURNS INT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN p_vid ~ '^[0-9a-f]{24}$' THEN (
+    SELECT count(*)::int FROM feedback_msgs m JOIN feedback f ON f.id = m.feedback_id
+    WHERE f.vid = p_vid AND m.from_admin AND m.seen_at IS NULL) ELSE 0 END;
+$$;
+-- Visitor: this browser's answered feedback with all messages; p_seen marks the answers as seen.
+CREATE OR REPLACE FUNCTION feedback_threads(p_vid TEXT, p_seen BOOLEAN DEFAULT FALSE)
+RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF p_vid IS NULL OR p_vid !~ '^[0-9a-f]{24}$' THEN RETURN '[]'::json; END IF;
+  IF p_seen THEN
+    UPDATE feedback_msgs m SET seen_at = now() FROM feedback f
+    WHERE f.id = m.feedback_id AND f.vid = p_vid AND m.from_admin AND m.seen_at IS NULL;
+  END IF;
+  RETURN COALESCE((SELECT json_agg(json_build_object('id', t.id, 'at', t.created_at, 'area', t.area, 'message', t.message, 'msgs', t.msgs) ORDER BY t.last DESC)
+    FROM (SELECT f.id, f.created_at, f.area, f.message, max(m.id) AS last,
+            json_agg(json_build_object('id', m.id, 'admin', m.from_admin, 'body', m.body, 'at', m.created_at) ORDER BY m.id) AS msgs
+          FROM feedback f JOIN feedback_msgs m ON m.feedback_id = f.id
+          WHERE f.vid = p_vid GROUP BY f.id ORDER BY max(m.id) DESC LIMIT 20) t), '[]'::json);
+END;
+$$;
+-- Visitor: write back. 'ok', 'wait' (5 in a row without an answer) or 'no'. Puts the item back under New.
+CREATE OR REPLACE FUNCTION feedback_say(p_vid TEXT, p_id BIGINT, p_body TEXT)
+RETURNS TEXT LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE last_admin BIGINT;
+BEGIN
+  IF p_vid IS NULL OR p_vid !~ '^[0-9a-f]{24}$' OR char_length(btrim(COALESCE(p_body,''))) NOT BETWEEN 1 AND 2000 THEN RETURN 'no'; END IF;
+  -- The row lock makes parallel requests queue, so the limit below holds.
+  PERFORM 1 FROM feedback WHERE id = p_id AND vid = p_vid FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'no'; END IF;
+  SELECT max(id) INTO last_admin FROM feedback_msgs WHERE feedback_id = p_id AND from_admin;
+  IF last_admin IS NULL THEN RETURN 'no'; END IF;
+  IF (SELECT count(*) FROM feedback_msgs WHERE feedback_id = p_id AND id > last_admin) >= 5 THEN RETURN 'wait'; END IF;
+  INSERT INTO feedback_msgs (feedback_id, from_admin, body) VALUES (p_id, FALSE, btrim(p_body));
+  UPDATE feedback SET status = 'new' WHERE id = p_id;
+  RETURN 'ok';
+END;
+$$;
+-- Admin panel: answer an item. It moves to done and comes back as new when the visitor writes again.
+CREATE OR REPLACE FUNCTION feedback_reply(p_id BIGINT, p_body TEXT)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT is_admin() OR char_length(btrim(COALESCE(p_body,''))) NOT BETWEEN 1 AND 2000 THEN RETURN FALSE; END IF;
+  UPDATE feedback SET status = 'done' WHERE id = p_id AND vid ~ '^[0-9a-f]{24}$';
+  IF NOT FOUND THEN RETURN FALSE; END IF;
+  INSERT INTO feedback_msgs (feedback_id, from_admin, body) VALUES (p_id, TRUE, btrim(p_body));
+  RETURN TRUE;
+END;
+$$;
+-- feedback_list (section 6) with each item's messages.
+CREATE OR REPLACE FUNCTION feedback_list(p_days INT DEFAULT 365)
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN is_admin() THEN COALESCE((
+    SELECT json_agg(f ORDER BY f.created_at DESC) FROM (
+      SELECT x.id, x.created_at, x.path, x.page_title, x.area, x.rating, x.category, x.message, x.email, x.status, x.quote,
+             x.vid, x.is_test,
+             CASE WHEN x.vid = '' THEN 0 ELSE (SELECT count(*) FROM feedback y WHERE y.vid = x.vid AND NOT y.is_test) END AS vid_rows,
+             CASE WHEN x.vid = '' THEN 0 ELSE (SELECT count(DISTINCT (v.visited_at AT TIME ZONE 'Asia/Kolkata')::date) FROM visits v WHERE v.vid = x.vid) END AS vid_days,
+             COALESCE((SELECT json_agg(json_build_object('id', m.id, 'admin', m.from_admin, 'body', m.body, 'at', m.created_at, 'seen', m.seen_at) ORDER BY m.id)
+               FROM feedback_msgs m WHERE m.feedback_id = x.id), '[]'::json) AS msgs
+      FROM feedback x WHERE x.created_at > now() - make_interval(days => p_days)
+      ORDER BY x.created_at DESC LIMIT 500) f), '[]'::json) END;
+$$;
+GRANT EXECUTE ON FUNCTION feedback_unread(TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION feedback_threads(TEXT, BOOLEAN) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION feedback_say(TEXT, BIGINT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION feedback_reply(BIGINT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION feedback_list(INT) TO anon, authenticated;

@@ -10,6 +10,9 @@
 // With quick and Good, "What helped most?" choices (HELP) appear instead: '(Rating only, <test>; helped: <x>)'
 // or '<test>: [Helped: <x>] <text>'. Each row carries the anonymous browser ID ('cp-vid', as in visits), so the
 // admin list can show repeat visitors and flag the admin's own browsers as tests (schema.sql section 6).
+// Conversations (schema.sql section 11): the admin can answer from /admin/, and the answer shows only in the
+// browser that sent the feedback. site.js turns the button into "You have a reply" and opens CPFeedback.thread(),
+// where the sender can write back. No email is needed or sent.
 (function(){
   var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/feedback',
     K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
@@ -38,6 +41,47 @@
   // The anonymous browser ID that site.js creates ('cp-vid'); '' if there is none.
   function vid(){try{var v=localStorage.getItem('cp-vid');return v&&/^[0-9a-f]{24}$/.test(v)?v:'';}catch(e){return '';}}
   function post(row){return fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});}
+  function call(fn,a){return fetch(U.replace(/feedback$/,'rpc/')+fn,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(a)})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+  // Only a browser that has sent feedback can have conversations, so nobody else makes the request.
+  function threads(seen){var s=0;try{s=+localStorage.getItem(LAST)||0;}catch(e){}var v=vid();
+    return v&&s?call('feedback_threads',{p_vid:v,p_seen:!!seen}).then(function(l){return Array.isArray(l)?l:[];}):Promise.resolve([]);}
+  function when(s){var d=new Date(s);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});}
+  function shell(title,kid){var box=el('dialog',{'class':'fb-d','aria-labelledby':'fb-t'},[
+      el('div',{'class':'fb-hd'},[el('h2',{id:'fb-t',text:title}),el('button',{type:'button','class':'fb-x','aria-label':'Close',text:'×'})]),kid]);
+    box.querySelector('.fb-x').addEventListener('click',function(){box.close();});
+    box.addEventListener('click',function(e){if(e.target===box)box.close();});
+    document.body.appendChild(box);return box;}
+  // The conversation view. All text goes in through textContent. While it is open it looks for new messages
+  // every 20 seconds and adds them without touching a half-written reply.
+  function buildThread(){
+    var list=el('div',{'class':'fb-tl'}),st=el('p',{'class':'fb-st',role:'status','aria-live':'polite',text:'Loading...'}),
+      more=el('button',{type:'button','class':'fb-cancel',text:'Send new feedback'}),
+      box=shell('Your conversations',el('div',{'class':'fb-f'},[list,st,
+        el('p',{'class':'fb-pv',text:'These messages are shown only in this browser. Clearing this site’s data removes your access to them.'}),el('div',{'class':'fb-acts'},[more])])),
+      cards={},timer=null;
+    more.addEventListener('click',function(){api.open();});
+    function bubble(m){return el('div',{'class':'fb-b'+(m.admin?' ad':'')},[el('div',{'class':'fb-bw',text:(m.admin?'CertPrep':'You')+' · '+when(m.at)}),el('p',{text:m.body})]);}
+    function card(t){
+      var log=el('div',{'class':'fb-log'}),ta=el('textarea',{rows:'2',maxlength:'2000','aria-label':'Your reply',placeholder:'Write a reply'}),
+        b=el('button',{type:'submit','class':'fb-send',text:'Send'}),s=el('p',{'class':'fb-st',role:'status','aria-live':'polite'}),
+        f=el('form',{'class':'fb-say'},[ta,b]),c={n:0,log:log,root:el('section',{'class':'fb-th'},[
+          el('p',{'class':'fb-where',text:'Your feedback'+(t.area?' about '+t.area:'')}),log,f,s])};
+      log.appendChild(bubble({body:t.message,at:t.at}));
+      f.addEventListener('submit',function(e){e.preventDefault();var x=ta.value.trim();if(!x||b.disabled)return;
+        b.disabled=true;s.className='fb-st';s.textContent='Sending...';
+        call('feedback_say',{p_vid:vid(),p_id:t.id,p_body:x}).then(function(r){b.disabled=false;
+          if(r==='ok'){ta.value='';s.textContent='Sent. Any answer will appear here.';return load();}
+          s.classList.add('err');s.textContent=r==='wait'?'You have sent several messages. Please wait for our answer before sending more.':'This conversation is no longer available.';
+        }).catch(function(){b.disabled=false;s.classList.add('err');s.textContent='Sorry, it could not be sent right now. Please try again.';});});
+      return c;}
+    function load(){return threads(true).then(function(l){st.textContent=l.length?'':'No replies yet.';st.className='fb-st';
+        if(window.cpFbRead)window.cpFbRead();
+        l.forEach(function(t){var c=cards[t.id];if(!c){c=cards[t.id]=card(t);list.appendChild(c.root);}
+          if(t.msgs.length>c.n){t.msgs.slice(c.n).forEach(function(m){c.log.appendChild(bubble(m));});c.n=t.msgs.length;c.log.scrollTop=c.log.scrollHeight;}});})
+      .catch(function(){if(!list.firstChild){st.className='fb-st err';st.textContent='Your messages could not be loaded right now. Please try again later.';}});}
+    box.addEventListener('close',function(){clearInterval(timer);});
+    timer=setInterval(function(){if(!document.hidden)load();},20000);load();return box;}
   function build(o){
     o=o||{};var w=where(),sent=false;if(o.cat)w.cat=o.cat;
     var rating=el('div',{'class':'fb-rate',role:'radiogroup','aria-label':'How was it?'});
@@ -70,12 +114,14 @@
     var quoteWrap=el('label',{'for':'fb-quote','class':'fb-pv',hidden:'',style:'display:flex;gap:.45rem;align-items:flex-start;color:#1A2E45;font-size:.8rem;cursor:pointer'},[quote,el('span',{text:'OK to show this comment on the site (without your name or email)'})]);
     function showQuote(){var on=msg.value.trim().length>=3;quoteWrap.hidden=!on;if(on)quoteWrap.style.display='flex';else{quoteWrap.style.display='none';quote.checked=false;}}
     msg.addEventListener('input',showQuote);showQuote();
-    var mail=el('input',{id:'fb-mail',name:'email',type:'email',maxlength:'200',autocomplete:'email',placeholder:'Only if you would like a reply'});
+    var mail=el('input',{id:'fb-mail',name:'email',type:'email',maxlength:'200',autocomplete:'email',placeholder:'Only if you would like a reply by email'});
     // Bots fill every field; people never see this one.
     var trap=el('input',{name:'website',type:'text',tabindex:'-1',autocomplete:'off','class':'fb-hp','aria-hidden':'true'});
     var note=el('p',{'class':'fb-st',role:'status','aria-live':'polite'});
     var send=el('button',{type:'submit','class':'fb-send',text:'Send feedback'});
-    var form=el('form',{'class':'fb-f',novalidate:''},[
+    var past=el('button',{type:'button','class':'fb-past',hidden:''});past.addEventListener('click',function(){api.thread();});
+    threads(false).then(function(l){if(l.length){past.textContent='Open your conversations ('+l.length+')';past.hidden=false;}}).catch(function(){});
+    var form=el('form',{'class':'fb-f',novalidate:''},[past,
       el('p',{'class':'fb-where',text:'About: '+w.area+(o.about?' · '+o.about:document.title?' · '+document.title.split(' - ')[0]:'')}),
       el('div',{'class':'fb-l',text:'How was it? (optional)'}),rating,whyWrap,helpWrap,
       el('label',{'class':'fb-l','for':'fb-cat',text:'What is it about?'}),cat,
@@ -112,15 +158,14 @@
     function done(){form.hidden=true;
       var thanks=el('div',{'class':'fb-ok'},[el('p',{'class':'fb-okt',text:'Thank you. Your feedback has been sent.'}),
         el('p',{text:mail.value?'We will reply to '+mail.value.trim()+' if there is something to follow up.':'We read every message and use it to improve the guides and tests.'}),
+        el('p',{text:vid()?'If we have an answer or a question for you, the Feedback button in this browser will say “You have a reply”.':''}),
         el('button',{type:'button','class':'fb-send',text:'Close'})]);
       thanks.querySelector('button').addEventListener('click',close);box.appendChild(thanks);}
     document.body.appendChild(box);return box;
   }
-  window.CPFeedback={open:function(o){
-    // A fresh form each time, so the page context and the thank-you state are current.
-    if(dlg&&dlg.parentNode)dlg.parentNode.removeChild(dlg);
-    dlg=build(o);
-    if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
-    var m=dlg.querySelector('#fb-msg');if(m)m.focus();
-  }};
+  // A fresh dialog each time, so the page context and the thank-you state are current.
+  function show(make){if(dlg){if(dlg.open&&dlg.close)dlg.close();if(dlg.parentNode)dlg.parentNode.removeChild(dlg);}
+    dlg=make();if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');}
+  var api=window.CPFeedback={open:function(o){show(function(){return build(o);});var m=dlg.querySelector('#fb-msg');if(m)m.focus();},
+    thread:function(){show(buildThread);}};
 })();

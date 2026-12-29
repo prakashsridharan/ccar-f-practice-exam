@@ -96,34 +96,53 @@
   function who(f){if(f.is_test)return ' · Test (your browser)';if(!f.vid)return '';
     var r=+f.vid_rows||0,d=+f.vid_days||0;return ' · Visitor '+f.vid.slice(0,6)+(r>1?', '+r+' ratings':'')+(d>1?', visited on '+d+' days':'');}
   function badge(){var n=FB?newCount():0,b=$('ap-fbn');if(b){b.textContent=n?String(n):'';b.hidden=!n;}put('ov-fb',FB?n:null);$('fb-n').textContent=FB?'('+n+' new)':'';}
+  // The conversation with the sender (schema.sql section 11). It reaches the browser that sent the feedback,
+  // so an item without a browser ID can only be answered by email. A half-written answer survives a redraw.
+  function talk(f){var w=document.createElement('div');w.className='adm-tk';
+    (f.msgs||[]).forEach(function(m){var d=document.createElement('div'),h=document.createElement('div'),p=document.createElement('p');
+      d.className='fb-b'+(m.admin?' ad':'');h.className='fb-bw';p.textContent=m.body;
+      h.textContent=(m.admin?'You':'Visitor')+' · '+new Date(m.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(m.admin?(m.seen?' · Seen '+new Date(m.seen).toLocaleDateString(undefined,{day:'numeric',month:'short'}):' · Not seen yet'):'');
+      d.appendChild(h);d.appendChild(p);w.appendChild(d);});
+    if(f._open){var fm=document.createElement('form'),ta=document.createElement('textarea'),b=document.createElement('button'),s=document.createElement('p');
+      fm.className='fb-say';ta.rows=3;ta.maxLength=2000;ta.value=f._draft||'';ta.placeholder='Shown to this visitor when they next open the site in the same browser';ta.setAttribute('aria-label','Reply to this visitor');
+      ta.addEventListener('input',function(){f._draft=ta.value;});b.type='submit';b.className='fb-send';b.textContent='Send';s.className='fb-st';s.setAttribute('role','status');
+      fm.appendChild(ta);fm.appendChild(b);w.appendChild(fm);w.appendChild(s);
+      fm.addEventListener('submit',function(e){e.preventDefault();var x=ta.value.trim();if(!x||b.disabled)return;b.disabled=true;s.textContent='Sending...';
+        rpc('feedback_reply',{p_id:f.id,p_body:x}).then(function(ok){if(!ok)throw 0;
+          f.msgs=(f.msgs||[]).concat({admin:true,body:x,at:new Date().toISOString(),seen:null});f._open=false;f._draft='';f.status='done';drawFb();
+        }).catch(function(){b.disabled=false;s.classList.add('err');s.textContent='Not sent. Try again.';});});}
+    return w;}
   function drawFb(){var box=$('fb-list');box.textContent='';badge();
     if(!FB){box.textContent='Not available. Run section 6 of schema.sql in Supabase if this is new.';return;}
-    var rows=FB.filter(function(f){return fbFilter==='all'||(f.status==='new'&&!f.is_test);});
-    if(!rows.length){box.textContent=fbFilter==='new'?'No new feedback.':'No feedback yet.';return;}
-    rows.forEach(function(f){var it=document.createElement('div');it.className='adm-fi'+(f.status==='done'||f.is_test?' done':'');
+    var rows=FB.filter(function(f){return fbFilter==='all'||(fbFilter==='talk'?(f.msgs||[]).length>0:f.status==='new'&&!f.is_test);});
+    if(!rows.length){box.textContent=fbFilter==='new'?'No new feedback.':fbFilter==='talk'?'No conversations yet. Use Reply on an item to start one.':'No feedback yet.';return;}
+    rows.forEach(function(f){var it=document.createElement('div');it.className='adm-fi'+((f.status==='done'||f.is_test)&&!f._open?' done':'');
       var meta=document.createElement('div');meta.className='adm-fm';
       var a=document.createElement('a');a.href=f.path||'/';a.target='_blank';a.rel='noopener';a.textContent=f.area||f.path||'page';
       meta.appendChild(document.createTextNode(String(f.created_at||'').replace('T',' ').slice(0,16)+' · '));meta.appendChild(a);
       meta.appendChild(document.createTextNode(' · '+(CAT[f.category]||f.category)+(f.rating?' · '+RATE[f.rating]:'')+(f.quote?' · OK to quote':'')+who(f)));
       var m=document.createElement('p');m.className='adm-fx';m.textContent=f.message;
       var foot=document.createElement('div');foot.className='adm-ff';
-      if(f.email){var e=document.createElement('a');e.href='mailto:'+f.email+'?subject='+encodeURIComponent('Re: your CertPrep feedback');e.textContent='Reply to '+f.email;foot.appendChild(e);}
+      if(f.email){var e=document.createElement('a');e.href='mailto:'+f.email+'?subject='+encodeURIComponent('Re: your CertPrep feedback');e.textContent='Email '+f.email;foot.appendChild(e);}
       if(f.page_title){var t=document.createElement('span');t.textContent=f.page_title;foot.appendChild(t);}
       var b=document.createElement('button');b.type='button';b.className='adm-fd';b.textContent=f.status==='done'?'Mark as new':'Mark done';
       b.addEventListener('click',function(){var to=f.status==='done'?'new':'done';b.disabled=true;
         rpc('feedback_set_status',{p_id:f.id,p_status:to}).then(function(ok){if(ok)f.status=to;drawFb();},function(){b.disabled=false;});});
       foot.appendChild(b);
+      if(f.msgs){var rb=document.createElement('button');rb.type='button';rb.className='adm-fd';rb.textContent=f._open?'Close reply':'Reply';
+        if(!f.vid){rb.disabled=true;rb.title='Sent before 21 December 2026 or without a browser ID, so a reply cannot reach the sender';}
+        rb.addEventListener('click',function(){f._open=!f._open;drawFb();if(f._open){var t=$('fb-i'+f.id).querySelector('textarea');if(t)t.focus();}});foot.appendChild(rb);}
       if('is_test' in f){var tb=document.createElement('button');tb.type='button';tb.className='adm-fd';tb.textContent=f.is_test?'Not a test':'Mark as test';
         tb.addEventListener('click',function(){var to=!f.is_test;tb.disabled=true;
           rpc('feedback_set_test',{p_id:f.id,p_test:to}).then(function(ok){if(ok)f.is_test=to;drawFb();},function(){tb.disabled=false;});});
         foot.appendChild(tb);}
-      it.appendChild(meta);it.appendChild(m);it.appendChild(foot);box.appendChild(it);});}
+      it.appendChild(meta);it.appendChild(m);it.id='fb-i'+f.id;if((f.msgs||[]).length||f._open)it.appendChild(talk(f));it.appendChild(foot);box.appendChild(it);});}
   document.querySelectorAll('.adm-fbf[data-f]').forEach(function(b){b.addEventListener('click',function(){fbFilter=b.getAttribute('data-f');
     document.querySelectorAll('.adm-fbf[data-f]').forEach(function(x){x.classList.toggle('on',x===b);});drawFb();});});
   $('fb-csv').addEventListener('click',function(){if(!FB||!FB.length)return;
-    var cols=['created_at','status','area','path','page_title','category','rating','message','email','quote','vid','is_test','vid_rows','vid_days'];
+    var cols=['created_at','status','area','path','page_title','category','rating','message','email','quote','vid','is_test','vid_rows','vid_days','conversation'];
     var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';};
-    var csv=[cols.join(',')].concat(FB.map(function(f){return cols.map(function(c){return q(f[c]);}).join(',');})).join('\n');
+    var csv=[cols.join(',')].concat(FB.map(function(f){return cols.map(function(c){return q(c==='conversation'?(f.msgs||[]).map(function(m){return (m.admin?'Admin: ':'Visitor: ')+m.body;}).join('\n'):f[c]);}).join(',');})).join('\n');
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='certprep-feedback-'+new Date().toISOString().slice(0,10)+'.csv';
     document.body.appendChild(a);a.click();a.remove();});
   // The Overview cards open their tab.

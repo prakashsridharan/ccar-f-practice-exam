@@ -167,18 +167,29 @@
   // data-fb-cat, data-fb-about and data-fb-hint preset the form (the results screen's "Was this helpful?").
   (function(){
     var me=document.querySelector('script[src*="/site.js"]'),v=(String(me&&me.getAttribute('src')||'').split('?v=')[1]||''),loading=null;
+    var unread=false;
+    // o presets the form; 'thread' opens the conversations instead.
+    function run(o){if(o==='thread')window.CPFeedback.thread();else window.CPFeedback.open(o);}
     function open(o){
-      o=o&&o.nodeType===undefined&&!o.target?o:undefined;
-      if(window.CPFeedback){window.CPFeedback.open(o);return;}
+      if(window.CPFeedback){run(o);return;}
       if(loading)return;
       loading=true;var s=document.createElement('script');s.src='/feedback.js?v='+v;
-      s.onload=function(){loading=null;if(window.CPFeedback)window.CPFeedback.open(o);};
+      s.onload=function(){loading=null;if(window.CPFeedback)run(o);};
       s.onerror=function(){loading=null;location.href='mailto:contact@pratechlabs.com?subject='+encodeURIComponent('CertPrep feedback: '+location.pathname);};
       document.head.appendChild(s);
     }
     var b=document.createElement('button');b.type='button';b.className='fb-tab';b.setAttribute('aria-label','Send feedback');
     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><span>Feedback</span>';
-    b.addEventListener('click',function(){open();});document.body.appendChild(b);
+    b.addEventListener('click',function(){open(unread?'thread':undefined);});document.body.appendChild(b);
+    // An answer to feedback sent from this browser (schema.sql section 11) turns the button into
+    // "You have a reply". Only browsers that have sent feedback ('cp-fb-at') ask.
+    function mark(n){unread=n>0;b.classList.toggle('on',unread);b.querySelector('span').textContent=unread?'You have a reply':'Feedback';b.setAttribute('aria-label',unread?'You have a reply to your feedback':'Send feedback');}
+    window.cpFbRead=function(){mark(0);};
+    (function(){var id='',sent=0;try{id=localStorage.getItem('cp-vid')||'';sent=+localStorage.getItem('cp-fb-at')||0;}catch(e){}
+      if(!sent||!/^[0-9a-f]{24}$/.test(id)||!window.fetch)return;
+      var K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik';
+      fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/feedback_unread',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_vid:id})})
+        .then(function(r){return r.ok?r.json():0;}).then(function(n){if(+n>0)mark(+n);}).catch(function(){});})();
     document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-fb]');if(t){e.preventDefault();closeAll();var d=t.dataset||{};open({rating:d.fbRating,cat:d.fbCat,about:d.fbAbout,quick:!!d.fbRating,placeholder:d.fbHint});}});
   })();
 

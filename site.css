@@ -243,3 +243,17 @@ button.sh-a{background:none;border:0;font-family:inherit}
 .ac-f .cpn-opt[hidden]{display:none}
 .ac-f .cpn-opt input{flex:none;width:1.05rem;min-height:0;height:1.05rem;margin:.1rem 0 0;padding:0}
 .cpn-who[hidden],.ac-l[hidden],.ac-f [hidden]{display:none}
+/* Feedback conversations (feedback.js, admin.js) */
+.fb-tab.on{background:#C0522A}.fb-tab.on span{display:inline!important}
+.fb-past{border:0;background:#D6EAF8;color:#1B4F8A;font:600 .8rem Inter,system-ui,sans-serif;padding:.5rem .7rem;border-radius:8px;cursor:pointer;width:100%;text-align:left;margin-bottom:.7rem}
+.fb-past[hidden]{display:none}
+.fb-th{border-bottom:1px solid #dce1e8;padding-bottom:.6rem;margin-bottom:.9rem}
+.fb-log{max-height:46vh;overflow-y:auto}
+.fb-b{max-width:88%;width:fit-content;background:#f1f4f8;border-radius:10px;padding:.45rem .7rem;margin:0 0 .5rem auto}
+.fb-b.ad{background:#D6EAF8;margin-left:0}
+.adm-tk .fb-b{margin-left:0}.adm-tk .fb-b.ad{margin-left:auto}
+.fb-b p{margin:.1rem 0 0;font-size:.86rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.fb-bw{font-size:.7rem;color:#5b6475}
+.fb-say{display:flex;gap:.5rem;align-items:flex-end;margin-top:.5rem}
+.fb-say textarea{flex:1;box-sizing:border-box;min-height:2.6rem;font:400 .86rem/1.45 Inter,system-ui,sans-serif;padding:.5rem .6rem;border:1px solid #dce1e8;border-radius:8px;resize:vertical}
+.adm-tk{margin:.6rem 0}
