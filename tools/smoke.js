@@ -354,7 +354,7 @@ ok('shared scenarios: only published ones ship, shown with their question, kept 
  const one=run('BUILTIN.find(q=>q.type==="single").id');run("st.sel={'"+one+"':['A','B','C']};st.sub={'"+one+"':true};fitSaved()");if(run("st.sel['"+one+"']")||run("st.sub['"+one+"']"))throw new Error('saved answer of another type kept');
  run("st.sel={};st.sub={};PROG=freshProgress();saveProgress();go('home')");});
 ok('a rewritten test starts fresh: nothing saved for its old version is used, other tests keep theirs, new answers are kept',()=>{
- const was=run('FIXED[0].v'),two=run('FIXED.length>1');
+ const was=run('FIXED[0].v'),two=run('FIXED.length>1'),was2=two?run('FIXED[1].v'):null;if(two)run('FIXED[1].v=undefined');
  run("PROG=freshProgress();FIXED[0].v=undefined;var A=FIXED[0].ids[0],B=FIXED.length>1?FIXED[1].ids[0]:null;recordResult({id:A},true);if(B)recordResult({id:B},true);PROG.study={1:{sel:{[A]:['A']},sub:[A],rev:[],as:0,y:0}};if(B)PROG.study[2]={sel:{[B]:['A']},sub:[B],rev:[],as:0,y:0};PROG.attempts=[{t:1,d:'2026-01-01',c:1,n:2,ds:{},wrong:[],flag:[]}];PROG.cur={t:1,ids:[A],pi:0,psec:9,sel:{[A]:['A']},flag:[]};saveProgress();PROG=loadProgress()");
  if(!run('PROG.cur&&PROG.ql[A]&&studyStats(1)&&attemptsFor(1).length'))throw new Error('version 1 progress was lost');
  run("FIXED[0].v=9;PROG=loadProgress()");
@@ -363,7 +363,7 @@ ok('a rewritten test starts fresh: nothing saved for its old version is used, ot
  run("PROG.ql={};PROG.study={};PROG.attempts=[];PROG.cur=null;startStudy(1);loadStudy(1);if(Object.keys(st.sel).length)throw new Error('study not empty');startPractice(1);saveCur();recordResult({id:A},true);saveProgress();PROG=loadProgress()");
  if(!run('PROG.cur&&PROG.ql[A]&&PROG.ql[A][2]===9'))throw new Error('new version progress was dropped');
  run("submitPractice();saveProgress();PROG=loadProgress()");if(run('attemptsFor(1).length')!==1||run('Object.keys(qlFromProgress(PROG)).filter(id=>FIXED[0].ids.includes(id)).some(id=>qlFromProgress(PROG)[id][2]!==9)'))throw new Error('new score not kept');
- run("FIXED[0].v="+JSON.stringify(was)+";clearInterval(timerInt);PROG=freshProgress();saveProgress();st.pq=[];st.pdone=false;st.sel={};st.sub={};go('home')");});
+ if(two)run('FIXED[1].v='+JSON.stringify(was2));run("FIXED[0].v="+JSON.stringify(was)+";clearInterval(timerInt);PROG=freshProgress();saveProgress();st.pq=[];st.pdone=false;st.sel={};st.sub={};go('home')");});
 ok('exhibits: each ``` block in a stem renders as one <pre> with its line breaks, and the question line follows it',()=>{
  const ids=run("BUILTIN.filter(q=>q.question.indexOf('```\\n')>=0).map(q=>q.id)");
  [...ids].forEach(id=>{const want=[...run("BUILTIN.find(q=>q.id==='"+id+"').question").matchAll(/```\n([\s\S]*?)\n```/g)].map(m=>m[1]);
