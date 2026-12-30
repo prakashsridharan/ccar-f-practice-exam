@@ -266,3 +266,5 @@ a.ab-b:hover{border-color:#1B4F8A}
 #ms-body{resize:vertical}#ms-pv{border:1px solid var(--border);border-radius:9px;overflow:hidden;margin:.3rem 0 .8rem}#ms-pv .sm-bar{border:0}
 .ms-i{border:1px solid var(--border);border-radius:9px;background:#fff;padding:.7rem .8rem;margin-bottom:.5rem;font-size:.86rem}.ms-i p{margin:.35rem 0 .5rem;overflow-wrap:anywhere}
 .ms-m{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;font-size:.76rem;color:var(--text-2)}
+/* Backups tab */
+#ov-bk{font-size:1.05rem}#ov-bk.late{color:#C0522A}#bk-tbl{overflow-x:auto}.ap #bk-tbl td:nth-child(5){white-space:normal;min-width:12rem;font-family:inherit}

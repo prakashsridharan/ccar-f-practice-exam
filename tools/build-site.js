@@ -309,7 +309,7 @@ fs.writeFileSync(path.join(ROOT,'privacy','index.html'),privHtml);
 // database's is_admin() checks, not by hiding the page. Each exam also has a small #admin popup
 // (every published question on one page, and the visit numbers).
 const stat=(id,label,go)=>'<div class="adm-stat'+(go?' ap-go" data-go="'+go+'" role="button" tabindex="0':'')+'"><b id="'+id+'">-</b><span>'+label+'</span></div>';
-const admTabs=[['overview','Overview'],['feedback','Feedback'],['messages','Messages'],['traffic','Traffic'],['coupons','Users and coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams'],['updates','Updates']];
+const admTabs=[['overview','Overview'],['feedback','Feedback'],['messages','Messages'],['traffic','Traffic'],['coupons','Users and coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams'],['backups','Backups'],['updates','Updates']];
 const admHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -333,7 +333,7 @@ const admHtml=`<!DOCTYPE html>
   <div id="ap-body" hidden>
     <div class="ap-tabs" role="tablist">${admTabs.map(([k,l])=>'<button type="button" class="ap-tab" role="tab" data-t="'+k+'">'+l+(k==='feedback'?' <span class="ap-n" id="ap-fbn" hidden></span>':'')+'</button>').join('')}</div>
     <section class="ap-pane" data-t="overview">
-      <div class="adm-stats ap-s4">${stat('ov-v_today','Visitors today (IST)','traffic')}${stat('ov-v_7d','Visitors, 7 days','traffic')}${stat('ov-v_30d','Visitors, 30 days','traffic')}${stat('ov-today','Visits today (IST)','traffic')}${stat('ov-fb','New feedback','feedback')}${stat('ov-uc_today','Course clicks today','courses')}${stat('ov-uc_clicks','Course clicks, 90 days','courses')}${stat('ov-accounts','Accounts','accounts')}${stat('ov-new_7d','New accounts, 7 days','accounts')}</div>
+      <div class="adm-stats ap-s4">${stat('ov-v_today','Visitors today (IST)','traffic')}${stat('ov-v_7d','Visitors, 7 days','traffic')}${stat('ov-v_30d','Visitors, 30 days','traffic')}${stat('ov-today','Visits today (IST)','traffic')}${stat('ov-fb','New feedback','feedback')}${stat('ov-uc_today','Course clicks today','courses')}${stat('ov-uc_clicks','Course clicks, 90 days','courses')}${stat('ov-accounts','Accounts','accounts')}${stat('ov-new_7d','New accounts, 7 days','accounts')}${stat('ov-bk','Last good backup','backups')}</div>
       <p class="adm-note">Select a number to open its tab. Visits and clicks leave out crawlers and admins.</p>
     </section>
     <section class="ap-pane" data-t="feedback" hidden>
@@ -429,6 +429,12 @@ const admHtml=`<!DOCTYPE html>
       <h2>Exam admin</h2>
       ${liveExams.map(x=>'<a class="adm-ex" href="'+esc(x.path)+'#admin"><b>'+esc(x.code)+'</b><span>'+esc(x.name)+(x.version?' ('+esc(x.version)+')':'')+' admin &rarr;</span></a>').join('\n      ')}
       <p class="adm-note">Each exam has its own admin panel: browse every published question on one page, and see the visit numbers. Questions are changed in the content repo. It opens only for an admin account.</p>
+    </section>
+    <section class="ap-pane" data-t="backups" hidden>
+      <h2>Database backups</h2>
+      <p class="cpa-st" id="bk-st" role="status">Loading...</p>
+      <div class="ap-scroll" id="bk-tbl"></div>
+      <p class="adm-note">The database is copied and encrypted every week, early on Sunday in India. GitHub keeps each file for 35 days. <a id="bk-run" target="_blank" rel="noopener" hidden>Open the latest run on GitHub</a></p>
     </section>
     <section class="ap-pane" data-t="updates" hidden>
       <h2>Site updates</h2>

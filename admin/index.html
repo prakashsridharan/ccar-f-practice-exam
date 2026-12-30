@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/hub.css?v=a7d31df7">
+<link rel="stylesheet" href="/hub.css?v=34ae0e24">
 <link rel="stylesheet" href="/site.css?v=20261230b">
 </head>
 <body>
@@ -30,9 +30,9 @@
   <h1 class="ap-h">Admin</h1>
   <div class="adm-gate" id="ap-gate"><p id="ap-gm">Checking access...</p><button type="button" class="adm-in" id="ap-in" hidden>Sign in</button></div>
   <div id="ap-body" hidden>
-    <div class="ap-tabs" role="tablist"><button type="button" class="ap-tab" role="tab" data-t="overview">Overview</button><button type="button" class="ap-tab" role="tab" data-t="feedback">Feedback <span class="ap-n" id="ap-fbn" hidden></span></button><button type="button" class="ap-tab" role="tab" data-t="messages">Messages</button><button type="button" class="ap-tab" role="tab" data-t="traffic">Traffic</button><button type="button" class="ap-tab" role="tab" data-t="coupons">Users and coupons</button><button type="button" class="ap-tab" role="tab" data-t="courses">Courses</button><button type="button" class="ap-tab" role="tab" data-t="accounts">Accounts</button><button type="button" class="ap-tab" role="tab" data-t="exams">Exams</button><button type="button" class="ap-tab" role="tab" data-t="updates">Updates</button></div>
+    <div class="ap-tabs" role="tablist"><button type="button" class="ap-tab" role="tab" data-t="overview">Overview</button><button type="button" class="ap-tab" role="tab" data-t="feedback">Feedback <span class="ap-n" id="ap-fbn" hidden></span></button><button type="button" class="ap-tab" role="tab" data-t="messages">Messages</button><button type="button" class="ap-tab" role="tab" data-t="traffic">Traffic</button><button type="button" class="ap-tab" role="tab" data-t="coupons">Users and coupons</button><button type="button" class="ap-tab" role="tab" data-t="courses">Courses</button><button type="button" class="ap-tab" role="tab" data-t="accounts">Accounts</button><button type="button" class="ap-tab" role="tab" data-t="exams">Exams</button><button type="button" class="ap-tab" role="tab" data-t="backups">Backups</button><button type="button" class="ap-tab" role="tab" data-t="updates">Updates</button></div>
     <section class="ap-pane" data-t="overview">
-      <div class="adm-stats ap-s4"><div class="adm-stat ap-go" data-go="traffic" role="button" tabindex="0"><b id="ov-v_today">-</b><span>Visitors today (IST)</span></div><div class="adm-stat ap-go" data-go="traffic" role="button" tabindex="0"><b id="ov-v_7d">-</b><span>Visitors, 7 days</span></div><div class="adm-stat ap-go" data-go="traffic" role="button" tabindex="0"><b id="ov-v_30d">-</b><span>Visitors, 30 days</span></div><div class="adm-stat ap-go" data-go="traffic" role="button" tabindex="0"><b id="ov-today">-</b><span>Visits today (IST)</span></div><div class="adm-stat ap-go" data-go="feedback" role="button" tabindex="0"><b id="ov-fb">-</b><span>New feedback</span></div><div class="adm-stat ap-go" data-go="courses" role="button" tabindex="0"><b id="ov-uc_today">-</b><span>Course clicks today</span></div><div class="adm-stat ap-go" data-go="courses" role="button" tabindex="0"><b id="ov-uc_clicks">-</b><span>Course clicks, 90 days</span></div><div class="adm-stat ap-go" data-go="accounts" role="button" tabindex="0"><b id="ov-accounts">-</b><span>Accounts</span></div><div class="adm-stat ap-go" data-go="accounts" role="button" tabindex="0"><b id="ov-new_7d">-</b><span>New accounts, 7 days</span></div></div>
+      <div class="adm-stats ap-s4"><div class="adm-stat ap-go" data-go="traffic" role="button" tabindex="0"><b id="ov-v_today">-</b><span>Visitors today (IST)</span></div><div class="adm-stat ap-go" data-go="traffic" role="button" tabindex="0"><b id="ov-v_7d">-</b><span>Visitors, 7 days</span></div><div class="adm-stat ap-go" data-go="traffic" role="button" tabindex="0"><b id="ov-v_30d">-</b><span>Visitors, 30 days</span></div><div class="adm-stat ap-go" data-go="traffic" role="button" tabindex="0"><b id="ov-today">-</b><span>Visits today (IST)</span></div><div class="adm-stat ap-go" data-go="feedback" role="button" tabindex="0"><b id="ov-fb">-</b><span>New feedback</span></div><div class="adm-stat ap-go" data-go="courses" role="button" tabindex="0"><b id="ov-uc_today">-</b><span>Course clicks today</span></div><div class="adm-stat ap-go" data-go="courses" role="button" tabindex="0"><b id="ov-uc_clicks">-</b><span>Course clicks, 90 days</span></div><div class="adm-stat ap-go" data-go="accounts" role="button" tabindex="0"><b id="ov-accounts">-</b><span>Accounts</span></div><div class="adm-stat ap-go" data-go="accounts" role="button" tabindex="0"><b id="ov-new_7d">-</b><span>New accounts, 7 days</span></div><div class="adm-stat ap-go" data-go="backups" role="button" tabindex="0"><b id="ov-bk">-</b><span>Last good backup</span></div></div>
       <p class="adm-note">Select a number to open its tab. Visits and clicks leave out crawlers and admins.</p>
     </section>
     <section class="ap-pane" data-t="feedback" hidden>
@@ -135,6 +135,12 @@
       <a class="adm-ex" href="/google/gail/#admin"><b>GAIL</b><span>Google Cloud Certified Generative AI Leader admin &rarr;</span></a>
       <p class="adm-note">Each exam has its own admin panel: browse every published question on one page, and see the visit numbers. Questions are changed in the content repo. It opens only for an admin account.</p>
     </section>
+    <section class="ap-pane" data-t="backups" hidden>
+      <h2>Database backups</h2>
+      <p class="cpa-st" id="bk-st" role="status">Loading...</p>
+      <div class="ap-scroll" id="bk-tbl"></div>
+      <p class="adm-note">The database is copied and encrypted every week, early on Sunday in India. GitHub keeps each file for 35 days. <a id="bk-run" target="_blank" rel="noopener" hidden>Open the latest run on GitHub</a></p>
+    </section>
     <section class="ap-pane" data-t="updates" hidden>
       <h2>Site updates</h2>
       <div class="cpa-row"><label>Find <input type="search" id="up-q" placeholder="word in the description" autocomplete="off"></label><span class="adm-fm" id="up-n" role="status"></span></div>
@@ -149,6 +155,6 @@
 <script src="/site.js?v=20261230b"></script>
 <script src="/admin-coupons.js?v=621454bf"></script>
 <script src="/admin-messages.js?v=f2594a4f"></script>
-<script src="/admin.js?v=03ff70e9"></script>
+<script src="/admin.js?v=a43b0da0"></script>
 </body>
 </html>

@@ -1089,3 +1089,30 @@ REVOKE ALL ON FUNCTION site_messages_list(), site_message_admin(), site_message_
   site_message_end(BIGINT), site_message_delete(BIGINT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION site_messages_list(), site_message_admin(), site_message_save(BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, DATE, DATE, BOOLEAN),
   site_message_end(BIGINT), site_message_delete(BIGINT) TO anon, authenticated;
+
+-- ============================================
+-- 15. BACKUP RUNS
+-- One row per database backup, written by the weekly backup job, which signs in to the database itself.
+-- Shown in the admin page. Nobody can read or write it through the API. Safe to re-run.
+-- ============================================
+CREATE TABLE IF NOT EXISTS backup_runs (
+  id    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ok    BOOLEAN NOT NULL,
+  kb    INT,                                   -- size of the encrypted file
+  users INT,                                   -- accounts in the backup
+  note  TEXT NOT NULL DEFAULT '',              -- why it failed
+  url   TEXT NOT NULL DEFAULT ''               -- the run on GitHub
+);
+ALTER TABLE backup_runs ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON backup_runs FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION backup_list()
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN is_admin() THEN json_build_object(
+    'last_ok', (SELECT max(at) FROM backup_runs WHERE ok),
+    'late', COALESCE((SELECT max(at) FROM backup_runs WHERE ok) < now() - interval '8 days', TRUE),
+    'runs', COALESCE((SELECT json_agg(r ORDER BY r.at DESC, r.id DESC) FROM (SELECT * FROM backup_runs ORDER BY at DESC, id DESC LIMIT 60) r), '[]'::json)) END;
+$$;
+REVOKE ALL ON FUNCTION backup_list() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION backup_list() TO anon, authenticated;
