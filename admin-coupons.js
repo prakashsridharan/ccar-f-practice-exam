@@ -24,16 +24,18 @@ window.CPCouponAdmin=function(rpc,table){
 
   // ---- Coupons ----
   // A row with unsaved changes is kept as it is when another row is saved.
-  var dirty={};
+  // Save is grey until something differs from what is stored, blue while there is something to save.
+  var dirty={},done='';
   function offers(){var box=$('cpa-offers');box.textContent='';
     EX.forEach(function(x){if(dirty[x.id]){box.appendChild(dirty[x.id]);return;}
       var o=D.offers.filter(function(y){return y.course===x.id;})[0];
       var st=!o?'No coupon':!o.active?'Off':o.live?'Live':o.used>=o.cap?'Limit reached':'Ended';
       var link=el('input',{type:'text','aria-label':x.code+' coupon link or code',placeholder:'Coupon link, or just the code',value:o?o.url:''}),
         until=el('input',{type:'date','aria-label':x.code+' last day',value:o?o.until:''}),cap=el('input',{type:'number',min:'1','aria-label':x.code+' limit',value:o?o.cap:100}),
-        on=el('input',{type:'checkbox'}),msg=el('span',{'class':'cpa-st',role:'status'}),save=el('button',{type:'submit','class':'adm-fbf',text:'Save'});
-      on.checked=o?o.active:true;
-      box.appendChild(el('form',{'class':'cpa-o',on:{input:function(){dirty[x.id]=this;},submit:function(e){e.preventDefault();
+        on=el('input',{type:'checkbox'}),msg=el('span',{'class':'cpa-st',role:'status'}),save=el('button',{type:'submit','class':'adm-fbf',text:'Save',disabled:''});
+      on.checked=o?o.active:true;if(done===x.id){msg.textContent='Saved.';done='';}
+      var now=function(){return [link.value.trim(),until.value,cap.value,on.checked].join('|');},was=now();
+      box.appendChild(el('form',{'class':'cpa-o',on:{input:function(){var ch=now()!==was;save.disabled=!ch;save.classList.toggle('go',ch);msg.textContent='';if(ch)dirty[x.id]=this;else delete dirty[x.id];},submit:function(e){e.preventDefault();
         var u=link.value.trim();
         if(/^[A-Za-z0-9._-]+$/.test(u)&&urls[x.id])u=urls[x.id]+'?couponCode='+u;
         // Keep only the course and the code: Udemy's share links can carry tracking parameters.
@@ -44,7 +46,7 @@ window.CPCouponAdmin=function(rpc,table){
         if(!until.value){err('Choose the last day.');return;}
         save.disabled=true;
         rpc('coupon_save',{p_course:x.id,p_code:x.code,p_name:x.name,p_url:'https://www.udemy.com/course/'+m[1]+'/?couponCode='+m[2],p_until:until.value,p_cap:+cap.value||100,p_active:on.checked})
-          .then(function(ok){if(!ok)throw 0;delete dirty[x.id];return load();}).catch(function(){save.disabled=false;err('Not saved. Try again.');});}}},
+          .then(function(ok){if(!ok)throw 0;delete dirty[x.id];done=x.id;return load();}).catch(function(){save.disabled=false;err('Not saved. Try again.');});}}},
         [el('b',{text:x.code}),el('span',{'class':'cpa-b '+(o&&o.live?'live':''),text:st}),el('span',{'class':'cpa-u',text:o?o.used+' of '+o.cap+' requested':''}),
           el('label',{'class':'cpa-w'},['Link',link]),el('label',{},['Last day',until]),el('label',{},['Limit',cap]),el('label',{'class':'cpa-c'},[on,'Offer it']),save,msg]));});}
 

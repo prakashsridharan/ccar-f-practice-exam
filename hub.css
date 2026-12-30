@@ -231,6 +231,7 @@ a.ab-b:hover{border-color:#1B4F8A}
 .cpa-o .cpa-c{display:flex;gap:.4rem;align-items:center;padding-bottom:.4rem}
 .cpa-l{display:block;margin:.7rem 0}.cpa-l input[type=number],#cpa-days{width:6rem}
 .cpa-row{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin:.6rem 0}
+.cpa-o button.go{background:#1B4F8A;border-color:#1B4F8A;color:#fff}.cpa-o button:disabled{background:#f3f5f8;color:#667085;cursor:default}
 .cpa-st{font-size:.8rem;color:#065f46;align-self:center}.cpa-st.bad{color:#9a3f1f}
 .ap .adm-fbt{flex-wrap:wrap}
 #cpa-pf{width:100%;height:32rem;border:1px solid var(--border);border-radius:9px;background:#fff}.cpa-ps{font-size:.84rem;margin:.5rem 0}

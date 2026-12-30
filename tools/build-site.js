@@ -36,6 +36,8 @@ if(contentDir)for(const v of fs.readdirSync(contentDir))for(const x of N.exams()
 
 // ---- site-wide Resources page ----
 const V=(fs.readFileSync(path.join(ROOT,'index.html'),'utf8').match(/site\.css\?v=([\w]+)/)||[])[1]||'1';
+// The admin page's own files carry a version made from their content, so changing them does not touch every page.
+const fileV=f=>require('crypto').createHash('md5').update(fs.readFileSync(path.join(ROOT,f),'utf8').replace(/\r\n/g,'\n')).digest('hex').slice(0,8);
 const liveExams=N.exams().filter(N.live);
 // Site-wide link lists (site.json official/general) are keyed by vendor id and shown under a
 // heading per vendor, in site.json vendor order. A plain array still renders as one list.
@@ -319,7 +321,7 @@ const admHtml=`<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/hub.css?v=${V}">
+<link rel="stylesheet" href="/hub.css?v=${fileV('hub.css')}">
 <link rel="stylesheet" href="/site.css?v=${V}">
 </head>
 <body>
@@ -414,7 +416,7 @@ const admHtml=`<!DOCTYPE html>
 </div>
 <!--site-footer--><!--/site-footer-->
 <script src="/site.js?v=${V}"></script>
-<script src="/admin-coupons.js?v=${V}"></script>
+<script src="/admin-coupons.js?v=${fileV('admin-coupons.js')}"></script>
 <script src="/admin.js?v=${V}"></script>
 </body>
 </html>
