@@ -262,47 +262,12 @@
   function read(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
   function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   function localKeys(){var ks=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(KEYRE.test(k))ks.push(k);}}catch(e){}return ks;}
-  function validProg(p){return p&&p.v===1&&Array.isArray(p.attempts);}
-  function validLearn(p){return p&&p.v===1&&p.done&&typeof p.done==='object';}
-  // Only what a side recorded after time t: attempts and answers dated later; study state
-  // (undated) and the unfinished run only if that side changed them after t.
-  function since(p,t){var o=JSON.parse(JSON.stringify(p));o.attempts=o.attempts.filter(function(a){return String(a.d||'')>t;});
-    if(o.ql)Object.keys(o.ql).forEach(function(id){var v=o.ql[id];if(!Array.isArray(v)||!(String(v[1]||'')>t))delete o.ql[id];});
-    if(o.fl)Object.keys(o.fl).forEach(function(id){var v=o.fl[id];if(!Array.isArray(v)||!(String(v[1]||'')>t))delete o.fl[id];});
-    if(!(String(o.fp||'')>t))delete o.fp;// last Focused practice answer
-    if(String(o.rs||'')<t)delete o.study;if(String(o.curU||'')<t){o.cur=null;delete o.curU;}return o;}
-  function mergeProg(l,r){
-    if(!validProg(r))return l;if(!validProg(l))return r;
-    // Reset (rs = when) wins over everything recorded before it, on either side.
-    var rs=String(l.rs||'')>String(r.rs||'')?l.rs:(r.rs||'');
-    if(rs){if(l.rs!==rs)l=since(l,rs);if(r.rs!==rs)r=since(r,rs);}
-    var o=JSON.parse(JSON.stringify(l)),have={};if(rs)o.rs=rs;
-    o.attempts.forEach(function(a){have[a.t+'|'+a.d]=1;});
-    r.attempts.forEach(function(a){if(a&&typeof a.t==='number'&&a.d&&!have[a.t+'|'+a.d]){o.attempts.push(a);have[a.t+'|'+a.d]=1;}});
-    o.attempts.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});
-    // The unfinished run: the side that changed it last wins, including a discard (cur null,
-    // curU set). Rows from before curU existed fall back to keeping any run.
-    if(l.curU||r.curU){if(String(r.curU||'')>String(l.curU||'')){o.cur=r.cur||null;o.curU=r.curU;}}
-    else if(!o.cur&&r.cur)o.cur=r.cur;
-    // Study plan (app.js PROG.plan): the side that changed it last wins, a removal included.
-    if(r.plan&&typeof r.plan==='object'&&String(r.plan.u||'')>String(o.plan&&o.plan.u||''))o.plan=r.plan;
-    if(r.study&&typeof r.study==='object'){o.study=o.study||{};Object.keys(r.study).forEach(function(k){if(!o.study[k])o.study[k]=r.study[k];});}
-    if(r.ql&&typeof r.ql==='object'){o.ql=o.ql||{};Object.keys(r.ql).forEach(function(id){var v=r.ql[id],w=o.ql[id];// [2]: version of a rewritten test, the higher one wins
-      if(Array.isArray(v)&&(!w||(v[2]||1)>(w[2]||1)||((v[2]||1)===(w[2]||1)&&String(v[1]||'')>String(w[1]||''))))o.ql[id]=v;});}
-    if(typeof r.fp==='string'&&r.fp>String(o.fp||''))o.fp=r.fp;
-    // Saved Flagged list (app.js PROG.fl): the newer change per question wins, a removal included.
-    if(r.fl&&typeof r.fl==='object'){o.fl=o.fl||{};Object.keys(r.fl).forEach(function(id){var v=r.fl[id];
-      if(Array.isArray(v)&&(!o.fl[id]||String(v[1]||'')>String(o.fl[id][1]||'')))o.fl[id]=v;});}
-    return o;
-  }
-  function mergeLearn(l,r){
-    if(!validLearn(r))return l;if(!validLearn(l))return r;
-    var o=JSON.parse(JSON.stringify(l));o.ck=o.ck||{};
-    Object.keys(r.done).forEach(function(id){var d=r.done[id];if(!o.done[id]||(d&&String(d)<String(o.done[id])))o.done[id]=d;});
-    if(r.ck)Object.keys(r.ck).forEach(function(k){if(r.ck[k])o.ck[k]=r.ck[k];});
-    return o;
-  }
-  function merge(k,l,r){if(r==null)return l;if(l==null)return r;return /-learn$/.test(k)?mergeLearn(l,r):mergeProg(l,r);}
+  // The merge rules are in /progress.js, shared with app.js (exam pages load it themselves).
+  function merge(k,l,r){return window.CPProgress.merge(k,l,r);}
+  var pl=null;
+  function rules(){return window.CPProgress?Promise.resolve():pl||(pl=new Promise(function(res,rej){
+    var me=document.querySelector('script[src*="/account.js"]'),s=document.createElement('script');s.src='/progress.js?v='+(String(me&&me.getAttribute('src')||'').split('?v=')[1]||'');
+    s.onload=res;s.onerror=function(){pl=null;rej(new Error('progress.js'));};document.head.appendChild(s);}));}
   // Read the account's rows for these keys (all of them when keys is null), merge with the
   // browser, write back whichever side changed. Queued, so syncs never overlap.
   // Browser progress is merged into the account only if it was made signed out (no owner mark)
@@ -315,7 +280,7 @@
       var owner=null;try{owner=localStorage.getItem(OWNER);}catch(e){}
       var foreign=!keys&&owner&&owner!==user.id;
       var q=sb.from('user_progress').select('key,data');if(keys)q=q.in('key',keys);
-      return q.then(function(res){
+      return rules().then(function(){return q;}).then(function(res){
         if(res.error)throw res.error;
         var remote={};(res.data||[]).forEach(function(r){remote[r.key]=r.data;});
         var ks=keys||localKeys().concat(Object.keys(remote).filter(function(k){return localKeys().indexOf(k)<0;}));

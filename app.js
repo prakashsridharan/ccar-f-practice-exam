@@ -108,8 +108,13 @@ function saveProgress(){try{localStorage.setItem(PKEY,JSON.stringify(PROG));}cat
 // the home page, the only view that summarises it (an exam in progress is left alone).
 // Signed in or out (account.js): the home page's "Saved in this browser / to your account" line changes.
 window.addEventListener('cp-auth',()=>{ADM=null;if(view==='home')render();});
+// On a Study page the answers on screen are reloaded too: they are what the next click saves, so
+// leaving them would undo the merge. The same when another tab of this browser saved progress.
+function reloadProgress(){const k=()=>JSON.stringify((PROG.study||{})[sk(st.stest)]||0),was=view==='study'?k():'';PROG=loadProgress();
+ if(view==='study'&&k()!==was){const y=window.scrollY||0;loadStudy(st.stest);render();window.scrollTo(0,y);}}
+window.addEventListener('storage',e=>{if(e.key===PKEY&&e.newValue){reloadProgress();if(view==='home')render();}});
 window.addEventListener('cp-sync',e=>{const ks=(e.detail&&e.detail.keys)||[];
- if(ks.indexOf(PKEY)>=0)PROG=loadProgress();
+ if(ks.indexOf(PKEY)>=0)reloadProgress();
  if(view==='home'&&(ks.indexOf(PKEY)>=0||ks.indexOf(EX.storagePrefix+'-learn')>=0))render();});
 let PROG=loadProgress();
 // A test's time limit: its own secs, else the blueprint's scaled to its length
@@ -139,14 +144,18 @@ function restoreCur(){const c=PROG.cur;if(!c)return false;const by=new Map(allQ(
 const EXIT_MSG='Leave this exam? Your answers are saved and the timer pauses. You can resume from the home page.';
 function resumePractice(){if(restoreCur())go('practice');else render();}
 function discardCur(){clearCur();saveProgress();}
-// Study mode state per test, kept in PROG.study[n] = {sel, sub:[ids], rev:[ids], as, y}.
+// Study mode state per test, kept in PROG.study[n] = {sel, sub:[ids], rev:[ids], as, y, at, rs}.
+// at[id] = when that question last changed, rs = when the test was last Reset: sync (progress.js)
+// keeps the newer side per question. Set here by comparing with what was saved before.
 // Saved on every change (renderStudy runs on each option click; Submit, Show
 // Answer and Hide call saveStudy themselves), never "on leave": by then st may
 // already hold a practice run. Only the scroll position is saved on leave.
 function saveStudy(){if(view!=='study')return;const ids=new Set(studySet(st.stest).map(q=>q.id)),pick=o=>Object.keys(o).filter(k=>ids.has(k)&&o[k]);
  const sel={};Object.keys(st.sel).forEach(k=>{if(ids.has(k)&&st.sel[k]&&st.sel[k].length)sel[k]=st.sel[k];});
- PROG.study=PROG.study||{};const prev=PROG.study[sk(st.stest)]||{};
- PROG.study[sk(st.stest)]={sel,sub:pick(st.sub),rev:pick(st.rev),as:st.as,y:prev.y||0};saveProgress();}
+ PROG.study=PROG.study||{};const prev=PROG.study[sk(st.stest)]||{},next={sel,sub:pick(st.sub),rev:pick(st.rev),as:st.as,y:prev.y||0},at={...prev.at},now=new Date().toISOString();
+ const sig=(s,id)=>JSON.stringify([(s.sel||{})[id]||0,(s.sub||[]).includes(id),(s.rev||[]).includes(id)]);
+ ids.forEach(id=>{if(sig(prev,id)!==sig(next,id))at[id]=now;});
+ if(Object.keys(at).length)next.at=at;if(prev.rs)next.rs=prev.rs;PROG.study[sk(st.stest)]=next;saveProgress();}
 function saveStudyScroll(){if(view!=='study'||!PROG.study||!PROG.study[sk(st.stest)])return;PROG.study[sk(st.stest)].y=Math.round(window.scrollY||0);saveProgress();}
 function loadStudy(n){const s=(PROG.study||{})[sk(n)]||{};st.sel={...(s.sel||{})};st.sub={};st.rev={};(s.sub||[]).forEach(id=>st.sub[id]=true);(s.rev||[]).forEach(id=>st.rev[id]=true);fitSaved();st.as=s.as||0;return s.y||0;}
 function studyStats(n){const s=(PROG.study||{})[sk(n)];if(!s||!s.sub||!s.sub.length)return null;const by=new Map(allQ().map(q=>[q.id,q]));let c=0;
@@ -192,19 +201,12 @@ function exportProgress(){const d={app:'certprep',exam:EX.id,exported:new Date()
 function mergeProgress(d){
  if(!d||d.app!=='certprep'||!d.progress||!Array.isArray(d.progress.attempts))throw new Error('This is not a progress file from this site.');
  if(d.exam!==EX.id)throw new Error('This file is for '+String(d.exam).toUpperCase()+', not '+EX.code+'.');
- const have=new Set(PROG.attempts.map(a=>a.t+'|'+a.d));let added=0;
- d.progress.attempts.forEach(a=>{if(a&&typeof a.t==='number'&&typeof a.c==='number'&&typeof a.n==='number'&&a.d&&!have.has(a.t+'|'+a.d)){PROG.attempts.push(a);have.add(a.t+'|'+a.d);added++;}});
- PROG.attempts.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
- if(!PROG.cur&&d.progress.cur&&Array.isArray(d.progress.cur.ids))PROG.cur=d.progress.cur;
- // Study state: take the imported one only for tests with nothing saved here.
- if(d.progress.study&&typeof d.progress.study==='object'){PROG.study=PROG.study||{};Object.keys(d.progress.study).forEach(k=>{const s=d.progress.study[k];if(!PROG.study[k]&&s&&typeof s==='object')PROG.study[k]=s;});}
- // Latest answer per question: keep whichever side answered more recently.
- const inQl=d.progress.ql&&typeof d.progress.ql==='object'?d.progress.ql:qlFromProgress(d.progress);PROG.ql=PROG.ql||{};
- Object.keys(inQl).forEach(id=>{const v=inQl[id];if(Array.isArray(v)&&(v[0]===0||v[0]===1)&&(v[2]||1)===qv(id)&&(!PROG.ql[id]||String(v[1]||'')>String(PROG.ql[id][1]||'')))PROG.ql[id]=[v[0],String(v[1]||''),...(v[2]>1?[v[2]]:[])];});cleanProg(PROG);
- if(typeof d.progress.fp==='string'&&d.progress.fp>String(PROG.fp||''))PROG.fp=d.progress.fp;
- const inFl=d.progress.fl&&typeof d.progress.fl==='object'?d.progress.fl:{};
- Object.keys(inFl).forEach(id=>{const v=inFl[id],h=(PROG.fl||{})[id];if(Array.isArray(v)&&(v[0]===0||v[0]===1)&&(!h||String(v[1]||'')>String(h[1]||'')))setFlag(id,v[0]===1,String(v[1]||''));});
- saveProgress();return added;}
+ if(!window.CPProgress)throw new Error('Please reload the page and try again.');
+ // Answers to an older version of a rewritten test are left out (qv, cleanProg).
+ const f={...d.progress},ql=f.ql&&typeof f.ql==='object'?f.ql:qlFromProgress(f),n=PROG.attempts.length;
+ f.ql={};Object.keys(ql).forEach(id=>{if(Array.isArray(ql[id])&&(ql[id][2]||1)===qv(id))f.ql[id]=ql[id];});
+ PROG=cleanProg(window.CPProgress.restore(PROG,f,new Date().toISOString()));
+ saveProgress();return PROG.attempts.length-n;}
 function importProgress(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const n=mergeProgress(JSON.parse(ev.target.result));alert(n?'Imported '+n+(n===1?' attempt.':' attempts.'):'Nothing new to import.');render();}catch(e){alert(e instanceof SyntaxError?'That file is not valid JSON.':e.message);}};r.readAsText(f);};inp.click();}
 
@@ -949,7 +951,7 @@ function startStudy(n){n=typeof n==='number'&&FIXED[n-1]?n:0;
  if(st.pdone)st.pq=[];// a finished run's review is replaced by the study session
  st.stest=n;const y=loadStudy(n);go('study');if(y)window.scrollTo(0,y);}
 function renderStudy(){saveStudy();const app=document.getElementById('app');app.innerHTML='';const aq=studySet(st.stest);const as=allS();const sc=calcScore(aq);
- app.appendChild(E('div',{className:'hdr'},E('h1',null,studyTitle(st.stest)),E('div',{className:'sub'},aq.length+' Questions - Self-paced'),E('div',{className:'hdr-actions'},E('button',{className:'btn-h',onClick:()=>{go('home');}},E('span',{innerHTML:IC.home}),'Home'),E('button',{className:'btn-h',onClick:()=>{if(!confirm('Clear your saved answers for '+studyTitle(st.stest).replace(': Study','')+' and start studying it again?'))return;st.rev={};st.sel={};st.sub={};st.as=0;render();window.scrollTo(0,0);}},E('span',{innerHTML:IC.reset}),'Reset'))));
+ app.appendChild(E('div',{className:'hdr'},E('h1',null,studyTitle(st.stest)),E('div',{className:'sub'},aq.length+' Questions - Self-paced'),E('div',{className:'hdr-actions'},E('button',{className:'btn-h',onClick:()=>{go('home');}},E('span',{innerHTML:IC.home}),'Home'),E('button',{className:'btn-h',onClick:()=>{if(!confirm('Clear your saved answers for '+studyTitle(st.stest).replace(': Study','')+' and start studying it again?'))return;st.rev={};st.sel={};st.sub={};st.as=0;PROG.study=PROG.study||{};PROG.study[sk(st.stest)]={rs:new Date().toISOString()};render();window.scrollTo(0,0);}},E('span',{innerHTML:IC.reset}),'Reset'))));
  const nav=E('div',{className:'nav'});nav.appendChild(E('button',{className:'nav-t'+(st.as===0?' on':''),onClick:()=>{st.as=0;render();}},'All',E('span',{className:'tc'},String(aq.length))));
  Object.entries(DM).forEach(([id,d])=>{const cnt=aq.filter(q=>q.domain===Number(id)).length;nav.appendChild(E('button',{className:'nav-t'+(st.as===Number(id)?' on':''),onClick:()=>{st.as=Number(id);render();}},DL+id+': '+(EX.domains[id].short||d.n.split(' ')[0]),E('span',{className:'tc'},String(cnt))));});app.appendChild(nav);
  const fl=st.as===0?aq:aq.filter(q=>q.domain===st.as);const pct=Math.round(sc.at/Math.max(sc.tot,1)*100);
