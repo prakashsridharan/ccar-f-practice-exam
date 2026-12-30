@@ -84,14 +84,16 @@
 
   // Feedback from the button on every page (feedback.js; schema.sql section 6). Only the admin
   // functions can read it. Everything is shown with textContent: it is visitors' own text.
-  var FB=null,fbFilter='new',fbP=null;
+  var FB=null,fbFilter='new',fbP=null,canDel=false;
   var CAT={content:'Content mistake',guide:'Learning guide',cheat:'Cheat sheet',tests:'Practice tests',site:'Not working',idea:'Suggestion',other:'Other'},RATE={1:'Poor',2:'Okay',3:'Good'};
   // This browser's anonymous ID is registered as the admin's (admin_register_vid), so feedback sent from it is
   // flagged as a test. Rows with vid show how many real ratings that browser sent and on how many days it visited.
   function myVid(){try{var v=localStorage.getItem('cp-vid');return v&&/^[0-9a-f]{24}$/.test(v)?v:'';}catch(e){return '';}}
   function feedbackRows(){if(fbP)return fbP;var mv=myVid();
     return fbP=(mv?call('admin_register_vid',{p_vid:mv}):Promise.resolve(null)).then(function(){
-      return rpc('feedback_list',{p_days:365}).catch(function(){return null;});}).then(function(v){FB=Array.isArray(v)?v:null;});}
+      return rpc('feedback_list',{p_days:365}).catch(function(){return null;});}).then(function(v){FB=Array.isArray(v)?v:null;
+      // Section 12 of schema.sql present? Id 0 deletes nothing.
+      return FB&&rpc('feedback_delete',{p_id:0}).then(function(x){canDel=x===false;},function(){});});}
   function newCount(){return FB.filter(function(f){return f.status==='new'&&!f.is_test;}).length;}
   function who(f){if(f.is_test)return ' · Test (your browser)';if(!f.vid)return '';
     var r=+f.vid_rows||0,d=+f.vid_days||0;return ' · Visitor '+f.vid.slice(0,6)+(r>1?', '+r+' ratings':'')+(d>1?', visited on '+d+' days':'');}
@@ -119,6 +121,16 @@
   function foldBtn(f){var b=document.createElement('button'),n=f.msgs.length,l=lastMsg(f),o=isOpen(f);b.type='button';b.className='adm-fold';b.setAttribute('aria-expanded',String(o));
     b.textContent=n+(n===1?' message':' messages')+' · last from '+(l.admin?'you':'visitor')+', '+new Date(l.at).toLocaleDateString(undefined,{day:'numeric',month:'short'});
     b.addEventListener('click',function(){f._x=!o;if(o)f._open=false;drawFb();var t=$('fb-i'+f.id);if(t)t.querySelector('.adm-fold').focus();});return b;}
+  // Delete asks first, in place of the item's buttons. It removes the item and its conversation for good.
+  function delAsk(f){var w=document.createElement('div'),q=document.createElement('span'),y=document.createElement('button'),n=document.createElement('button'),k=(f.msgs||[]).length;
+    w.className='adm-ff adm-del';w.setAttribute('role','group');q.setAttribute('role','status');
+    q.textContent='Delete this feedback'+(k?' and its '+k+(k===1?' message':' messages'):'')+'? This cannot be undone.';
+    y.type=n.type='button';y.className='adm-fd adm-dy';n.className='adm-fd';y.textContent='Delete';n.textContent='Cancel';
+    n.addEventListener('click',function(){f._del=false;drawFb();});
+    y.addEventListener('click',function(){y.disabled=n.disabled=true;
+      rpc('feedback_delete',{p_id:f.id}).then(function(ok){if(ok!==true)throw 0;FB=FB.filter(function(x){return x!==f;});drawFb();})
+        .catch(function(){y.disabled=n.disabled=false;q.textContent='Not deleted. Reload the page and try again.';});});
+    w.appendChild(q);w.appendChild(y);w.appendChild(n);return w;}
   function drawFb(){var box=$('fb-list');box.textContent='';badge();
     if(!FB){box.textContent='Not available. Run section 6 of schema.sql in Supabase if this is new.';return;}
     var rows=FB.filter(function(f){return fbFilter==='all'||(fbFilter==='talk'?(f.msgs||[]).length>0:f.status==='new'&&!f.is_test);});
@@ -146,8 +158,10 @@
         tb.addEventListener('click',function(){var to=!f.is_test;tb.disabled=true;
           rpc('feedback_set_test',{p_id:f.id,p_test:to}).then(function(ok){if(ok)f.is_test=to;drawFb();},function(){tb.disabled=false;});});
         foot.appendChild(tb);}
+      if(canDel){var xb=document.createElement('button');xb.type='button';xb.className='adm-fd';xb.textContent='Delete';
+        xb.addEventListener('click',function(){f._del=true;drawFb();var t=$('fb-i'+f.id).querySelector('.adm-del button:last-child');if(t)t.focus();});foot.appendChild(xb);}
       it.appendChild(meta);it.appendChild(m);it.id='fb-i'+f.id;if(lastMsg(f))it.appendChild(foldBtn(f));
-      if(open){if(lastMsg(f)||f._open)it.appendChild(talk(f));it.appendChild(foot);}box.appendChild(it);});}
+      if(open){if(lastMsg(f)||f._open)it.appendChild(talk(f));it.appendChild(f._del?delAsk(f):foot);}box.appendChild(it);});}
   document.querySelectorAll('.adm-fbf[data-f]').forEach(function(b){b.addEventListener('click',function(){fbFilter=b.getAttribute('data-f');
     document.querySelectorAll('.adm-fbf[data-f]').forEach(function(x){x.classList.toggle('on',x===b);});drawFb();});});
   $('fb-csv').addEventListener('click',function(){if(!FB||!FB.length)return;

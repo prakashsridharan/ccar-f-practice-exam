@@ -1023,3 +1023,19 @@ GRANT EXECUTE ON FUNCTION feedback_threads(TEXT, BOOLEAN) TO anon, authenticated
 GRANT EXECUTE ON FUNCTION feedback_say(TEXT, BIGINT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION feedback_reply(BIGINT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION feedback_list(INT) TO anon, authenticated;
+
+-- ============================================
+-- 12. DELETE FEEDBACK (2026-12-30): for spam, own tests and deletion requests (privacy page)
+-- Admins only, one item at a time. Its conversation goes with it (ON DELETE CASCADE in section 11).
+-- Until this has been run, the admin page shows no Delete button (it asks with id 0, which deletes nothing).
+-- ============================================
+CREATE OR REPLACE FUNCTION feedback_delete(p_id BIGINT)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT is_admin() THEN RETURN FALSE; END IF;
+  DELETE FROM feedback WHERE id = p_id;
+  RETURN FOUND;
+END;
+$$;
+REVOKE ALL ON FUNCTION feedback_delete(BIGINT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION feedback_delete(BIGINT) TO anon, authenticated;
