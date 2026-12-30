@@ -1,0 +1,30 @@
+# Runs on every push: file syntax, the smoke test of every exam page and the progress rules.
+# It cannot stop a deploy, but GitHub emails when it fails. More tests run daily from the private content repo.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax of every script
+        run: git ls-files '*.js' ':!vendor' ':!*.browser.js' | xargs -P 4 -n 1 node --check
+      - name: Progress rules
+        run: node tools/test-progress.js
+      - name: Smoke test of every exam page
+        run: |
+          set -o pipefail
+          grep -l 'src="/app.js' */*/index.html | xargs -P 4 -I{} sh -c 'node tools/smoke.js {} > /tmp/$(echo {} | tr / _).txt 2>&1 || { echo "FAILED {}"; tail -30 /tmp/$(echo {} | tr / _).txt; exit 1; }'
+          echo "$(grep -l 'src="/app.js' */*/index.html | wc -l) exam pages passed"
