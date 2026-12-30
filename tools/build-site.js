@@ -309,7 +309,7 @@ fs.writeFileSync(path.join(ROOT,'privacy','index.html'),privHtml);
 // database's is_admin() checks, not by hiding the page. Each exam keeps its own #admin popup,
 // because custom questions are stored in that exam page's browser storage.
 const stat=(id,label,go)=>'<div class="adm-stat'+(go?' ap-go" data-go="'+go+'" role="button" tabindex="0':'')+'"><b id="'+id+'">-</b><span>'+label+'</span></div>';
-const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['coupons','Users and coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams']];
+const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['coupons','Users and coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams'],['updates','Updates']];
 const admHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -413,12 +413,20 @@ const admHtml=`<!DOCTYPE html>
       ${liveExams.map(x=>'<a class="adm-ex" href="'+esc(x.path)+'#admin"><b>'+esc(x.code)+'</b><span>'+esc(x.name)+(x.version?' ('+esc(x.version)+')':'')+' admin &rarr;</span></a>').join('\n      ')}
       <p class="adm-note">Each exam has its own admin panel: add or upload questions (saved in that browser) and export or import backups. It opens only for an admin account.</p>
     </section>
+    <section class="ap-pane" data-t="updates" hidden>
+      <h2>Site updates</h2>
+      <div class="cpa-row"><label>Find <input type="search" id="up-q" placeholder="word in the description" autocomplete="off"></label><span class="adm-fm" id="up-n" role="status"></span></div>
+      <p class="cpa-st bad" id="up-err" hidden></p>
+      <div class="up-list" id="up-list"></div>
+      <button type="button" class="adm-fbf" id="up-more" hidden>Show more</button>
+      <p class="adm-note">Every change pushed to the site, from its public GitHub history, in your local time. Select one to see it on GitHub. Changes made directly in Supabase (SQL, coupons, settings) and in the private content repo are not listed.</p>
+    </section>
   </div>
 </div>
 <!--site-footer--><!--/site-footer-->
 <script src="/site.js?v=${V}"></script>
 <script src="/admin-coupons.js?v=${fileV('admin-coupons.js')}"></script>
-<script src="/admin.js?v=${V}"></script>
+<script src="/admin.js?v=${fileV('admin.js')}"></script>
 </body>
 </html>
 `;

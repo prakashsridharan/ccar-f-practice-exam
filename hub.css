@@ -231,6 +231,9 @@ a.ab-b:hover{border-color:#1B4F8A}
 .cpa-o .cpa-c{display:flex;gap:.4rem;align-items:center;padding-bottom:.4rem}
 .cpa-l{display:block;margin:.7rem 0}.cpa-l input[type=number],#cpa-days{width:6rem}
 .cpa-row{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin:.6rem 0}
+.up-list h3{font-size:.8rem;font-weight:700;color:var(--text);margin:1rem 0 .35rem}.up-list ul{list-style:none;margin:0 0 .6rem;padding:0;border:1px solid #dce1e8;border-radius:9px;background:#fff}
+.up-list li{display:flex;gap:.8rem;padding:.5rem .75rem;font-size:.84rem;line-height:1.45}.up-list li+li{border-top:1px solid #eef1f5}.up-list time{flex:none;width:4.6rem;color:#667085;font-size:.76rem;line-height:1.6}
+.up-list a{color:var(--text);text-decoration:none;overflow-wrap:anywhere;min-width:0}.up-list a:hover,.up-list a:focus-visible{color:#1B4F8A;text-decoration:underline}
 .cpa-o button.go{background:#1B4F8A;border-color:#1B4F8A;color:#fff}.cpa-o button:disabled{background:#f3f5f8;color:#667085;cursor:default}
 .cpa-st{font-size:.8rem;color:#065f46;align-self:center}.cpa-st.bad{color:#9a3f1f}
 .ap .adm-fbt{flex-wrap:wrap}
