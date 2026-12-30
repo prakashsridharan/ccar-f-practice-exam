@@ -1010,3 +1010,82 @@ DROP TRIGGER IF EXISTS progress_before_write ON user_progress;
 CREATE TRIGGER progress_before_write BEFORE INSERT OR UPDATE ON user_progress FOR EACH ROW EXECUTE FUNCTION progress_before_write();
 -- Trigger functions cannot be called through the API; close the helpers' door as well.
 REVOKE ALL ON FUNCTION site_path(TEXT, INT), site_vid(TEXT) FROM PUBLIC, anon, authenticated;
+
+-- ============================================
+-- 14. SITE MESSAGES (2026-12-30): the bar under the header, the /messages/ page and the Messages tab of /admin/
+-- Admins write messages; everyone reads the ones that have started, for 90 days after they end. Dates are
+-- whole days, India time. A message for signed-in users is shown only to them, but its text is public.
+-- rev goes up when an edited message should be shown again to people who closed it.
+-- Needs section 13 (site_path). Safe to re-run.
+-- ============================================
+CREATE TABLE IF NOT EXISTS site_messages (
+  id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  body       TEXT NOT NULL CHECK (char_length(btrim(body)) BETWEEN 3 AND 240),
+  url        TEXT NOT NULL DEFAULT '' CHECK (char_length(url) <= 300),
+  link       TEXT NOT NULL DEFAULT '' CHECK (char_length(link) <= 40),
+  kind       TEXT NOT NULL DEFAULT 'info' CHECK (kind IN ('important','info')),
+  aud        TEXT NOT NULL DEFAULT 'all' CHECK (aud ~ '^[a-z0-9-]{2,40}$'),   -- 'all', 'account' (signed in) or an exam id
+  starts_on  DATE NOT NULL,
+  ends_on    DATE NOT NULL CHECK (ends_on >= starts_on),                      -- last day it is shown
+  ended_at   TIMESTAMPTZ,                                                     -- "End now"
+  rev        INT NOT NULL DEFAULT 1,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE site_messages ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON site_messages FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION site_messages_list()
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH d AS (SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date AS today)
+  SELECT COALESCE(json_agg(m ORDER BY m.live DESC, m."from" DESC, m.id DESC), '[]'::json) FROM (
+    SELECT id, rev, body, url, link, kind, aud, starts_on AS "from",
+           LEAST(ends_on, (ended_at AT TIME ZONE 'Asia/Kolkata')::date) AS "to",
+           ended_at IS NULL AND ends_on >= today AS live
+    FROM site_messages, d
+    WHERE starts_on <= today AND LEAST(ends_on, (ended_at AT TIME ZONE 'Asia/Kolkata')::date) >= today - 90
+    ORDER BY live DESC, starts_on DESC, id DESC LIMIT 50) m;
+$$;
+-- Admin page: every message, with its state.
+CREATE OR REPLACE FUNCTION site_message_admin()
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN is_admin() THEN COALESCE((SELECT json_agg(m ORDER BY m.id DESC) FROM (
+    SELECT id, rev, body, url, link, kind, aud, starts_on, ends_on, updated_at,
+           CASE WHEN ended_at IS NOT NULL OR ends_on < (now() AT TIME ZONE 'Asia/Kolkata')::date THEN 'ended'
+                WHEN starts_on > (now() AT TIME ZONE 'Asia/Kolkata')::date THEN 'planned' ELSE 'live' END AS state
+    FROM site_messages ORDER BY id DESC LIMIT 200) m), '[]'::json) END;
+$$;
+-- Admin page: add (p_id null) or change a message. Returns its id, or null when it was not saved.
+CREATE OR REPLACE FUNCTION site_message_save(p_id BIGINT, p_body TEXT, p_url TEXT, p_link TEXT, p_kind TEXT, p_aud TEXT, p_from DATE, p_to DATE, p_again BOOLEAN)
+RETURNS BIGINT LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE r BIGINT; u TEXT := btrim(COALESCE(p_url, ''));
+BEGIN
+  IF NOT is_admin() THEN RETURN NULL; END IF;
+  IF u <> '' AND site_path(u, 300) <> u AND u !~ '^https://[^[:cntrl:][:space:]]+$' THEN RAISE EXCEPTION 'link must start with / or https://'; END IF;
+  IF p_id IS NULL THEN
+    INSERT INTO site_messages (body, url, link, kind, aud, starts_on, ends_on)
+    VALUES (btrim(p_body), u, btrim(COALESCE(p_link, '')), p_kind, p_aud, p_from, p_to) RETURNING id INTO r;
+  ELSE
+    UPDATE site_messages SET body = btrim(p_body), url = u, link = btrim(COALESCE(p_link, '')), kind = p_kind, aud = p_aud,
+      starts_on = p_from, ends_on = p_to, ended_at = NULL, rev = rev + (CASE WHEN p_again THEN 1 ELSE 0 END), updated_at = now()
+    WHERE id = p_id RETURNING id INTO r;
+  END IF;
+  RETURN r;
+END;
+$$;
+CREATE OR REPLACE FUNCTION site_message_end(p_id BIGINT)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT is_admin() THEN RETURN FALSE; END IF;
+  UPDATE site_messages SET ended_at = now(), updated_at = now() WHERE id = p_id AND ended_at IS NULL;
+  RETURN FOUND;
+END;
+$$;
+-- Removes a message everywhere, the list of past messages included.
+CREATE OR REPLACE FUNCTION site_message_delete(p_id BIGINT)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN IF NOT is_admin() THEN RETURN FALSE; END IF; DELETE FROM site_messages WHERE id = p_id; RETURN FOUND; END;
+$$;
+REVOKE ALL ON FUNCTION site_messages_list(), site_message_admin(), site_message_save(BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, DATE, DATE, BOOLEAN),
+  site_message_end(BIGINT), site_message_delete(BIGINT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION site_messages_list(), site_message_admin(), site_message_save(BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, DATE, DATE, BOOLEAN),
+  site_message_end(BIGINT), site_message_delete(BIGINT) TO anon, authenticated;

@@ -1002,7 +1002,8 @@ function adminModal(){const ov=E('div',{className:'modal-ov',onClick:e=>{if(e.ta
  bd.appendChild(E('div',{style:{marginTop:'.75rem',fontSize:'.8rem',color:'var(--text-2)'}},'Published questions: '+BUILTIN.length));
  m.appendChild(bd);m.appendChild(E('div',{className:'modal-ft'},E('button',{className:'btn btn-g',onClick:()=>{st.modal=null;window.location.hash='';render();}},'Close')));ov.appendChild(m);document.getElementById('app').appendChild(ov);}
 
-function render(){if(view==='home')renderHome();else if(view==='practice')renderPractice();else if(view==='study')renderStudy();else if(view==='report')renderReport();else if(view==='review')renderReview();else if(view==='drill')renderDrill();else if(SESSION[view])renderSession();}
+// data-view lets site.css hide the site message bar during a timed exam.
+function render(){document.documentElement.setAttribute('data-view',view);if(view==='home')renderHome();else if(view==='practice')renderPractice();else if(view==='study')renderStudy();else if(view==='report')renderReport();else if(view==='review')renderReview();else if(view==='drill')renderDrill();else if(SESSION[view])renderSession();}
 // Hash routes give every view its own URL, so Back/Forward work and a view
 // can be bookmarked. go() is the only way views change from inside the app;
 // routeFromHash() handles Back/Forward, typed URLs and #admin. A route that

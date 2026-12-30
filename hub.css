@@ -260,3 +260,9 @@ a.ab-b:hover{border-color:#1B4F8A}
 .adm-fi.shut .adm-fx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:.2rem 0}.adm-fi.shut .adm-fold{margin:0}
 .adm-fall{display:block;margin:0 0 .5rem auto}
 .adm-del{color:#8B2500;font-weight:600}.adm-dy{background:#C0522A;border-color:#C0522A;color:#fff}.adm-dy:disabled{opacity:.6}
+
+/* Admin: Messages tab (admin-messages.js) */
+.ms-g{display:grid;gap:0 1rem;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}.ms-g select{display:block;width:100%;margin-top:.2rem;box-sizing:border-box}
+#ms-body{resize:vertical}#ms-pv{border:1px solid var(--border);border-radius:9px;overflow:hidden;margin:.3rem 0 .8rem}#ms-pv .sm-bar{border:0}
+.ms-i{border:1px solid var(--border);border-radius:9px;background:#fff;padding:.7rem .8rem;margin-bottom:.5rem;font-size:.86rem}.ms-i p{margin:.35rem 0 .5rem;overflow-wrap:anywhere}
+.ms-m{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;font-size:.76rem;color:var(--text-2)}

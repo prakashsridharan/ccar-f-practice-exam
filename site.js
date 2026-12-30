@@ -186,6 +186,53 @@
     document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-fb]');if(t){e.preventDefault();closeAll();var d=t.dataset||{};open({rating:d.fbRating,cat:d.fbCat,about:d.fbAbout,quick:!!d.fbRating,placeholder:d.fbHint});}});
   })();
 
+  // Site messages (schema.sql section 14, written in /admin/ > Messages): one bar under the header,
+  // Important before Info, then the newest. Closing it is remembered here ('cp-msg-x'); the list is kept
+  // for 10 minutes ('cp-msg') and asked for again while a page stays open. The exam app sets
+  // html[data-view], and site.css hides the bar while a timed exam is on screen. Without an answer from
+  // the database nothing is shown. /messages/ (#sm-list) and the footer link show the last 90 days.
+  (function(){
+    var KEEP=6e5,list=[],shut=false,bar=null,head=document.querySelector('.sh');
+    function get(k){try{return JSON.parse(localStorage.getItem(k))||{};}catch(e){return {};}}
+    function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+    function link(m){var u;if(!m.url||!/^(\/|https:\/\/)/.test(m.url))return null;
+      try{u=new URL(m.url,location.origin);}catch(e){return null;}
+      if(m.url.charAt(0)==='/'&&u.origin!==location.origin)return null;
+      var a=document.createElement('a');a.href=u.href;a.textContent=m.link||'Read more';if(u.origin!==location.origin){a.target='_blank';a.rel='noopener';}return a;}
+    // Also used for the preview in /admin/. All text goes in through textContent.
+    window.cpMsgBar=function(m,close){var d=document.createElement('div'),i=document.createElement('div'),p=document.createElement('p'),b=document.createElement('b'),a=link(m);
+      d.className='sm-bar'+(m.kind==='important'?' sm-imp':'');i.className='sm-in';b.textContent=m.kind==='important'?'Important':'News';
+      p.appendChild(b);p.appendChild(document.createTextNode(' '+m.body+' '));if(a)p.appendChild(a);i.appendChild(p);
+      if(close){var x=document.createElement('button');x.type='button';x.className='sm-x';x.setAttribute('aria-label','Close this message');x.textContent='\u00d7';x.addEventListener('click',close);i.appendChild(x);}
+      d.appendChild(i);return d;};
+    function forMe(m){return m.aud==='all'||(m.aud==='account'?document.documentElement.hasAttribute('data-cp-in'):location.pathname.split('/').indexOf(m.aud)>0);}
+    function draw(){
+      var x=get('cp-msg-x'),m=shut?null:list.filter(function(m){return m.live&&forMe(m)&&!(x[m.id]>=m.rev);}).sort(function(a,b){return (b.kind==='important')-(a.kind==='important')||b.id-a.id;})[0];
+      var k=m?m.id+'.'+m.rev:'';if(bar&&bar._k===k)return;
+      if(bar){bar.remove();bar=null;}
+      if(m&&head){bar=window.cpMsgBar(m,function(){var s=get('cp-msg-x'),n={};list.forEach(function(o){if(s[o.id])n[o.id]=s[o.id];});n[m.id]=m.rev;put('cp-msg-x',n);shut=true;draw();});
+        bar._k=k;bar.setAttribute('role','region');bar.setAttribute('aria-label','Site message');head.insertAdjacentElement('afterend',bar);}
+    }
+    function day(s){return new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}
+    function page(ok){
+      var c=document.querySelectorAll('.sf-c')[1],box=document.getElementById('sm-list');
+      if(list.length&&c&&!c.querySelector('[href="/messages/"]')){var f=document.createElement('a');f.href='/messages/';f.textContent='Site messages';c.insertBefore(f,c.querySelector('.sf-fb'));}
+      if(!box)return;box.textContent=list.length?'':ok?'No messages in the last 90 days.':'The messages could not be loaded right now. Please try again later.';
+      var ex=JSON.parse(document.getElementById('cp-exams').textContent);
+      list.forEach(function(m){var d=document.createElement('article'),h=document.createElement('p'),p=document.createElement('p'),a=link(m),e=ex.filter(function(x){return x.id===m.aud;})[0];
+        d.className='sm-i'+(m.kind==='important'?' sm-imp':'');h.className='sm-d';
+        h.textContent=day(m.from)+(m.live?' · Current':m.to!==m.from?' to '+day(m.to):'')+' · '+(m.kind==='important'?'Important':'News')+(e?' · '+e.code:m.aud==='account'?' · For signed-in users':'');
+        p.textContent=m.body+' ';if(a)p.appendChild(a);d.appendChild(h);d.appendChild(p);box.appendChild(d);});}
+    function load(){var c=get('cp-msg'),age=Date.now()-c.t;
+      if(Array.isArray(c.l)&&age>=0&&age<KEEP-5000){list=c.l;draw();page(true);return;}
+      if(!window.fetch)return;
+      fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/site_messages_list',{method:'POST',headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik','Content-Type':'application/json'},body:'{}'})
+        .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(l){if(!Array.isArray(l))throw 0;list=l;put('cp-msg',{t:Date.now(),l:l});draw();page(true);}).catch(function(){page(false);});}
+    load();window.addEventListener('cp-auth',draw);
+    setInterval(function(){if(document.visibilityState==='visible')load();},KEEP);
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')load();});
+  })();
+
   // A guide shared by two versions (CCAR-P v1 and v2): remember which version the reader is
   // using, so the guide's practice-test links go back to it (learn.js reads 'cp-for:<guide>').
   // Saved when a version's exam page opens (its tab bar carries data-for) and when a link with

@@ -238,7 +238,7 @@ const privHtml=`<!DOCTYPE html>
 
   <h2>Without an account</h2>
   <ul>
-    <li><b>Your progress stays in your browser.</b> Practice test scores, study answers, flagged questions, your study plan and completed lessons are saved in your browser's local storage. They never leave your device unless you sign in. Clearing your browser data removes them.</li>
+    <li><b>Your progress stays in your browser.</b> Practice test scores, study answers, flagged questions, your study plan and completed lessons are saved in your browser's local storage. They never leave your device unless you sign in. The site messages you have closed are remembered there too. Clearing your browser data removes them.</li>
     <li><b>Visit counts.</b> When a page opens we record the page, your browser type (user agent), the site that linked to us, any campaign tags in the link (such as utm_source) and an anonymous visitor ID. The ID is a random code made in your browser and kept in its local storage, so that one person reading ten pages counts as one visitor, not ten. A visit record holds no name, email or account, and we do not use it to identify you. If you ask for a coupon or send feedback, the same ID is stored with that request, beside your email address if you gave one. Clearing this site's data in your browser removes the ID from it. It tells us which pages and which shared posts are useful.</li>
     <li><b>Link clicks.</b> When you click a link to one of our courses on Udemy, a product on Gumroad or a post on the Blog / Articles page, we record which link it was (with any coupon in it), the page you clicked it on, your browser type and the same anonymous visitor ID. It tells us how many people use those links. If you ask for a coupon by email, see the next section. What happens on those sites is covered by their own privacy policies.</li>
     <li><b>Feedback.</b> If you send feedback with the Feedback button, we store your message, the rating and topic you choose, the address and title of the page you sent it from, your browser type and the anonymous visitor ID described above (so we can tell when two messages come from the same browser). Your email is stored only if you add it, and is used only to reply to you. We may also answer inside the site: the answer, and anything you write back, is stored with your feedback and shown only in the browser you sent it from (found by its anonymous visitor ID). Anyone else who uses that browser could read it. Only the site owner can read feedback, unless you tick &ldquo;OK to show this comment on the site&rdquo;: then the comment may be shown on the site, without your name or email.</li>
@@ -308,7 +308,7 @@ fs.writeFileSync(path.join(ROOT,'privacy','index.html'),privHtml);
 // database's is_admin() checks, not by hiding the page. Each exam also has a small #admin popup
 // (every published question on one page, and the visit numbers).
 const stat=(id,label,go)=>'<div class="adm-stat'+(go?' ap-go" data-go="'+go+'" role="button" tabindex="0':'')+'"><b id="'+id+'">-</b><span>'+label+'</span></div>';
-const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['coupons','Users and coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams'],['updates','Updates']];
+const admTabs=[['overview','Overview'],['feedback','Feedback'],['messages','Messages'],['traffic','Traffic'],['coupons','Users and coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams'],['updates','Updates']];
 const admHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -339,6 +339,23 @@ const admHtml=`<!DOCTYPE html>
       <h2>Feedback <span class="adm-fbn" id="fb-n"></span></h2>
       <div class="adm-fbt"><button type="button" class="adm-fbf on" data-f="new">New</button><button type="button" class="adm-fbf" data-f="talk">Conversations</button><button type="button" class="adm-fbf" data-f="all">All</button><button type="button" class="adm-fbf" id="fb-csv">Download CSV</button></div>
       <div id="fb-list">Loading...</div>
+    </section>
+    <section class="ap-pane" data-t="messages" hidden>
+      <div class="cpa-p"><h2 id="ms-h">New message</h2>
+      <form id="ms-f" novalidate>
+        <label class="cpa-l">Message (plain text, <span id="ms-c">0 of 240</span>) <textarea id="ms-body" rows="3" maxlength="240"></textarea></label>
+        <div class="ms-g"><label class="cpa-l">Style <select id="ms-kind"><option value="info">News (blue)</option><option value="important">Important (rust)</option></select></label>
+        <label class="cpa-l">Who sees it <select id="ms-aud"><option value="all">Everyone</option><option value="account">Signed-in users only</option></select></label>
+        <label class="cpa-l">First day (IST) <input type="date" id="ms-from"></label>
+        <label class="cpa-l">Last day (IST) <input type="date" id="ms-to"></label></div>
+        <div class="ms-g"><label class="cpa-l">Link (optional) <input type="text" id="ms-url" maxlength="300" placeholder="/page/ or https://..."></label>
+        <label class="cpa-l">Link text <input type="text" id="ms-link" maxlength="40" placeholder="Read more"></label></div>
+        <span class="cpa-l">Preview</span><div id="ms-pv"></div>
+        <div class="cpa-row" id="ms-agw" hidden><label><input type="checkbox" id="ms-again"> Show it again to people who closed it</label></div>
+        <button type="submit" class="adm-in" id="ms-go">Publish</button> <button type="button" class="adm-fbf" id="ms-cancel" hidden>Cancel</button> <span class="cpa-st" id="ms-st" role="status"></span>
+      </form>
+      <h2>All messages</h2><div id="ms-list">Loading...</div></div>
+      <p class="adm-note">The message shows in a bar under the header of every page it applies to, and waits while someone is taking a timed exam. People can close it. Messages stay on the <a href="/messages/">Site messages</a> page for 90 days after they end. The text of every message is public, including those for signed-in users.</p>
     </section>
     <section class="ap-pane" data-t="traffic" hidden>
       <h2>Visitors (people, all pages)</h2>
@@ -425,6 +442,7 @@ const admHtml=`<!DOCTYPE html>
 <!--site-footer--><!--/site-footer-->
 <script src="/site.js?v=${V}"></script>
 <script src="/admin-coupons.js?v=${fileV('admin-coupons.js')}"></script>
+<script src="/admin-messages.js?v=${fileV('admin-messages.js')}"></script>
 <script src="/admin.js?v=${fileV('admin.js')}"></script>
 </body>
 </html>
@@ -444,6 +462,22 @@ const cpnHtml=admHtml.slice(0,admHtml.indexOf('<div class="container ap">')).rep
 `;
 fs.mkdirSync(path.join(ROOT,'coupon'),{recursive:true});
 fs.writeFileSync(path.join(ROOT,'coupon','index.html'),cpnHtml);
+
+// ---- /messages/: site messages of the last 90 days (list in /site.js, written in /admin/). noindex. ----
+const msHtml=admHtml.slice(0,admHtml.indexOf('<div class="container ap">')).replace('<title>Admin - ','<title>Site messages - ').replace(' site administration.">',' messages about changes and known problems.">')+`<div class="container ap">
+  <h1 class="ap-h">Site messages</h1>
+  <p class="adm-note">Changes and known problems from the last 90 days, newest first.</p>
+  <div id="sm-list" role="status">Loading...</div>
+  <noscript><p>Please turn on JavaScript to see the messages.</p></noscript>
+</div>
+<!--site-footer--><!--/site-footer-->
+<script type="application/json" id="cp-exams">${JSON.stringify(liveExams.map(x=>({id:x.id,code:x.code})))}</script>
+<script src="/site.js?v=${V}"></script>
+</body>
+</html>
+`;
+fs.mkdirSync(path.join(ROOT,'messages'),{recursive:true});
+fs.writeFileSync(path.join(ROOT,'messages','index.html'),msHtml);
 
 // ---- /profile/: the signed-in user's account page (logic in /account.js). noindex. ----
 const pfHtml=admHtml.slice(0,admHtml.indexOf('<div class="container ap">')).replace('<title>Admin - ','<title>Your profile - ').replace(' site administration.">',' account details and email preferences.">')+`<div class="container pf" id="cp-profile">
@@ -739,7 +773,7 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
 }
 
 // ---- fill the marked regions ----
-const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html','admin/index.html','coupon/index.html','profile/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
+const pages=['index.html','404.html','resources/index.html',...(ARTS.length?['articles/index.html']:[]),'privacy/index.html','admin/index.html','coupon/index.html','messages/index.html','profile/index.html',...(SITE.author?['about/index.html']:[]),...(cmpEx.length?[CMP_PATH.slice(1)+'index.html']:[]),
   ...SITE.vendors.filter(v=>v.url).map(v=>v.url.replace(/^\//,'')+'index.html'),
   ...liveExams.map(x=>x.path.replace(/^\//,'')+'index.html')];
 // The exam FAQ comes from the generated exams/<id>.js, so the crawler copy can never drift
