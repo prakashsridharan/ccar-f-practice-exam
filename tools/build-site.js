@@ -103,7 +103,6 @@ for(const [i,a] of ARTS.entries()){
   if(a.date&&!/^\d{4}-\d{2}-\d{2}$/.test(a.date))errors.push('site.json articles['+i+']: date must be YYYY-MM-DD');
 }
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const fmtD=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[3])+' '+MON[m[2]-1]+' '+m[1]:'';};
 const isLocal=a=>a.url[0]==='/';
 const platOf=a=>isLocal(a)?SITE.name:a.platform||(/linkedin\.com/.test(a.url)?'LinkedIn':/medium\.com/.test(a.url)?'Medium':'Article');
 // kind: 'Article' or 'Post'; set it in site.json, or it comes from the URL (LinkedIn /pulse/ and Medium are articles).

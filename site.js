@@ -48,9 +48,7 @@
     var tags=[];p.forEach(function(v,k){if(k.indexOf('utm_')===0)tags.push(k);});
     if(tags.length){tags.forEach(function(k){p.delete(k);});var s=p.toString();
       try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);}catch(e){}}
-    function post(b){return fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(b)});}
-    // 400 = the vid column is not migrated yet: still count the visit.
-    post(full).then(function(r){if(r.status===400){delete full.vid;return post(full);}}).catch(function(){});
+    fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(full)}).catch(function(){});
     // Anonymous visitor ID, same as app.js and learn.js ('cp-vid'): random, this browser only.
     function cpVid(){try{var v=localStorage.getItem('cp-vid');if(!v||!/^[0-9a-f]{24}$/.test(v)){var a=new Uint8Array(12),i;if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(i=0;i<12;i++)a[i]=Math.random()*256|0;v='';for(i=0;i<12;i++)v+=(a[i]<16?'0':'')+a[i].toString(16);localStorage.setItem('cp-vid',v);}return v;}catch(e){return '';}}
   })();
@@ -108,11 +106,6 @@
   (function(){
     var box=document.querySelector('.sh-acct'),btn=box&&box.querySelector('.sh-in-btn');
     window.cpSync=function(k){if(window.CPAccount)window.CPAccount.changed(k);};
-    // Launch switch: until the Google, email and database setup is done, sign-in shows only in a
-    // browser that opened a page with ?auth=preview (remembered; ?auth=off forgets it).
-    var AUTH_LIVE=true,pv=false;
-    try{if(/[?&]auth=preview/.test(location.search))localStorage.setItem('cp-auth-preview','1');
-      if(/[?&]auth=off/.test(location.search))localStorage.removeItem('cp-auth-preview');pv=localStorage.getItem('cp-auth-preview')==='1';}catch(e){}
     var me=document.querySelector('script[src*="/site.js"]'),v=(String(me&&me.getAttribute('src')||'').split('?v=')[1]||''),loading=null;
     function load(){
       if(window.CPAccount)return Promise.resolve();
@@ -143,7 +136,7 @@
         }).catch(function(){cover('This page is not published yet.',false);});};
       gate();window.addEventListener('cp-auth',gate);
     }
-    if(!btn||!(AUTH_LIVE||pv))return;
+    if(!btn)return;
     btn.hidden=false;
     btn.addEventListener('click',function(){load().then(function(){window.CPAccount.click();}).catch(function(){});});
     var has=false;try{has=!!localStorage.getItem('sb-vuzdypmlfpeslsfezapd-auth-token');}catch(e){}

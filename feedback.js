@@ -133,10 +133,8 @@
       el('div',{'class':'fb-hd'},[el('h2',{id:'fb-t',text:'Send feedback'}),el('button',{type:'button','class':'fb-x','aria-label':'Close',text:'×'})]),form]);
     function row(m){var r=rating.querySelector('input:checked');return{path:(location.pathname+location.hash).slice(0,300),page_title:(document.title||'').slice(0,200),area:w.area.slice(0,60),
       rating:r?+r.value:null,category:cat.value,message:m.slice(0,2000),email:mail.value.trim().slice(0,200),ua:navigator.userAgent.slice(0,200),vid:vid(),quote:quote.checked&&m.length>=3&&!/^\(Rating only/.test(m)};}
-    // The quote and vid columns (schema.sql section 6) may not exist yet: send quote only when ticked, vid only when
-    // known, and on a 400 retry without them.
     function postRow(x){if(!x.quote)delete x.quote;if(!x.vid)delete x.vid;
-      return post(x).then(function(res){if(res.status===400&&('quote' in x||'vid' in x)){delete x.quote;delete x.vid;return post(x);}return res;});}
+      return post(x);}
     function close(){box.close();}
     box.querySelector('.fb-x').addEventListener('click',close);
     form.querySelector('.fb-cancel').addEventListener('click',close);

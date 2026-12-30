@@ -117,7 +117,7 @@ function buildExam(dir){
     if(!key){errs.push(at+': no answer key');continue;}
     if(key.code&&q.code&&key.code!==q.code)errs.push(at+': key code '+key.code+' != '+q.code);
     if(!q.d||!EXAM.domains[q.d])errs.push(at+': unknown domain '+q.d);
-    // Yes/No and Match items: numbered statements with one answer each (format in tools/check-v2.js).
+    // Yes/No and Match items: numbered statements with one answer each (format in the content repo, claude/ccar-p-v2/src/README.md).
     const grid=q.ty==='yn'||q.ty==='match';
     if(grid){const S=q.st,ans=key.sa||[];
       if(q.se)errs.push(at+': '+q.ty+' item must not say "Select N"');
