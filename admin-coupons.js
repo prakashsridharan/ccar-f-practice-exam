@@ -63,7 +63,8 @@ window.CPCouponAdmin=function(rpc,table){
   $('cpa-wait').addEventListener('click',function(){var b=this;b.disabled=true;say('cpa-rst','Sending...');
     fn({a:'waiting'}).then(function(r){say('cpa-rst',r.error||('Sent '+r.sent+'.'+(r.failed?' Not sent: '+r.failed+' ('+r.reason+').':'')),!!(r.error||r.failed));return load();}).catch(function(){say('cpa-rst','Could not reach the email service.',true);}).then(function(){b.disabled=false;});});
   function csv(name,head,rows){
-    var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';};
+    // A cell that starts like a formula gets a ' in front, so a spreadsheet shows it as text.
+    var q=function(v){v=String(v==null?'':v);if(/^\s*[=+\-@]/.test(v)&&v!=='-')v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
     var a=el('a',{href:URL.createObjectURL(new Blob([[head].concat(rows).map(function(r){return r.map(q).join(',');}).join('\n')],{type:'text/csv'})),download:name+'-'+new Date().toISOString().slice(0,10)+'.csv'});
     document.body.appendChild(a);a.click();a.remove();}
   $('cpa-csv').addEventListener('click',function(){if(D&&D.requests.length)csv('certprep-coupon-requests',HEAD,D.requests.map(cells));});

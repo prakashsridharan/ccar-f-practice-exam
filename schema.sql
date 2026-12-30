@@ -180,7 +180,7 @@ RETURNS JSON AS $$
 $$ LANGUAGE sql SECURITY DEFINER SET search_path = public;
 
 -- Grants
-GRANT ALL ON visits TO authenticated;
+-- Who may write to visits, and how much: section 13.
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO anon;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 
@@ -267,8 +267,7 @@ ALTER TABLE feedback ADD COLUMN IF NOT EXISTS quote BOOLEAN NOT NULL DEFAULT FAL
 ALTER TABLE feedback ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Anyone can send feedback" ON feedback;
 CREATE POLICY "Anyone can send feedback" ON feedback FOR INSERT TO anon, authenticated WITH CHECK (status = 'new');
-REVOKE ALL ON feedback FROM anon, authenticated;
-GRANT INSERT ON feedback TO anon, authenticated;
+-- Who may write, and how much: section 13.
 
 -- Admin panel: the newest 500 items of the last p_days days.
 CREATE OR REPLACE FUNCTION feedback_list(p_days INT DEFAULT 365)
@@ -304,20 +303,7 @@ END $$;
 CREATE INDEX IF NOT EXISTS feedback_vid_idx ON feedback (vid);
 CREATE INDEX IF NOT EXISTS visits_vid_idx   ON visits (vid);
 -- admin_vids (the admins' own browsers) is created in section 4.
--- Before each insert: drop a repeat within 60 s from the same browser (the insert still answers 201),
--- and set is_test from admin_vids (the sender cannot set it).
-CREATE OR REPLACE FUNCTION feedback_before_insert()
-RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-BEGIN
-  IF NEW.vid <> '' AND EXISTS (SELECT 1 FROM feedback WHERE vid = NEW.vid AND created_at > now() - interval '60 seconds') THEN
-    RETURN NULL;
-  END IF;
-  NEW.is_test := NEW.vid <> '' AND EXISTS (SELECT 1 FROM admin_vids WHERE vid = NEW.vid);
-  RETURN NEW;
-END;
-$$;
-DROP TRIGGER IF EXISTS feedback_before_insert ON feedback;
-CREATE TRIGGER feedback_before_insert BEFORE INSERT ON feedback FOR EACH ROW EXECUTE FUNCTION feedback_before_insert();
+-- The check before each insert (repeats, limits, is_test) is in section 13.
 -- Admin panel: register the browser the admin is using, so its feedback is flagged as a test.
 CREATE OR REPLACE FUNCTION admin_register_vid(p_vid TEXT)
 RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -372,8 +358,7 @@ CREATE TABLE IF NOT EXISTS outbound_clicks (
 ALTER TABLE outbound_clicks ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Anyone can record a click" ON outbound_clicks;
 CREATE POLICY "Anyone can record a click" ON outbound_clicks FOR INSERT TO anon, authenticated WITH CHECK (true);
-REVOKE ALL ON outbound_clicks FROM anon, authenticated;
-GRANT INSERT ON outbound_clicks TO anon, authenticated;
+-- Who may write, and how much: section 13.
 
 -- Admin panel: clicks and distinct people per course and coupon over the last p_days days,
 -- plus overall totals. Crawlers are left out; admins' own clicks are only in 'adm'. NULL for anyone who is not an admin.
@@ -922,3 +907,106 @@ END;
 $$;
 REVOKE ALL ON FUNCTION feedback_delete(BIGINT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION feedback_delete(BIGINT) TO anon, authenticated;
+
+-- ============================================
+-- 13. LIMITS ON WHAT THE PUBLIC CAN WRITE (2026-12-30)
+-- visits, outbound_clicks and feedback take rows from anyone, so the database sets the time and the
+-- number of each row, shortens over-long text and stops at the limits below. Rows over a limit are
+-- dropped without an error for visits and clicks; feedback answers 429, so the form can say it was
+-- not sent. Saved progress has a limit per account. Needs sections 1 to 7. Safe to re-run.
+-- If real traffic ever comes near a limit, raise the number here and run this section again.
+-- ============================================
+-- Senders may fill only these columns: never id, the time, is_test or status.
+REVOKE ALL ON visits, outbound_clicks, feedback FROM anon, authenticated;
+GRANT INSERT (page, ua, exam, path, src, campaign, ref, vid) ON visits TO anon, authenticated;
+GRANT INSERT (target, coupon, url, path, vid, ua) ON outbound_clicks TO anon, authenticated;
+GRANT INSERT (path, page_title, area, rating, category, message, email, ua, quote, vid) ON feedback TO anon, authenticated;
+CREATE INDEX IF NOT EXISTS outbound_clicks_at_idx  ON outbound_clicks (clicked_at);
+CREATE INDEX IF NOT EXISTS outbound_clicks_vid_idx ON outbound_clicks (vid);
+CREATE INDEX IF NOT EXISTS feedback_at_idx         ON feedback (created_at);
+
+-- A page address on this site ('/...'), or '' for anything else: javascript:, //other.site, line breaks.
+CREATE OR REPLACE FUNCTION site_path(p TEXT, n INT)
+RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN left(p, n) ~ '^/([^/\\[:cntrl:]][^[:cntrl:]]*)?$' THEN left(p, n) ELSE '' END;
+$$;
+CREATE OR REPLACE FUNCTION site_vid(p TEXT)
+RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$ SELECT CASE WHEN p ~ '^[0-9a-f]{24}$' THEN p ELSE '' END; $$;
+
+-- Visits: 200 an hour from one browser, 2,000 an hour and 10,000 in 24 hours in all.
+-- The lock makes parallel requests queue, so the limits hold.
+CREATE OR REPLACE FUNCTION visits_before_insert()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(713001);
+  NEW.visited_at := now();
+  NEW.page := left(COALESCE(NEW.page, ''), 60);         NEW.ua   := left(COALESCE(NEW.ua, ''), 200);
+  NEW.exam := left(COALESCE(NEW.exam, 'ccar-f'), 40);   NEW.path := site_path(NEW.path, 200);
+  NEW.src  := left(COALESCE(NEW.src, ''), 40);          NEW.campaign := left(COALESCE(NEW.campaign, ''), 60);
+  NEW.ref  := left(COALESCE(NEW.ref, ''), 80);          NEW.vid  := site_vid(NEW.vid);
+  IF (NEW.vid <> '' AND (SELECT count(*) FROM (SELECT 1 FROM visits WHERE vid = NEW.vid AND visited_at > now() - interval '1 hour' LIMIT 200) t) >= 200)
+    OR (SELECT count(*) FROM (SELECT 1 FROM visits WHERE visited_at > now() - interval '1 hour' LIMIT 2000) t) >= 2000
+    OR (SELECT count(*) FROM (SELECT 1 FROM visits WHERE visited_at > now() - interval '24 hours' LIMIT 10000) t) >= 10000
+  THEN RETURN NULL; END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS visits_before_insert ON visits;
+CREATE TRIGGER visits_before_insert BEFORE INSERT ON visits FOR EACH ROW EXECUTE FUNCTION visits_before_insert();
+
+-- Course and article clicks: 60 an hour from one browser, 500 an hour and 2,000 in 24 hours in all.
+CREATE OR REPLACE FUNCTION clicks_before_insert()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(713002);
+  NEW.clicked_at := now(); NEW.path := site_path(NEW.path, 200); NEW.vid := site_vid(NEW.vid);
+  IF (NEW.vid <> '' AND (SELECT count(*) FROM (SELECT 1 FROM outbound_clicks WHERE vid = NEW.vid AND clicked_at > now() - interval '1 hour' LIMIT 60) t) >= 60)
+    OR (SELECT count(*) FROM (SELECT 1 FROM outbound_clicks WHERE clicked_at > now() - interval '1 hour' LIMIT 500) t) >= 500
+    OR (SELECT count(*) FROM (SELECT 1 FROM outbound_clicks WHERE clicked_at > now() - interval '24 hours' LIMIT 2000) t) >= 2000
+  THEN RETURN NULL; END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS clicks_before_insert ON outbound_clicks;
+CREATE TRIGGER clicks_before_insert BEFORE INSERT ON outbound_clicks FOR EACH ROW EXECUTE FUNCTION clicks_before_insert();
+
+-- Feedback: a second item from the same browser within 60 seconds is dropped (double clicks, several
+-- tabs); then 20 in 24 hours from one browser, 10 in 24 hours without a browser ID, 40 an hour and
+-- 150 in 24 hours in all. is_test comes from admin_vids (section 4); the sender cannot set it.
+CREATE OR REPLACE FUNCTION feedback_before_insert()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(713003);
+  NEW.created_at := now(); NEW.path := site_path(NEW.path, 300); NEW.vid := site_vid(NEW.vid);
+  IF NEW.vid <> '' AND EXISTS (SELECT 1 FROM feedback WHERE vid = NEW.vid AND created_at > now() - interval '60 seconds') THEN
+    RETURN NULL;
+  END IF;
+  IF (SELECT count(*) FROM feedback WHERE vid = NEW.vid AND created_at > now() - interval '24 hours') >= (CASE WHEN NEW.vid = '' THEN 10 ELSE 20 END)
+    OR (SELECT count(*) FROM feedback WHERE created_at > now() - interval '1 hour') >= 40
+    OR (SELECT count(*) FROM feedback WHERE created_at > now() - interval '24 hours') >= 150
+  THEN RAISE EXCEPTION 'too much feedback, try again later' USING ERRCODE = 'PT429'; END IF;
+  NEW.is_test := NEW.vid <> '' AND EXISTS (SELECT 1 FROM admin_vids WHERE vid = NEW.vid);
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS feedback_before_insert ON feedback;
+CREATE TRIGGER feedback_before_insert BEFORE INSERT ON feedback FOR EACH ROW EXECUTE FUNCTION feedback_before_insert();
+
+-- Saved progress: at most 60 rows and 5 MB per account. An exam uses 2 rows of a few tens of KB, so
+-- this leaves room for about 30 exams without a list of exam names to maintain.
+CREATE OR REPLACE FUNCTION progress_before_write()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE n BIGINT; b BIGINT;
+BEGIN
+  PERFORM pg_advisory_xact_lock(713004, hashtext(NEW.user_id::text));
+  SELECT count(*), COALESCE(sum(pg_column_size(data)), 0) INTO n, b FROM user_progress WHERE user_id = NEW.user_id AND key <> NEW.key;
+  IF n >= 60 OR b + pg_column_size(NEW.data) > 5000000 THEN
+    RAISE EXCEPTION 'saved progress is over the limit for one account' USING ERRCODE = 'PT413';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS progress_before_write ON user_progress;
+CREATE TRIGGER progress_before_write BEFORE INSERT OR UPDATE ON user_progress FOR EACH ROW EXECUTE FUNCTION progress_before_write();
+-- Trigger functions cannot be called through the API; close the helpers' door as well.
+REVOKE ALL ON FUNCTION site_path(TEXT, INT), site_vid(TEXT) FROM PUBLIC, anon, authenticated;
