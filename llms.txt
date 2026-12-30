@@ -1,8 +1,8 @@
 # CertPrep
 
-> Free learning guides, printable cheat sheets and timed practice tests for certification exams, starting with Anthropic's Claude certifications (Associate, Developer and Architect). Written and maintained by Prakash Sridharan. An independent study aid, not affiliated with or endorsed by Anthropic.
+> Free learning guides, printable cheat sheets and timed practice tests for certification exams, covering Anthropic's Claude certifications (Associate, Developer and Architect), the AWS Certified AI Practitioner and the Google Cloud Certified Generative AI Leader. Written and maintained by Prakash Sridharan. An independent study aid, not affiliated with or endorsed by Anthropic, AWS, Google or any other certification provider.
 
-Each exam has a learning guide (one lesson per exam skill or task, with check questions and case-study exercises), a printable cheat sheet, a Resources page of official documentation, and practice tests that follow the official exam blueprint (domain weights, item count, time limit), with a rationale and a documentation link for every answer. Everything is free and works without signing in. The practice questions are original and contain no real exam content.
+Each exam has a learning guide (one lesson per exam skill or task, with check questions, and exercises in most guides), a printable cheat sheet, a Resources page of official documentation, and practice tests that follow the official exam blueprint (domain weights, item count, time limit), with a rationale and a documentation link for every answer. Everything is free and works without signing in. The practice questions are original and contain no real exam content.
 
 ## Start here
 

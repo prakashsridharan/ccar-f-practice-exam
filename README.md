@@ -21,16 +21,17 @@ Google Cloud: **Google Cloud Certified Generative AI Leader (GAIL)**. Learning g
 |---------|-------------|
 | **Learning guides** | One static lesson per exam task statement: explanation, exam traps, "In the exam" notes, check questions, a hands-on exercise set in a fictional company, and links to the official documentation. Lesson progress is tracked |
 | **Guide search** | A search box on every guide page (per exam) finds lesson sections, cases and cheat sheet sections, opens the page at the matching section and highlights the words. Practice questions are never indexed |
-| **Cheat sheets** | One per exam, three printed pages or fewer: decision rules, key facts and common distractors, each linked to its lesson. Prints with its own margins |
+| **Cheat sheets** | One per exam, a few printed pages: decision rules, key facts and common distractors, each linked to its lesson. Prints with its own margins |
 | **Practice tests** | Fixed, numbered tests in the official blueprint's domain proportions (no question shared between tests), timed, with flag-for-review and a per-domain score report |
 | **Study mode** | Per test, self-paced, with submit-then-reveal answers, rationale, exam objective, a documentation link and a link to the matching lesson |
 | **Random Mix** | A fresh blueprint-weighted draw from the whole published bank each time |
-| **Readiness and retry** | Accuracy by domain against the pass mark, and a retry list of the questions last answered wrong |
+| **Readiness** | Accuracy by domain against the pass mark |
+| **Focused practice** | Untimed sessions: drill chosen domains, retry the questions last answered wrong, or go through flagged questions |
 | **Progress** | Best and latest score per test, comparison with the previous attempt, resume an unfinished test. Saved in the browser; backup and restore move it between browsers |
 | **Optional sign-in** | Google, or an email with a one-time link and 6-digit code (no passwords). Progress and completed lessons sync across devices. Everything works without an account |
 | **Multiple response** | "Select N" items are supported and scored all-or-nothing |
 | **Shareable views** | Each exam view has its own URL (`#/study/1`, `#/practice`, `#/review`, ...), so Back and Forward work |
-| **Admin** | `/#admin` (site metrics, traffic sources, account counts) and `/claude/<exam>/#admin` (custom questions, CSV upload, backups). Both open only for a signed-in admin account |
+| **Admin** | `/admin/` (site metrics, feedback, traffic, users and coupons, courses) and `/claude/<exam>/#admin` (custom questions, CSV upload, backups). Both open only for a signed-in admin account |
 
 ## Scoring
 
@@ -115,4 +116,4 @@ GitHub Pages from `main` / root, custom domain `certprep.pratechlabs.com` (CNAME
 
 ## License
 
-MIT. Practice questions and lessons are for personal exam preparation only. This is an independent study aid, not affiliated with or endorsed by Anthropic, AWS or any other certification provider.
+MIT. Practice questions and lessons are for personal exam preparation only. This is an independent study aid, not affiliated with or endorsed by Anthropic, AWS, Google or any other certification provider.

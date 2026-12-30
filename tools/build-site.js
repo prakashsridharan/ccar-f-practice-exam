@@ -210,7 +210,7 @@ ${arBody()}
 }
 
 // ---- privacy policy (/privacy/): linked from the footer, the sign-in dialog, the profile page and the account menu ----
-const PRIV_DATE='28 December 2026',CONTACT='contact@pratechlabs.com';// a GoDaddy alias; nothing can receive mail @certprep (its DNS name is a CNAME to GitHub Pages)
+const PRIV_DATE='30 December 2026',CONTACT='contact@pratechlabs.com';// a GoDaddy alias; nothing can receive mail @certprep (its DNS name is a CNAME to GitHub Pages)
 const privHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -239,9 +239,9 @@ const privHtml=`<!DOCTYPE html>
 
   <h2>Without an account</h2>
   <ul>
-    <li><b>Your progress stays in your browser.</b> Practice test scores, study answers and completed lessons are saved in your browser's local storage. They never leave your device unless you sign in. Clearing your browser data removes them.</li>
-    <li><b>Visit counts.</b> When a page opens we record the page, your browser type (user agent), the site that linked to us, any campaign tags in the link (such as utm_source) and an anonymous visitor ID. The ID is a random code made in your browser and kept in its local storage, so that one person reading ten pages counts as one visitor, not ten. It is not linked to your account, name or email, and clearing this site's data in your browser removes it. We do not record your name or email, and we do not use this to identify you. It tells us which pages and which shared posts are useful.</li>
-    <li><b>Course link clicks.</b> When you click a link to one of our courses on Udemy, we record which course and coupon the link was for, the page you clicked it on, your browser type and the same anonymous visitor ID. It tells us how many people use those links. If you ask for a coupon by email, see the next section. What happens on Udemy itself is covered by Udemy's own privacy policy.</li>
+    <li><b>Your progress stays in your browser.</b> Practice test scores, study answers, flagged questions, your study plan and completed lessons are saved in your browser's local storage. They never leave your device unless you sign in. Clearing your browser data removes them.</li>
+    <li><b>Visit counts.</b> When a page opens we record the page, your browser type (user agent), the site that linked to us, any campaign tags in the link (such as utm_source) and an anonymous visitor ID. The ID is a random code made in your browser and kept in its local storage, so that one person reading ten pages counts as one visitor, not ten. A visit record holds no name, email or account, and we do not use it to identify you. If you ask for a coupon or send feedback, the same ID is stored with that request, beside your email address if you gave one. Clearing this site's data in your browser removes the ID from it. It tells us which pages and which shared posts are useful.</li>
+    <li><b>Link clicks.</b> When you click a link to one of our courses on Udemy, a product on Gumroad or a post on the Blog / Articles page, we record which link it was (with any coupon in it), the page you clicked it on, your browser type and the same anonymous visitor ID. It tells us how many people use those links. If you ask for a coupon by email, see the next section. What happens on those sites is covered by their own privacy policies.</li>
     <li><b>Feedback.</b> If you send feedback with the Feedback button, we store your message, the rating and topic you choose, the address and title of the page you sent it from, your browser type and the anonymous visitor ID described above (so we can tell when two messages come from the same browser). Your email is stored only if you add it, and is used only to reply to you. We may also answer inside the site: the answer, and anything you write back, is stored with your feedback and shown only in the browser you sent it from (found by its anonymous visitor ID). Anyone else who uses that browser could read it. Only the site owner can read feedback, unless you tick &ldquo;OK to show this comment on the site&rdquo;: then the comment may be shown on the site, without your name or email.</li>
     <li><b>No advertising or tracking cookies.</b> We do not set cookies.</li>
   </ul>
@@ -257,7 +257,8 @@ const privHtml=`<!DOCTYPE html>
   <h2>With an account</h2>
   <p>Signing in is optional. It keeps your progress in step across your devices.</p>
   <ul>
-    <li><b>What we store:</b> your email address; if you sign in with Google, the name and profile picture address Google shares; the dates you signed up and last signed in; and your study progress (practice test attempts and scores, your latest answer to each question, study mode answers, completed lessons and exercise ticks).</li>
+    <li><b>What we store:</b> your email address; if you sign in with Google, the name and profile picture address Google shares; the dates you signed up and last signed in; and your study progress (practice test attempts and scores, any unfinished test, your latest answer to each question, study mode answers, flagged questions, your exam date and study plan, completed lessons and exercise ticks).</li>
+    <li><b>Who sees it:</b> only you and the site owner. The owner's list of accounts shows your email address, how you sign in, when you joined and last signed in, when your progress was last saved, how many coupons you asked for and your answer on tips and news.</li>
     <li><b>What we do not store:</b> passwords (there are none), payment details, or your Google contacts, files or any other Google data.</li>
     <li><b>How it is used:</b> to sign you in and to show your progress on any device. In future it may power features for you, such as a progress dashboard or study suggestions. We will not sell it, share it for advertising, or send you marketing email without asking first.</li>
     <li><b>Study tips and course news:</b> only if you say yes. New accounts are asked once after signing in, and anyone can turn it on or off on their profile page. We store your answer and when you gave it. Every one of those emails has an unsubscribe link.</li>
@@ -267,7 +268,7 @@ const privHtml=`<!DOCTYPE html>
 
   <h2>Services we use</h2>
   <ul>
-    <li><b>Supabase</b> stores accounts, saved progress, visit counts, course link clicks, coupon requests and feedback, and runs sign-in.</li>
+    <li><b>Supabase</b> stores accounts, saved progress, visit records, link clicks, coupon requests and feedback, and runs sign-in.</li>
     <li><b>Resend</b> sends the sign-in, coupon and course emails.</li>
     <li><b>Google</b> handles "Continue with Google" if you choose it, and serves the fonts on these pages.</li>
     <li><b>GitHub Pages</b> hosts the site. Like any web host, it keeps standard server logs.</li>
@@ -275,7 +276,7 @@ const privHtml=`<!DOCTYPE html>
   <p>These providers may process data in countries other than yours. Each acts under its own privacy terms.</p>
 
   <h2>How long we keep it</h2>
-  <p>Account data and saved progress are kept until you delete your account. Visit counts are kept as aggregate statistics. Feedback is kept while it is useful for improving the site, and you can ask for yours to be deleted. Coupon requests are kept until you ask us to delete them, so that we do not send the same email twice and can respect an unsubscribe.</p>
+  <p>Account data and saved progress are kept until you delete your account. Each visit and link click is kept as its own record, with the details listed above and no fixed end date, and is used to count visits over time. Feedback is kept while it is useful for improving the site, and you can ask for yours to be deleted. Coupon requests are kept until you ask us to delete them, so that we do not send the same email twice and can respect an unsubscribe.</p>
 
   <h2>Your choices</h2>
   <ul>
@@ -525,7 +526,8 @@ if(A){
     <li><b>Glossary</b>: the key terms of each exam, checked against official documentation on a stated date.</li>
     <li><b>Cheat sheets</b>: the decision rules and key facts in a few printed pages.</li>
     <li><b>Practice tests</b>: timed, in the exam's domain proportions, with an explanation and a documentation link for every answer.</li>
-    <li><b>Readiness</b>: scores by domain and a retry list of the questions you missed.</li>
+    <li><b>Readiness</b>: scores by domain and a readiness estimate.</li>
+    <li><b>Focused practice</b>: drill the domains you choose, retry the questions you missed or go through the ones you flagged.</li>
     <li><b>Study plan</b>: enter your exam date for a week-by-week plan of lessons and tests that ticks itself off.</li>
     <li><b>Progress on every device</b>: saved in your browser, and synced if you choose to sign in.</li>
   </ul>
@@ -574,7 +576,7 @@ if(cmpEx.length){
     ['What is the difference between the Developer and Architect certifications?','Developer exams test how you build and operate: writing the API calls, agents, tools and prompts, then running them reliably, cheaply and safely in production. Architect exams test design decisions: which architecture fits the problem, the trade-offs between options, and, at Professional level, evaluation, governance, risk and communication with stakeholders. Many topics overlap, so the two tracks share ground such as agents, tools, MCP and Claude Code.'],
     ['Do I need a Foundations certification before a Professional exam?','No. None of the exams has a prerequisite. The CCAR-P exam guide treats the Architect Foundations scope as assumed knowledge, and the CCDV-P guide recommends Developer Foundations (CCDV-F) as preparation, so Foundations first is the usual order.'],
     ['Who can take the exams?',faqAnswer('ccao-f','Who can take the exam?')],
-    ['What changes on 7 December 2026?','Anthropic\'s exam guide 1.1 takes effect for Associate Foundations, Developer Foundations and Architect Professional. This site follows guide 1.1 for all three. CCAR-P Version 1.0, which followed guide 1.0, was retired when the change took effect.'],
+    ['What changed on 7 December 2026?','Anthropic\'s exam guide 1.1 took effect for Associate Foundations, Developer Foundations and Architect Professional. This site follows guide 1.1 for all three. CCAR-P Version 1.0, which followed guide 1.0, was retired when the change took effect.'],
     ['Are the guides and practice tests free?','Yes. Every learning guide, cheat sheet and the two practice tests for each exam are free, with no sign-in needed. Signing in only saves your progress across devices.']
   ].filter(f=>f[1]);
   const ld={'@context':'https://schema.org','@type':'FAQPage',mainEntity:FAQ.map(f=>({'@type':'Question',name:f[0],acceptedAnswer:{'@type':'Answer',text:f[1]}}))};
@@ -696,8 +698,8 @@ ${FAQ.map((f,i)=>'    <details'+(i?'':' open')+'><summary>'+esc(f[0])+'</summary
 {
   const L=[],abs=p=>URL_+p;
   L.push('# '+SITE.name,'');
-  L.push('> Free learning guides, printable cheat sheets and timed practice tests for certification exams, starting with Anthropic\'s Claude certifications (Associate, Developer and Architect). Written and maintained by '+(A?A.name:SITE.name)+'. An independent study aid, not affiliated with or endorsed by Anthropic.','');
-  L.push('Each exam has a learning guide (one lesson per exam skill or task, with check questions and case-study exercises), a printable cheat sheet, a Resources page of official documentation, and practice tests that follow the official exam blueprint (domain weights, item count, time limit), with a rationale and a documentation link for every answer. Everything is free and works without signing in. The practice questions are original and contain no real exam content.','');
+  L.push('> Free learning guides, printable cheat sheets and timed practice tests for certification exams, covering Anthropic\'s Claude certifications (Associate, Developer and Architect), the AWS Certified AI Practitioner and the Google Cloud Certified Generative AI Leader. Written and maintained by '+(A?A.name:SITE.name)+'. An independent study aid, not affiliated with or endorsed by Anthropic, AWS, Google or any other certification provider.','');
+  L.push('Each exam has a learning guide (one lesson per exam skill or task, with check questions, and exercises in most guides), a printable cheat sheet, a Resources page of official documentation, and practice tests that follow the official exam blueprint (domain weights, item count, time limit), with a rationale and a documentation link for every answer. Everything is free and works without signing in. The practice questions are original and contain no real exam content.','');
   L.push('## Start here','');
   if(cmpEx.length)L.push('- ['+'Which Claude certification should I take?]('+abs(CMP_PATH)+'): all current Claude certifications compared side by side: who each is for, items, time, pass mark, fee, format, domains and weights');
   L.push('- [All certifications]('+abs('/')+'): the home page, with every exam grouped by track');
