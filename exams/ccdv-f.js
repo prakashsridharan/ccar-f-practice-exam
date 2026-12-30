@@ -11,7 +11,6 @@ const EXAM={
   blueprint:{questionCount:70,guide:'1.1',mix:{multi:21},durationSec:7200,passScaled:720,scaledMax:1000,fee:'$125 USD',
    format:'Multiple choice and multiple response',delivery:'Proctored (online or test center)',scoring:'Scaled (criterion-referenced)',
    tiers:{pass:80,border:70},domainThreshold:75},
-  exportNames:{backup:'ccdv-f-backup.json',template:'ccdv-f-question-template.csv'},
   crossLink:{href:'/claude/ccdv-p/',label:'Ready for the next level?',
    title:'CCDV-P Practice Exam',
    blurb:'Claude Certified Developer - Professional. 140 scenario-based questions on operating Claude systems in production, in two timed 70-question practice tests.'},

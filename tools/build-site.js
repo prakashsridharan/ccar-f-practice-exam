@@ -305,8 +305,8 @@ fs.writeFileSync(path.join(ROOT,'privacy','index.html'),privHtml);
 
 // ---- Site admin (/admin/): tabs, script in /admin.js. Not in the sitemap or llms.txt, noindex.
 // The More menu shows its link only to a signed-in admin (site.js); the data is protected by the
-// database's is_admin() checks, not by hiding the page. Each exam keeps its own #admin popup,
-// because custom questions are stored in that exam page's browser storage.
+// database's is_admin() checks, not by hiding the page. Each exam also has a small #admin popup
+// (every published question on one page, and the visit numbers).
 const stat=(id,label,go)=>'<div class="adm-stat'+(go?' ap-go" data-go="'+go+'" role="button" tabindex="0':'')+'"><b id="'+id+'">-</b><span>'+label+'</span></div>';
 const admTabs=[['overview','Overview'],['feedback','Feedback'],['traffic','Traffic'],['coupons','Users and coupons'],['courses','Courses'],['accounts','Accounts'],['exams','Exams'],['updates','Updates']];
 const admHtml=`<!DOCTYPE html>
@@ -410,7 +410,7 @@ const admHtml=`<!DOCTYPE html>
     <section class="ap-pane" data-t="exams" hidden>
       <h2>Exam admin</h2>
       ${liveExams.map(x=>'<a class="adm-ex" href="'+esc(x.path)+'#admin"><b>'+esc(x.code)+'</b><span>'+esc(x.name)+(x.version?' ('+esc(x.version)+')':'')+' admin &rarr;</span></a>').join('\n      ')}
-      <p class="adm-note">Each exam has its own admin panel: add or upload questions (saved in that browser) and export or import backups. It opens only for an admin account.</p>
+      <p class="adm-note">Each exam has its own admin panel: browse every published question on one page, and see the visit numbers. Questions are changed in the content repo. It opens only for an admin account.</p>
     </section>
     <section class="ap-pane" data-t="updates" hidden>
       <h2>Site updates</h2>

@@ -179,7 +179,7 @@ function buildExam(dir){
     outTESTS=pub.tests.map((n,i)=>({...TESTS[n-1],n:i+1}));
     const keep=new Set(outTESTS.flatMap(t=>t.ids));
     outBQ=BQ.filter(q=>keep.has(q.id));outREFS={};outBQ.forEach(q=>outREFS[q.id]=REFS[q.id]);held=BQ.length-outBQ.length;
-    // Scenarios of held-back questions stay private too. Entry 1 is the default for custom questions.
+    // Scenarios of held-back questions stay private too. Entries without "set" are always kept.
     const used=new Set(outBQ.map(q=>q.s));outBS={};Object.keys(BS).forEach(k=>{if(!BS[k].set||used.has(+k))outBS[k]=BS[k];});
   }
   const out=[

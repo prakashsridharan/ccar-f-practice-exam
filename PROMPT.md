@@ -60,7 +60,7 @@ The requirements and design decisions behind the site, written so that it could 
 
 ## Admin
 
-- `/#admin` (site) shows visits, traffic sources by campaign, top guide pages and account counts (numbers only, no emails). `/<vendor>/<exam>/#admin` manages custom questions kept in that browser.
+- `/#admin` (site) shows visits, traffic sources by campaign, top guide pages and account counts (numbers only, no emails). `/<vendor>/<exam>/#admin` lists every published question and the visit numbers.
 - Both open only for a signed-in account listed in the database's `admins` table. The data functions themselves refuse non-admins, so hiding the panel is not the only protection.
 
 ## Visits and SEO

@@ -11,7 +11,6 @@ const EXAM={
   blueprint:{questionCount:70,guide:'1.1',mix:{multi:20,yn:5,match:5},mixOld:{multi:36,yn:6,match:6},durationSec:7200,passScaled:720,scaledMax:1000,fee:'$175 USD',
    format:'Multiple choice and multiple response',delivery:'Proctored (online or centre)',scoring:'Scaled (criterion-referenced)',
    tiers:{pass:80,border:70},domainThreshold:75},
-  exportNames:{backup:'ccar-p-v2-backup.json',template:'ccar-p-v2-question-template.csv'},
   crossLink:{href:'/claude/ccar-f/',label:'Also preparing for the Foundations exam?',
    title:'CCAR-F Practice Exam',
    blurb:'Claude Certified Architect - Foundations. 120 scenario-based questions across five domains, in two timed 60-question practice tests.'},

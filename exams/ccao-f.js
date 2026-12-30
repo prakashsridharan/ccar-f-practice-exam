@@ -11,7 +11,6 @@ const EXAM={
   blueprint:{questionCount:70,guide:'1.1',mix:{multi:28},durationSec:7200,passScaled:720,scaledMax:1000,fee:'$99 USD',
    format:'Multiple choice and multiple response',delivery:'Proctored (online or test center)',scoring:'Scaled (criterion-referenced)',
    tiers:{pass:80,border:70},domainThreshold:75},
-  exportNames:{backup:'ccao-f-backup.json',template:'ccao-f-question-template.csv'},
   crossLink:{href:'/claude/ccar-f/',label:'Ready for the technical track?',
    title:'CCAR-F Practice Exam',
    blurb:'Claude Certified Architect - Foundations. 120 scenario-based questions on agents, tools and MCP, Claude Code, prompts and context, in two timed 60-question practice tests.'},

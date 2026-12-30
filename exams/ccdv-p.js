@@ -11,7 +11,6 @@ const EXAM={
   blueprint:{questionCount:70,guide:'1.0',mix:{multi:36},durationSec:7200,passScaled:720,scaledMax:1000,fee:'$175 USD',
    format:'Multiple choice and multiple response',delivery:'Proctored (online or test center)',scoring:'Scaled (criterion-referenced)',
    tiers:{pass:80,border:70},domainThreshold:75},
-  exportNames:{backup:'ccdv-p-backup.json',template:'ccdv-p-question-template.csv'},
   crossLink:{href:'/claude/ccar-p-v2/',label:'Also preparing for the Architect - Professional exam?',
    title:'CCAR-P Practice Exam',
    blurb:'Claude Certified Architect - Professional. 140 scenario-based questions across seven domains, in two timed 70-question practice tests.'},

@@ -31,7 +31,7 @@ Google Cloud: **Google Cloud Certified Generative AI Leader (GAIL)**. Learning g
 | **Optional sign-in** | Google, or an email with a one-time link and 6-digit code (no passwords). Progress and completed lessons sync across devices. Everything works without an account |
 | **Multiple response** | "Select N" items are supported and scored all-or-nothing |
 | **Shareable views** | Each exam view has its own URL (`#/study/1`, `#/practice`, `#/review`, ...), so Back and Forward work |
-| **Admin** | `/admin/` (site metrics, feedback, traffic, users and coupons, courses) and `/claude/<exam>/#admin` (custom questions, CSV upload, backups). Both open only for a signed-in admin account |
+| **Admin** | `/admin/` (site metrics, feedback, traffic, users and coupons, courses) and `/claude/<exam>/#admin` (browse every published question, visit numbers). Both open only for a signed-in admin account |
 
 ## Scoring
 

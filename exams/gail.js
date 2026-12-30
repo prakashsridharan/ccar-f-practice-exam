@@ -16,7 +16,6 @@ const EXAM={
    format:'Multiple choice',delivery:'Online proctored or at a testing center',scoring:'Pass or fail; Google does not publish the passing score',
    tiers:{pass:75,border:65},domainThreshold:75,
    passNote:'Google does not publish a passing score. This site uses 75% as its target.'},
-  exportNames:{backup:'gail-backup.json',template:'gail-question-template.csv'},
   copy:{
    domainWord:'section',
    tipsIntro:'How to read your results and where to spend study time.',
