@@ -260,14 +260,15 @@ button.sh-a{background:none;border:0;font-family:inherit}
 
 /* Site message bar under the header, and the /messages/ list (site.js) */
 .sm-bar{background:#E3F0FA;border-bottom:1px solid #b9d8ee;color:#1A2E45;font-family:Inter,system-ui,sans-serif}
-.sm-in{max-width:1200px;margin:0 auto;padding:.5rem 16px;display:flex;align-items:center;gap:.75rem}
+.sm-in{max-width:960px;margin:0 auto;padding:.15rem 16px;display:flex;align-items:center;gap:.75rem}
+body:has(#app) .sm-in{max-width:828px}body:has(.wrap) .sm-in{max-width:1200px}body:has(.wrap.wrap-1) .sm-in{max-width:900px}body:has(.wrap.wrap-cs) .sm-in{max-width:1180px}
 .sm-in p{flex:1;min-width:0;margin:0;font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
 .sm-in b{color:#1B4F8A;margin-right:.35rem}.sm-bar a,.sm-i a{color:#1B4F8A;font-weight:600;text-decoration:underline}
-.sm-x{flex:none;width:2.2rem;height:2.2rem;border:0;border-radius:8px;background:none;color:#1A2E45;font-size:1.3rem;line-height:1;cursor:pointer}
+.sm-x{flex:none;width:1.9rem;height:1.9rem;border:0;border-radius:8px;background:none;color:#1A2E45;font-size:1.3rem;line-height:1;cursor:pointer}
 .sm-x:hover{background:rgba(26,46,69,.1)}.sm-x:focus-visible{outline:2px solid #1B4F8A}
 .sm-bar.sm-imp{background:#FCEFE9;border-color:#efc4b1}.sm-imp b,.sm-bar.sm-imp a{color:#9a3f1f}
 html[data-view=practice] .sm-bar{display:none}
 .sm-i{border:1px solid #dce1e8;border-left:4px solid #1B4F8A;border-radius:9px;background:#fff;padding:.8rem 1rem;margin-bottom:.7rem}.sm-i.sm-imp{border-left-color:#C0522A}
 .sm-i p{margin:0;font-size:.92rem;line-height:1.55;overflow-wrap:anywhere}.sm-i .sm-d{font-size:.76rem;color:#5A6B7E;margin-bottom:.25rem}
 #sm-list{margin-top:1rem}
-.mv-go{font:600 .86rem Inter,system-ui,sans-serif;color:#1B4F8A;background:none;border:0;padding:.35rem .2rem;text-decoration:underline;cursor:pointer}.mv-go:disabled{opacity:.5;cursor:default}.mv-bar[hidden]{display:none}
+.mv-go{font:600 .86rem Inter,system-ui,sans-serif;color:#1B4F8A;background:none;border:0;padding:.2rem;text-decoration:underline;cursor:pointer}.mv-go:disabled{opacity:.5;cursor:default}.mv-bar[hidden]{display:none}
