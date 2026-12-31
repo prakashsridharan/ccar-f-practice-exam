@@ -15,7 +15,7 @@
 // where the sender can write back. No email is needed or sent.
 (function(){
   var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/feedback',
-    K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
+    K='sb_publishable_UdSJ0RAh3HuEkERO1b-GZg_JnLjhx31',
     WAIT=60*1000,LAST='cp-fb-at';
   var CATS=[['content','A mistake in the content'],['guide','Learning guide or lesson'],['cheat','Cheat sheet'],['tests','Practice tests or questions'],['site','Something not working'],['idea','A suggestion'],['other','Something else']];
   var HELP=['Answer explanations','Documentation links','Realistic questions','Timed exam conditions','Domain scores','Something else'];
@@ -40,8 +40,8 @@
   var dlg=null;
   // The anonymous browser ID that site.js creates ('cp-vid'); '' if there is none.
   function vid(){try{var v=localStorage.getItem('cp-vid');return v&&/^[0-9a-f]{24}$/.test(v)?v:'';}catch(e){return '';}}
-  function post(row){return fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});}
-  function call(fn,a){return fetch(U.replace(/feedback$/,'rpc/')+fn,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(a)})
+  function post(row){return fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});}
+  function call(fn,a){return fetch(U.replace(/feedback$/,'rpc/')+fn,{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify(a)})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
   // Only a browser that has sent feedback can have conversations, so nobody else makes the request.
   function threads(seen){var s=0;try{s=+localStorage.getItem(LAST)||0;}catch(e){}var v=vid();

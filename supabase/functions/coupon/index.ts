@@ -16,8 +16,9 @@ const env = (k) => Deno.env.get(k) || '';
 const BASE = env('SUPABASE_URL');
 
 function serviceKey() {
-  if (env('SUPABASE_SERVICE_ROLE_KEY')) return env('SUPABASE_SERVICE_ROLE_KEY');
-  try { return JSON.parse(env('SUPABASE_SECRET_KEYS')).default || ''; } catch { return ''; }
+  // The new secret key first: the old service_role key stays in the environment after it is switched off.
+  try { const k = JSON.parse(env('SUPABASE_SECRET_KEYS')).default; if (k) return k; } catch { /* no new key yet */ }
+  return env('SUPABASE_SERVICE_ROLE_KEY');
 }
 // Calls a database function as the service role, or as the caller when jwt is given.
 async function rpc(name, args, jwt) {

@@ -9,9 +9,9 @@
 (function(){
   'use strict';
   var U='https://vuzdypmlfpeslsfezapd.supabase.co',
-    K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik';
+    K='sb_publishable_UdSJ0RAh3HuEkERO1b-GZg_JnLjhx31';
   function el(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){if(k==='text')e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}(kids||[]).forEach(function(c){e.appendChild(c);});return e;}
-  function post(path,body,jwt){return fetch(U+path,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+(jwt||K),'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});}
+  function post(path,body,jwt){var h={apikey:K,'Content-Type':'application/json'};if(jwt)h.Authorization='Bearer '+jwt;return fetch(U+path,{method:'POST',headers:h,body:JSON.stringify(body)}).then(function(r){return r.json();});}
   function vid(){try{var v=localStorage.getItem('cp-vid');return v&&/^[0-9a-f]{24}$/.test(v)?v:'';}catch(e){return '';}}
   var MSG={gone:'Sorry, this free coupon has just run out or ended. The practice tests on this site are still free.',email:'That email address does not look right. Please check it.',
     busy:'Too many requests from here today. Please try again tomorrow.',signin:'Your sign-in has expired. Enter your email below instead.',error:'It could not be sent right now. Please try again in a few minutes.'};

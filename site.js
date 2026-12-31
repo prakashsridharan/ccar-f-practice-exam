@@ -38,7 +38,7 @@
   // visits, so they are skipped here. Same table, fields and utm handling as learn.js.
   if(!document.getElementById('app')&&!(document.body.hasAttribute&&document.body.hasAttribute('data-prefix'))&&window.fetch&&window.URLSearchParams)(function(){
     var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/visits',
-      K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik';
+      K='sb_publishable_UdSJ0RAh3HuEkERO1b-GZg_JnLjhx31';
     if(location.hash==='#admin'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;// the owner checking stats, or a local preview, is not a visit
     var p=new URLSearchParams(location.search),ref='';
     try{var h=document.referrer&&new URL(document.referrer).hostname;if(h&&h!==location.hostname)ref=h.slice(0,80);}catch(e){}
@@ -48,7 +48,7 @@
     var tags=[];p.forEach(function(v,k){if(k.indexOf('utm_')===0)tags.push(k);});
     if(tags.length){tags.forEach(function(k){p.delete(k);});var s=p.toString();
       try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);}catch(e){}}
-    fetch(U,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(full)}).catch(function(){});
+    fetch(U,{method:'POST',headers:{apikey:K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(full)}).catch(function(){});
     // Anonymous visitor ID, same as app.js and learn.js ('cp-vid'): random, this browser only.
     function cpVid(){try{var v=localStorage.getItem('cp-vid');if(!v||!/^[0-9a-f]{24}$/.test(v)){var a=new Uint8Array(12),i;if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(i=0;i<12;i++)a[i]=Math.random()*256|0;v='';for(i=0;i<12;i++)v+=(a[i]<16?'0':'')+a[i].toString(16);localStorage.setItem('cp-vid',v);}return v;}catch(e){return '';}}
   })();
@@ -59,7 +59,7 @@
   // as visits. Fire-and-forget with keepalive, so the link opens without waiting.
   if(window.fetch&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))(function(){
     var U='https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/outbound_clicks',
-      K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik';
+      K='sb_publishable_UdSJ0RAh3HuEkERO1b-GZg_JnLjhx31';
     function vid(){try{var v=localStorage.getItem('cp-vid');return v&&/^[0-9a-f]{24}$/.test(v)?v:'';}catch(e){return '';}}
     function hit(e){
       if(e.type==='auxclick'&&e.button!==1)return;// middle-click opens a tab; right-click does not count
@@ -70,7 +70,7 @@
       var body={target:((a.getAttribute('data-course')||(b&&b.textContent)||slug)+'').trim().slice(0,60),
         coupon:(u.searchParams.get('couponCode')||'').slice(0,60),url:(u.hostname+u.pathname).slice(0,300),
         path:location.pathname.slice(0,200),vid:vid(),ua:navigator.userAgent.substring(0,200)};
-      try{fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)}).catch(function(){});}catch(x){}
+      try{fetch(U,{method:'POST',keepalive:true,headers:{apikey:K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)}).catch(function(){});}catch(x){}
     }
     document.addEventListener('click',hit,true);document.addEventListener('auxclick',hit,true);
   })();
@@ -79,9 +79,9 @@
   // the courses with a live offer and its last day (never the link). An a[data-coupon="<examId>"] links
   // to the plain course page; with a live offer it opens the popup (/coupon.js) instead.
   (function(){
-    var K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
+    var K='sb_publishable_UdSJ0RAh3HuEkERO1b-GZg_JnLjhx31',
       me=document.querySelector('script[src*="/site.js"]'),v=(String(me&&me.getAttribute('src')||'').split('?v=')[1]||''),p=null,loading=false;
-    window.cpOffers=function(){return p||(p=window.fetch?fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/coupon_live',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'})
+    window.cpOffers=function(){return p||(p=window.fetch?fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/coupon_live',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:'{}'})
       .then(function(r){return r.ok?r.json():[];}).then(function(l){var m={};(Array.isArray(l)?l:[]).forEach(function(o){m[o.course]=o.until;});return m;}).catch(function(){return {};}):Promise.resolve({}));};
     window.cpDay=function(d){return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});};
     // Marks a link as live: the popup opens and the click is not counted as a visit to Udemy.
@@ -180,8 +180,8 @@
     window.cpFbRead=function(){mark(0);};
     (function(){var id='',sent=0;try{id=localStorage.getItem('cp-vid')||'';sent=+localStorage.getItem('cp-fb-at')||0;}catch(e){}
       if(!sent||!/^[0-9a-f]{24}$/.test(id)||!window.fetch)return;
-      var K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik';
-      fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/feedback_unread',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_vid:id})})
+      var K='sb_publishable_UdSJ0RAh3HuEkERO1b-GZg_JnLjhx31';
+      fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/feedback_unread',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({p_vid:id})})
         .then(function(r){return r.ok?r.json():0;}).then(function(n){if(+n>0)mark(+n);}).catch(function(){});})();
     document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-fb]');if(t){e.preventDefault();closeAll();var d=t.dataset||{};open({rating:d.fbRating,cat:d.fbCat,about:d.fbAbout,quick:!!d.fbRating,placeholder:d.fbHint});}});
   })();
@@ -226,7 +226,7 @@
     function load(){var c=get('cp-msg'),age=Date.now()-c.t;
       if(Array.isArray(c.l)&&age>=0&&age<KEEP-5000){list=c.l;draw();page(true);return;}
       if(!window.fetch)return;
-      fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/site_messages_list',{method:'POST',headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',Authorization:'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik','Content-Type':'application/json'},body:'{}'})
+      fetch('https://vuzdypmlfpeslsfezapd.supabase.co/rest/v1/rpc/site_messages_list',{method:'POST',headers:{apikey:'sb_publishable_UdSJ0RAh3HuEkERO1b-GZg_JnLjhx31','Content-Type':'application/json'},body:'{}'})
         .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(l){if(!Array.isArray(l))throw 0;list=l;put('cp-msg',{t:Date.now(),l:l});draw();page(true);}).catch(function(){page(false);});}
     load();window.addEventListener('cp-auth',draw);
     setInterval(function(){if(document.visibilityState==='visible')load();},KEEP);

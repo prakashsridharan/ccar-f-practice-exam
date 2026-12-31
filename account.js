@@ -14,7 +14,7 @@
 (function(){
   'use strict';
   var SUPA='https://vuzdypmlfpeslsfezapd.supabase.co',
-    ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1emR5cG1sZnBlc2xzZmV6YXBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjYyNDcsImV4cCI6MjEwMzk0MjI0N30.UGbcFwFLeKnTITJLQm8QO4YPn1hDhWe8ptz1-QJ19ik',
+    KEY='sb_publishable_UdSJ0RAh3HuEkERO1b-GZg_JnLjhx31',
     LIB='/vendor/supabase-2.45.4.min.js',KEYRE=/^[a-z0-9-]{2,40}-(progress|learn)$/,RET='cp-return',OWNER='cp-owner';
   var sb=null,user=null,syncedFor=null,chain=Promise.resolve(),dirty={},timer=null,lastSync=0,state='';
   var box=document.querySelector('.sh-acct'),btn=box&&box.querySelector('.sh-in-btn');
@@ -25,12 +25,18 @@
   function loadLib(){return window.supabase?Promise.resolve():new Promise(function(res,rej){
     var s=document.createElement('script');s.src=LIB;s.onload=res;s.onerror=function(){rej(new Error('lib'));};document.head.appendChild(s);});}
 
+  // The public key goes in the apikey header only. The library also sends it as "Bearer" when nobody
+  // is signed in, which is meant for user tokens, so that header is taken out here.
+  function keyFetch(u,o){
+    var h=new Headers(o&&o.headers);if(h.get('Authorization')==='Bearer '+KEY)h.delete('Authorization');
+    return fetch(u,Object.assign({},o,{headers:h}));}
+
   // ---- start ----
   var ready=null;
   function init(){
     if(ready)return ready;
     ready=loadLib().then(function(){
-      sb=window.supabase.createClient(SUPA,ANON,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      sb=window.supabase.createClient(SUPA,KEY,{global:{fetch:keyFetch},auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       sb.auth.onAuthStateChange(function(ev,session){
         user=session&&session.user||null;paint();
         if(user&&syncedFor!==user.id){syncedFor=user.id;syncAll();}
