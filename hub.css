@@ -40,8 +40,8 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
    Each exam keeps its own #admin popup (app.css). */
 .ap{max-width:1000px;padding-top:1.4rem;padding-bottom:2.5rem}
 .ap-h{font-size:1.4rem;font-weight:800;color:var(--text,#1A2E45);margin:0 0 1rem}
-.ap-tabs{display:flex;gap:.3rem;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--border);margin-bottom:1.2rem;scrollbar-width:thin}
-.ap-tab{font:600 .86rem Inter,system-ui,sans-serif;color:var(--text-2);background:none;border:0;border-bottom:2px solid transparent;padding:.6rem .9rem;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.ap-tabs{display:flex;flex-wrap:wrap;gap:0 .1rem;border-bottom:1px solid var(--border);margin-bottom:1.2rem}
+.ap-tab{font:600 .86rem Inter,system-ui,sans-serif;color:var(--text-2);background:none;border:0;border-bottom:2px solid transparent;padding:.6rem .62rem;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
 .ap-tab:hover{color:#1B4F8A}
 .ap-tab.on{color:#1B4F8A;border-bottom-color:#1B4F8A}
 .ap-n{display:inline-block;min-width:1.2rem;padding:0 .35rem;border-radius:9px;background:#C0522A;color:#fff;font-size:.7rem;line-height:1.2rem;text-align:center}
