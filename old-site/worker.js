@@ -13,6 +13,8 @@ function target(path){
 export default {
   async fetch(req,env){
     const u=new URL(req.url),p=u.pathname;
+    // Cloudflare checks this folder before it makes a certificate for an address. A redirect here blocks it.
+    if(p.startsWith('/.well-known/'))return env.ASSETS.fetch(req);
     if(p==='/move/')return env.ASSETS.fetch(req);
     if(p==='/robots.txt')return new Response('User-agent: *\nAllow: /\n',{headers:{'Content-Type':'text/plain; charset=utf-8'}});
     if(Object.hasOwn(PROOF,p))return new Response(PROOF[p],{headers:{'Content-Type':p.endsWith('.xml')?'text/xml; charset=utf-8':'text/html; charset=utf-8'}});
