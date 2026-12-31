@@ -1,6 +1,6 @@
 {
-  "name": "CertPrep",
-  "short_name": "CertPrep",
+  "name": "TopicReady",
+  "short_name": "TopicReady",
   "description": "Free learning guides and practice exams for AI and cloud certifications",
   "start_url": "/",
   "display": "browser",

@@ -160,7 +160,7 @@
       meta.appendChild(document.createTextNode(' · '+(CAT[f.category]||f.category)+(f.rating?' · '+RATE[f.rating]:'')+(f.quote?' · OK to quote':'')+who(f)));
       var m=document.createElement('p');m.className='adm-fx';m.textContent=f.message;
       var foot=document.createElement('div');foot.className='adm-ff';
-      if(f.email){var e=document.createElement('a');e.href='mailto:'+encodeURIComponent(f.email).replace('%40','@')+'?subject='+encodeURIComponent('Re: your CertPrep feedback');e.textContent='Email '+f.email;foot.appendChild(e);}
+      if(f.email){var e=document.createElement('a');e.href='mailto:'+encodeURIComponent(f.email).replace('%40','@')+'?subject='+encodeURIComponent('Re: your TopicReady feedback');e.textContent='Email '+f.email;foot.appendChild(e);}
       if(f.page_title){var t=document.createElement('span');t.textContent=f.page_title;foot.appendChild(t);}
       var b=document.createElement('button');b.type='button';b.className='adm-fd';b.textContent=f.status==='done'?'Mark as new':'Mark done';
       b.addEventListener('click',function(){var to=f.status==='done'?'new':'done';b.disabled=true;
@@ -184,7 +184,7 @@
     // A cell that starts like a formula gets a ' in front, so a spreadsheet shows it as text.
     var q=function(v){v=String(v==null?'':v);if(/^\s*[=+\-@]/.test(v)&&v!=='-')v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
     var csv=[cols.join(',')].concat(FB.map(function(f){return cols.map(function(c){return q(c==='conversation'?(f.msgs||[]).map(function(m){return (m.admin?'Admin: ':'Visitor: ')+m.body;}).join('\n'):f[c]);}).join(',');})).join('\n');
-    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='certprep-feedback-'+new Date().toISOString().slice(0,10)+'.csv';
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='topicready-feedback-'+new Date().toISOString().slice(0,10)+'.csv';
     document.body.appendChild(a);a.click();a.remove();});
   // ---- Updates ----
   // The site's change history, read from its public GitHub repository (no key, nothing stored).

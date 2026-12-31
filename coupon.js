@@ -51,7 +51,7 @@
       step.appendChild(el('h2',{id:'cpn-t',text:state==='send'?'Check your email':'Your request is saved'}));
       var p=el('p',{'class':'ac-sub',role:'status'});step.appendChild(p);
       if(state==='send'){p.appendChild(document.createTextNode('Your '+o.code+' coupon is on its way to '));p.appendChild(el('b',{text:addr}));p.appendChild(document.createTextNode('. Open it soon, since the free places are limited.'));
-        step.appendChild(el('p',{'class':'ac-fine',text:'Not there in a few minutes? Check spam or promotions. It comes from no-reply@certprep.pratechlabs.com.'}));}
+        step.appendChild(el('p',{'class':'ac-fine',text:'Not there in a few minutes? Check spam or promotions. It comes from no-reply@topicready.com.'}));}
       else{p.appendChild(document.createTextNode('A lot of people asked for coupons today, so yours will be emailed later to '));p.appendChild(el('b',{text:addr}));p.appendChild(document.createTextNode('.'));}
       step.appendChild(b);b.focus();}
     document.body.appendChild(dlg);if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
@@ -72,7 +72,7 @@
       if(!r.live){show('This coupon has ended','The free coupon for '+r.code+' has passed its last day. You can still see the course on Udemy.');a.href=r.url.split('?')[0];a.textContent='See the course';a.hidden=false;return;}
       show('Opening Udemy...','If nothing happens, use the button below.');a.href=r.url;a.textContent='Enroll free on Udemy';a.hidden=false;location.replace(r.url);
     }).catch(sorry);
-  else if(re.test(u||'')){show('Unsubscribe','Stop study tips and course news from CertPrep?');b.hidden=false;
+  else if(re.test(u||'')){show('Unsubscribe','Stop study tips and course news from TopicReady?');b.hidden=false;
     b.addEventListener('click',function(){b.disabled=true;post('/rest/v1/rpc/mail_unsub',{p_token:u}).then(function(ok){
       if(ok===true)show('You are unsubscribed','You will not get study tips or course news from us again.');else show('This link is not valid','Reply to the email and we will remove you.');}).catch(function(){b.disabled=false;sorry();});});}
   else show('Nothing to open here','Free Udemy coupons can be requested on the home page.');

@@ -124,9 +124,9 @@
     try{localStorage.removeItem(OWNER);}catch(e){}reloadPages(ks.concat(known));}
   function reloadPages(ks){if(ks&&ks.length)window.dispatchEvent(new CustomEvent('cp-sync',{detail:{keys:ks}}));}
   function delAccount(){
-    if(!confirm('Delete your CertPrep account and the progress saved to it?\n\nThe progress kept in this browser stays here. This cannot be undone.'))return;
+    if(!confirm('Delete your TopicReady account and the progress saved to it?\n\nThe progress kept in this browser stays here. This cannot be undone.'))return;
     sb.rpc('delete_my_account').then(function(r){
-      if(r.error){alert('Your account could not be deleted right now. Please try again, or email contact@pratechlabs.com.');return;}
+      if(r.error){alert('Your account could not be deleted right now. Please try again, or email contact@topicready.com.');return;}
       // The browser keeps its copy (as the message says); it is now signed-out progress.
       try{localStorage.removeItem(OWNER);}catch(e){}
       return sb.auth.signOut({scope:'local'}).then(function(){user=null;paint();alert('Your account has been deleted.');});
@@ -192,21 +192,21 @@
   function openDialog(){
     if(!dlg){
       dlg=el('<dialog class="ac-d" aria-labelledby="ac-t"><button type="button" class="ac-x" aria-label="Close">&times;</button>'+
-        '<div class="ac-step" data-step="start"><h2 id="ac-t">Sign in to CertPrep</h2>'+
+        '<div class="ac-step" data-step="start"><h2 id="ac-t">Sign in to TopicReady</h2>'+
           '<p class="ac-sub">Sign in or create a free account. No password needed. Your practice scores and completed lessons then follow you to any device.</p>'+
           '<button type="button" class="ac-g">'+GLOGO+'<span>Continue with Google</span></button>'+
           '<div class="ac-or"><span>or</span></div>'+
           '<form class="ac-f" novalidate><label for="ac-e">Email</label><input id="ac-e" type="email" autocomplete="email" placeholder="you@example.com" required>'+
           '<button type="submit" class="ac-p">Email me a link and code</button></form>'+
           '<p class="ac-err" role="alert" hidden></p>'+
-          '<p class="ac-fine">Everything on CertPrep stays free with or without an account. Read the <a href="/privacy/">privacy policy</a>.</p></div>'+
+          '<p class="ac-fine">Everything on TopicReady stays free with or without an account. Read the <a href="/privacy/">privacy policy</a>.</p></div>'+
         '<div class="ac-step" data-step="code" hidden><h2>Check your email</h2>'+
           '<p class="ac-sub">We sent a sign-in link and a 6-digit code to <b class="ac-to"></b>. Click the link in the email, or enter the code here.</p>'+
           '<form class="ac-cf" novalidate><label for="ac-c">6-digit code</label><input id="ac-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required>'+
           '<button type="submit" class="ac-p">Sign in</button></form>'+
           '<p class="ac-err" role="alert" hidden></p>'+
           '<p class="ac-fine"><button type="button" class="ac-l ac-resend">Send again</button> <span aria-hidden="true">&middot;</span> <button type="button" class="ac-l ac-back">Use a different email</button></p>'+
-          '<p class="ac-fine">Not in your inbox? Check spam. The email comes from no-reply@certprep.pratechlabs.com.</p></div></dialog>');
+          '<p class="ac-fine">Not in your inbox? Check spam. The email comes from no-reply@topicready.com.</p></div></dialog>');
       document.body.appendChild(dlg);
       dlg.querySelector('.ac-x').addEventListener('click',function(){dlg.close();});
       dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close();});// backdrop

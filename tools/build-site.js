@@ -23,7 +23,7 @@
 const fs=require('fs'),path=require('path');
 const N=require('./site-nav');
 const {ROOT,SITE,esc}=N;
-const URL_='https://certprep.pratechlabs.com';
+const URL_='https://topicready.com';
 const EM=String.fromCharCode(0x2014),EN=String.fromCharCode(0x2013);
 const contentDir=process.argv[2];
 const errors=[];
@@ -209,7 +209,7 @@ ${arBody()}
 }
 
 // ---- privacy policy (/privacy/): linked from the footer, the sign-in dialog, the profile page and the account menu ----
-const PRIV_DATE='30 December 2026',CONTACT='contact@pratechlabs.com';// a GoDaddy alias; nothing can receive mail @certprep (its DNS name is a CNAME to GitHub Pages)
+const PRIV_DATE='31 December 2026',CONTACT='contact@topicready.com';// forwarded by Cloudflare Email Routing
 const privHtml=`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -270,7 +270,8 @@ const privHtml=`<!DOCTYPE html>
     <li><b>Supabase</b> stores accounts, saved progress, visit records, link clicks, coupon requests and feedback, and runs sign-in.</li>
     <li><b>Resend</b> sends the sign-in, coupon and course emails.</li>
     <li><b>Google</b> handles "Continue with Google" if you choose it, and serves the fonts on these pages.</li>
-    <li><b>GitHub Pages</b> hosts the site. Like any web host, it keeps standard server logs. GitHub also stores our encrypted weekly backups.</li>
+    <li><b>Cloudflare</b> hosts the site and forwards our email. Like any web host, it keeps standard server logs.</li>
+    <li><b>GitHub</b> stores our encrypted weekly backups.</li>
   </ul>
   <p>These providers may process data in countries other than yours. Each acts under its own privacy terms.</p>
 
@@ -815,7 +816,7 @@ for(const p of pages){
   if(!out.includes('<!--site-header-->'))errors.push(p+': no <!--site-header--> marker');
   // The author meta, the site's own domain, the privacy contact address and the named author
   // (site.json author: About page, footer, bylines) are the allowed mentions.
-  let scan=out.replace(/<meta name="author"[^>]*>/,'').split(A?A.name:SITE.name).join('').split(A&&A.linkedin||SITE.name).join('').split(A&&A.udemy||SITE.name).join('').split('certprep.pratechlabs.com').join('').split(CONTACT).join('');
+  let scan=out.replace(/<meta name="author"[^>]*>/,'').split(A?A.name:SITE.name).join('').split(A&&A.linkedin||SITE.name).join('').split(A&&A.udemy||SITE.name).join('').split('topicready.com').join('').split(CONTACT).join('');
   // The Gumroad store address and the author's own article URLs (site.json articles) carry the name too.
   for(const ok of ['prakashsridharan.gumroad.com',...ARTS.map(x=>esc(x.url))])scan=scan.split(ok).join('');
   if(scan.includes(EM)||scan.includes(EN))errors.push(p+': contains an em or en dash');

@@ -127,7 +127,7 @@
           document.body.appendChild(d);}
         d.innerHTML='<div style="max-width:440px"><h1 style="font-size:1.4rem;margin:0 0 .6rem">Private preview</h1><p style="margin:0 0 1.1rem;line-height:1.5">'+msg+'</p>'+
           (signin?'<p><button type="button" id="cp-pvb" style="font:600 15px Inter,system-ui,sans-serif;background:#1B4F8A;color:#fff;border:0;border-radius:8px;padding:10px 22px;cursor:pointer">Sign in</button></p>':'')+
-          '<p style="margin-top:1rem"><a href="/" style="color:#1B4F8A">Back to CertPrep</a></p></div>';
+          '<p style="margin-top:1rem"><a href="/" style="color:#1B4F8A">Back to TopicReady</a></p></div>';
         var b=document.getElementById('cp-pvb');if(b)b.onclick=function(){window.cpSignIn();};
         var st=document.getElementById('cp-pv');if(st)st.remove();};
       var gate=function(){window.cpAdmin().then(function(a){
@@ -168,7 +168,7 @@
       if(loading)return;
       loading=true;var s=document.createElement('script');s.src='/feedback.js?v='+v;
       s.onload=function(){loading=null;if(window.CPFeedback)run(o);};
-      s.onerror=function(){loading=null;location.href='mailto:contact@pratechlabs.com?subject='+encodeURIComponent('CertPrep feedback: '+location.pathname);};
+      s.onerror=function(){loading=null;location.href='mailto:contact@topicready.com?subject='+encodeURIComponent('TopicReady feedback: '+location.pathname);};
       document.head.appendChild(s);
     }
     var b=document.createElement('button');b.type='button';b.className='fb-tab';b.setAttribute('aria-label','Send feedback');
@@ -231,6 +231,47 @@
     load();window.addEventListener('cp-auth',draw);
     setInterval(function(){if(document.visibilityState==='visible')load();},KEEP);
     document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')load();});
+  })();
+
+  // CertPrep became TopicReady (January 2027). Browsers keep saved progress per address, so this bar offers
+  // to fetch it: the click opens /move/ on the old address, which posts the saved keys back to this window.
+  // Merged by the same rules as account sync (/progress.js). Shown to signed-out readers until used or closed,
+  // and until UNTIL. 'cp-moved' remembers it.
+  (function(){
+    var OLD='https://certprep.pratechlabs.com',UNTIL='2027-07-01',KEY=/^[a-z0-9-]{2,40}-(progress|learn)$/,head=document.querySelector('.sh'),bar=null,win=null,timer=0;
+    function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+    function off(){try{localStorage.setItem('cp-moved','1');}catch(e){}if(bar)bar.remove();bar=null;}
+    if(!head||get('cp-moved')||new Date().toISOString()>=UNTIL||location.origin===OLD)return;
+    bar=document.createElement('div');bar.className='sm-bar mv-bar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Move your progress');
+    bar.innerHTML='<div class="sm-in"><p><b>CertPrep is now TopicReady.</b> <span role="status">Studied here before?</span> <button type="button" class="mv-go">Bring my progress</button></p><button type="button" class="sm-x" aria-label="Close this message">\u00d7</button></div>';
+    var say=bar.querySelector('span'),go=bar.querySelector('.mv-go');
+    function done(t){clearTimeout(timer);go.disabled=false;say.textContent=t;}
+    function take(keys){
+      // Progress that belongs to another account stays out; the account's own copy comes with sign-in.
+      var mine=get('cp-owner'),theirs=keys['cp-owner'],n=0,bad=0,skip=mine&&theirs&&mine!==theirs;
+      if(!skip)Object.keys(keys).forEach(function(k){if(!KEY.test(k)||typeof keys[k]!=='string')return;
+        try{var r=JSON.parse(keys[k]),l=JSON.parse(get(k)||'null');if(!r||r.v!==1)return;
+          localStorage.setItem(k,JSON.stringify(window.CPProgress.merge(k,l,r)));n++;}catch(e){bad++;}});
+      try{if(n&&!mine&&/^[0-9a-f-]{36}$/i.test(theirs||''))localStorage.setItem('cp-owner',theirs);
+        if(/^[0-9a-f]{24}$/.test(keys['cp-vid']||''))localStorage.setItem('cp-vid',keys['cp-vid']);
+        if(/^[\w:.-]{1,40}$/.test(keys['cp-fb-at']||''))localStorage.setItem('cp-fb-at',keys['cp-fb-at']);}catch(e){}
+      if(bad){done('Some of your progress could not be saved in this browser.');return;}
+      if(!n){done('No saved progress was found in this browser. If you had an account, sign in to get it back.');return;}
+      done('Your progress is here.');go.remove();try{localStorage.setItem('cp-moved','1');}catch(e){}
+      setTimeout(function(){location.reload();},1200);}
+    window.addEventListener('message',function(e){
+      if(e.origin!==OLD||!win||e.source!==win||!e.data||e.data.cpMove!==1||!e.data.keys)return;
+      var keys=e.data.keys;try{win.close();}catch(x){}win=null;
+      if(window.CPProgress){take(keys);return;}
+      var s=document.createElement('script');s.src='/progress.js';s.onload=function(){take(keys);};s.onerror=function(){done('That did not work. Please try again.');};document.head.appendChild(s);});
+    go.addEventListener('click',function(){
+      win=window.open(OLD+'/move/','cp-move','width=480,height=360');
+      if(!win){done('Your browser blocked the window. Allow pop-ups for this site, or open it in Chrome or Safari, then try again.');return;}
+      go.disabled=true;say.textContent='Moving your progress...';
+      timer=setTimeout(function(){win=null;done('That took too long. Please try again.');},15000);});
+    bar.querySelector('.sm-x').addEventListener('click',off);
+    function show(){var hide=document.documentElement.hasAttribute('data-cp-in');if(bar)bar.hidden=hide;}
+    show();window.addEventListener('cp-auth',show);head.insertAdjacentElement('afterend',bar);
   })();
 
   // A guide shared by two versions (CCAR-P v1 and v2): remember which version the reader is

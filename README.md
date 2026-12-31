@@ -1,7 +1,7 @@
-# CertPrep: Certification Learning Guides and Practice Exams
+# TopicReady: Certification Learning Guides and Practice Exams
 
 Free learning guides, cheat sheets and practice exams for cloud and AI certifications, live at
-https://certprep.pratechlabs.com. Currently:
+https://topicready.com. Currently:
 
 | Exam | Learning guide | Practice tests |
 |---|---|---|
@@ -112,7 +112,7 @@ node tools/serve.js                                  # http://localhost:8765 (ro
 
 ## Hosting
 
-GitHub Pages from `main` / root, custom domain `certprep.pratechlabs.com` (CNAME to `prakashsridharan.github.io`), HTTPS enforced. Sign-in emails are sent through Resend from `no-reply@certprep.pratechlabs.com`. The previous domain, `ccar-f.pratechlabs.com`, is served by a separate redirect repository.
+Cloudflare Pages, domain `topicready.com`. Build command `node tools/publish.js`: output `dist` is the site (tracked files without tools, SQL and notes), output `dist-old` is a second Pages project for the old addresses `certprep.pratechlabs.com` and `ccar-f.pratechlabs.com`, which sends every address to its new page and hands over saved progress (`old-site/`). Sign-in emails are sent through Resend from `no-reply@topicready.com`.
 
 ## License
 

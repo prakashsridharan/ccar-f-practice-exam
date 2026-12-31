@@ -9,9 +9,10 @@
 //   POST {a:'send', kind, course, emails:[up to 25]}                admin
 //   POST {a:'waiting'}                                              admin: queued or failed coupons
 //   POST ?u=<token>                                                 one-click unsubscribe (RFC 8058)
-const SITE = 'https://certprep.pratechlabs.com';
-const FROM = 'CertPrep <no-reply@certprep.pratechlabs.com>', REPLY = 'contact@pratechlabs.com';
-const ORIGINS = [SITE, 'http://localhost:8765'];
+const SITE = 'https://topicready.com';
+const FROM = 'TopicReady <no-reply@topicready.com>', REPLY = 'contact@topicready.com';
+// The old address keeps working while the site moves (January 2027).
+const ORIGINS = [SITE, 'https://certprep.pratechlabs.com', 'http://localhost:8765'];
 const env = (k) => Deno.env.get(k) || '';
 const BASE = env('SUPABASE_URL');
 
@@ -63,9 +64,9 @@ function render(subject, body, v, foot) {
     text: text.join('\n\n') + '\n\n--\n' + f.map((x) => x.t).join('\n'),
   };
 }
-const COUPON_FOOT = [{ t: 'You received this because you requested a coupon at certprep.pratechlabs.com. If that was not you, you can ignore this email.' }];
-const newsFoot = (postal, unsub) => [{ t: 'You received this because you asked for study tips and course news at certprep.pratechlabs.com.' },
-  { t: 'Unsubscribe', url: unsub }, { t: 'CertPrep, ' + postal }];
+const COUPON_FOOT = [{ t: 'You received this because you requested a coupon at topicready.com. If that was not you, you can ignore this email.' }];
+const newsFoot = (postal, unsub) => [{ t: 'You received this because you asked for study tips and course news at topicready.com (formerly CertPrep).' },
+  { t: 'Unsubscribe', url: unsub }, { t: 'TopicReady, ' + postal }];
 
 // '' when Resend accepted it, else a short reason.
 async function send(to, m, key, unsub) {

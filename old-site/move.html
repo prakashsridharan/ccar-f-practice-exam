@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moving your progress to TopicReady</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Served on the old address only. TopicReady's "Bring my progress" button opens this page; it hands the
+     progress saved in this browser to that window, and only when that window is TopicReady (postMessage's
+     target address). Nothing is sent to a server, deleted or changed here. Sign-in data is never included. -->
+</head>
+<body style="font:16px/1.6 system-ui,sans-serif;text-align:center;padding:3rem 1rem;color:#1A2E45;background:#f4f7fb">
+<h1 style="font-size:1.3rem">CertPrep is now TopicReady</h1>
+<p id="t">Moving your saved progress...</p>
+<p><a href="https://topicready.com/" style="color:#1B4F8A">Go to TopicReady</a></p>
+<script>
+(function(){
+  var TO='https://topicready.com',t=document.getElementById('t'),keys={},i,k;
+  if(!window.opener){t.textContent='To move your saved progress, choose "Bring my progress" on TopicReady.';return;}
+  try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);
+    if(/^[a-z0-9-]{2,40}-(progress|learn)$/.test(k)||k==='cp-vid'||k==='cp-owner'||k==='cp-fb-at')keys[k]=localStorage.getItem(k);}}
+  catch(e){t.textContent='This browser does not let the page read your saved progress.';}
+  window.opener.postMessage({cpMove:1,keys:keys},TO);
+  t.textContent='Done. You can close this window.';
+})();
+</script>
+</body>
+</html>

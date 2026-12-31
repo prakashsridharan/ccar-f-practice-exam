@@ -4,7 +4,7 @@
 // proves ownership; it is public by design (IndexNow protocol). Run after a deploy is live.
 'use strict';
 const fs=require('fs'),path=require('path'),https=require('https');
-const ROOT=path.resolve(__dirname,'..'),HOST='certprep.pratechlabs.com';
+const ROOT=path.resolve(__dirname,'..'),HOST='topicready.com';
 const keyFile=fs.readdirSync(ROOT).find(f=>/^[0-9a-f]{32}\.txt$/.test(f));
 if(!keyFile){console.error('no IndexNow key file at the site root');process.exit(1);}
 const key=keyFile.slice(0,-4);

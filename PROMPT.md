@@ -1,4 +1,4 @@
-# Requirements: CertPrep
+# Requirements: TopicReady
 
 The requirements and design decisions behind the site, written so that it could be rebuilt from this file. README.md describes the architecture and how to build it. The original 2026 brief for the single-file CCAR-F app is kept at the end for history.
 
@@ -51,7 +51,7 @@ The requirements and design decisions behind the site, written so that it could 
 - Progress is saved in the browser by default. Backup and restore move it between browsers without an account.
 - **Sign-in is optional:** one "Sign in" button with no separate sign-up and no passwords. The first sign-in creates the account.
   - Sign in with Google, or with an email containing both a link and a 6-digit code. The code covers opening the email on another device.
-  - Sign-in emails come from `no-reply@certprep.pratechlabs.com`.
+  - Sign-in emails come from `no-reply@topicready.com`.
 - Signed in, practice scores, answers, study state and completed lessons sync across devices. Merging never loses work: attempts are combined, the newer answer wins, and a lesson completed anywhere stays completed.
 - Progress made while signed out joins the account at the next sign-in.
 - Signing out saves to the account, then clears the browser, so the next person starts fresh. Progress left in the browser by a different account is never merged into another account.
@@ -84,7 +84,7 @@ The requirements and design decisions behind the site, written so that it could 
 - Fonts: Inter (body), JetBrains Mono (ids, timer, scores, code).
 - Colours: navy `#1B4F8A` (primary), dark navy `#1A2E45` (headers, hover), rust `#C0522A` for warnings and borderline states (not red).
 - Domain colours: D1 teal `#0097A7`, D2 blue `#2E86C1`, D3 purple `#5B38B6`, D4 rust `#C0522A`, D5 navy `#1B4F8A`; further domains come from a fixed palette.
-- Logo: a progress ring closing into a check, with the wordmark "CertPrep".
+- Logo: a progress ring closing into a check, with the wordmark "TopicReady".
 - The home page header stays compact: a heading, a one-sentence subtitle and a row of feature tags.
 
 ---

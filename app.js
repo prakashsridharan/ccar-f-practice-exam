@@ -919,7 +919,7 @@ function renderShare(pct,passed){
  const loc=typeof location!=='undefined'?location:{origin:'',pathname:'/'},nav=typeof navigator!=='undefined'?navigator:{};
  const url=loc.origin+loc.pathname+'?utm_source=share&utm_campaign='+encodeURIComponent(String(EX.code||'exam').toLowerCase());
  const name=String(EX.name||'').replace(/\s*\([^)]*\)\s*$/,''),test=testLabel(st.ptest);
- const text=(passed?'I scored '+pct+'% on the '+EX.code+' '+test+' ('+name+') on CertPrep.':'Preparing for the '+EX.code+' exam ('+name+'). I am practicing with the timed tests on CertPrep.')+
+ const text=(passed?'I scored '+pct+'% on the '+EX.code+' '+test+' ('+name+') on TopicReady.':'Preparing for the '+EX.code+' exam ('+name+'). I am practicing with the timed tests on TopicReady.')+
   ' Free learning guides, cheat sheets and timed practice tests: '+url;
  const box=E('div',{className:'share'});
  box.appendChild(E('div',{className:'share-h'},'Share your progress'));

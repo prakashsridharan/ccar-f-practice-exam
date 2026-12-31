@@ -1,4 +1,4 @@
-// Shared site chrome for every page: the CertPrep header with its Certifications menu, the
+// Shared site chrome for every page: the TopicReady header with its Certifications menu, the
 // per-exam tab bar, the certification list (hub and vendor pages) and the footer.
 // Used by tools/build-site.js (static pages) and tools/build-learn.js (guide and resources pages).
 //
@@ -46,17 +46,17 @@ const olderOf=x=>exams().find(y=>y.supersededBy===x.id&&live(y));
 // Logo: a progress ring closing into a check (concept A, chosen 2026-11-04). This is the
 // light-on-dark version for the navy header and footer; /favicon.svg is the same mark on a tile.
 const LOGO='<svg class="sh-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="7"/><path d="M32 7a25 25 0 1 1-23.5 16.4" fill="none" stroke="#5fd3e0" stroke-width="7" stroke-linecap="round"/><path d="M21 33l8 8 15-17" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const brand=()=>'<a class="sh-brand" href="/" aria-label="'+esc(SITE.name)+' home">'+LOGO+'<span>'+esc(SITE.name).replace(/Prep$/,'<b>Prep</b>')+'</span></a>';
-const ORIGIN='https://certprep.pratechlabs.com';
+const brand=()=>'<a class="sh-brand" href="/" aria-label="'+esc(SITE.name)+' home">'+LOGO+'<span>'+esc(SITE.name).replace(/Ready$/,'<b>Ready</b>')+'</span></a>';
+const ORIGIN='https://topicready.com';
 // <head> tags shared by every page: icons, theme colour, manifest and the link-preview image.
 // With an exam id, pages of that exam (its practice tests and guide) use /og-<id>.png when it
-// exists, so a shared link previews that exam instead of the generic CertPrep card.
+// exists, so a shared link previews that exam instead of the generic TopicReady card.
 // LinkedIn and others read article:published_time / modified_time: the exam's site.json
 // "published" date (or opts.published, e.g. an article's own date) and the build date.
 function headIcons(id,opts){
   const x=id&&exam(id),own=x&&fs.existsSync(path.join(__dirname,'..','og-'+id+'.png'));
   const pub=(opts&&opts.published)||(x&&x.published)||'';
-  const img=ORIGIN+(own?'/og-'+id+'.png':'/og-image.png')+'?v=4';
+  const img=ORIGIN+(own?'/og-'+id+'.png':'/og-image.png')+'?v=5';
   const alt=own?SITE.name+': '+x.code+(x.version?' '+x.version:'')+' '+x.name+' practice tests and learning guide':SITE.name+': '+SITE.tagline;
   return ['<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
     '<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">',
@@ -199,5 +199,5 @@ function hasArticles(){return Array.isArray(SITE.articles)&&SITE.articles.length
 const titleFor=id=>{const a=SITE.author,x=id&&exam(id);return (x&&a.vendorTitles&&a.vendorTitles[x.vendor.id])||a.title;};
 function byline(id){const a=SITE.author;if(!a)return '';
   return '<p class="byline">'+(a.photo?'<img src="'+esc(a.photo)+'" alt="" width="28" height="28">':'')+'<span>By <a href="/about/">'+esc(a.name)+'</a>'+(titleFor(id)?', '+esc(titleFor(id)):'')+'</span></p>';}
-function authorLd(id){const a=SITE.author;return a?{'@type':'Person',name:a.name,url:'https://certprep.pratechlabs.com/about/',...(titleFor(id)?{jobTitle:titleFor(id)}:{}),...((a.linkedin||a.udemy)?{sameAs:[a.linkedin,a.udemy].filter(Boolean)}:{})}:undefined;}
+function authorLd(id){const a=SITE.author;return a?{'@type':'Person',name:a.name,url:'https://topicready.com/about/',...(titleFor(id)?{jobTitle:titleFor(id)}:{}),...((a.linkedin||a.udemy)?{sameAs:[a.linkedin,a.udemy].filter(Boolean)}:{})}:undefined;}
 module.exports={fitTitle,fitDesc,previewHead,SITE,byline,authorLd,ROOT,esc,exams,exam,live,listed,siteHeader,examTabs,certList,siteFooter,headIcons,hasArticles};

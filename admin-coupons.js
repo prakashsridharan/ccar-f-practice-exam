@@ -67,7 +67,7 @@ window.CPCouponAdmin=function(rpc,table){
     var q=function(v){v=String(v==null?'':v);if(/^\s*[=+\-@]/.test(v)&&v!=='-')v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
     var a=el('a',{href:URL.createObjectURL(new Blob([[head].concat(rows).map(function(r){return r.map(q).join(',');}).join('\n')],{type:'text/csv'})),download:name+'-'+new Date().toISOString().slice(0,10)+'.csv'});
     document.body.appendChild(a);a.click();a.remove();}
-  $('cpa-csv').addEventListener('click',function(){if(D&&D.requests.length)csv('certprep-coupon-requests',HEAD,D.requests.map(cells));});
+  $('cpa-csv').addEventListener('click',function(){if(D&&D.requests.length)csv('topicready-coupon-requests',HEAD,D.requests.map(cells));});
 
   // ---- Registered users ----
   // Loaded apart from the coupons, so this list and the rest of the tab do not depend on each other.
@@ -79,7 +79,7 @@ window.CPCouponAdmin=function(rpc,table){
     else if(!L.length)$('cpa-users').textContent=U.length?'No account matches.':'No accounts yet.';
     else table('cpa-users',L,UHEAD,user);}
   $('cpa-uq').addEventListener('input',function(){if(U)users();});
-  $('cpa-ucsv').addEventListener('click',function(){if(U&&U.length)csv('certprep-registered-users',UHEAD,U.map(user));});
+  $('cpa-ucsv').addEventListener('click',function(){if(U&&U.length)csv('topicready-registered-users',UHEAD,U.map(user));});
   rpc('account_list').then(function(v){U=Array.isArray(v)?v:null;},function(){}).then(users);
   $('cpa-del').addEventListener('submit',function(e){e.preventDefault();var m=$('cpa-dele').value.trim();if(!m||!confirm('Delete '+m+' and all their coupon requests? This cannot be undone.'))return;
     rpc('mail_forget',{p_email:m}).then(function(ok){say('cpa-rst',ok?'Deleted.':'No such address.',!ok);if(ok){$('cpa-dele').value='';return load();}}).catch(function(){say('cpa-rst','Not deleted. Try again.',true);});});

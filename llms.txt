@@ -1,4 +1,4 @@
-# CertPrep
+# TopicReady
 
 > Free learning guides, printable cheat sheets and timed practice tests for certification exams, covering Anthropic's Claude certifications (Associate, Developer and Architect), the AWS Certified AI Practitioner and the Google Cloud Certified Generative AI Leader. Written and maintained by Prakash Sridharan. An independent study aid, not affiliated with or endorsed by Anthropic, AWS, Google or any other certification provider.
 
@@ -6,11 +6,11 @@ Each exam has a learning guide (one lesson per exam skill or task, with check qu
 
 ## Start here
 
-- [Which Claude certification should I take?](https://certprep.pratechlabs.com/claude/which-certification/): all current Claude certifications compared side by side: who each is for, items, time, pass mark, fee, format, domains and weights
-- [All certifications](https://certprep.pratechlabs.com/): the home page, with every exam grouped by track
-- [Claude (Anthropic) certifications](https://certprep.pratechlabs.com/claude/): overview of the Claude exams and where to start
-- [AWS certifications](https://certprep.pratechlabs.com/aws/): overview of the AWS exams and where to start
-- [Google Cloud certifications](https://certprep.pratechlabs.com/google/): overview of the Google Cloud exams and where to start
+- [Which Claude certification should I take?](https://topicready.com/claude/which-certification/): all current Claude certifications compared side by side: who each is for, items, time, pass mark, fee, format, domains and weights
+- [All certifications](https://topicready.com/): the home page, with every exam grouped by track
+- [Claude (Anthropic) certifications](https://topicready.com/claude/): overview of the Claude exams and where to start
+- [AWS certifications](https://topicready.com/aws/): overview of the AWS exams and where to start
+- [Google Cloud certifications](https://topicready.com/google/): overview of the Google Cloud exams and where to start
 
 ## Claude (Anthropic) exams
 
@@ -18,51 +18,51 @@ Each exam has a learning guide (one lesson per exam skill or task, with check qu
 
 Follows Anthropic's exam guide 1.1 (effective 7 December 2026): using Claude as a business productivity tool, from prompting and checking output to choosing features, building repeatable workflows and handling data responsibly. Exam: 70 items, 120 minutes, pass mark 720 of 1000, fee $99 USD.
 
-- [Learning guide](https://certprep.pratechlabs.com/claude/ccao-f/learn/): 21 lessons, one per exam skill, across 6 domains
-- [Practice tests](https://certprep.pratechlabs.com/claude/ccao-f/): 140 questions in 2 fixed tests of 70, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/claude/ccao-f/learn/cheat-sheet/): a printable summary of every domain
-- [Glossary](https://certprep.pratechlabs.com/claude/ccao-f/learn/glossary/): 36 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/claude/ccao-f/resources/): official documentation for each domain
+- [Learning guide](https://topicready.com/claude/ccao-f/learn/): 21 lessons, one per exam skill, across 6 domains
+- [Practice tests](https://topicready.com/claude/ccao-f/): 140 questions in 2 fixed tests of 70, timed exam mode and self-paced study mode
+- [Cheat sheet](https://topicready.com/claude/ccao-f/learn/cheat-sheet/): a printable summary of every domain
+- [Glossary](https://topicready.com/claude/ccao-f/learn/glossary/): 36 key terms defined in plain English, each linked to its lessons
+- [Resources](https://topicready.com/claude/ccao-f/resources/): official documentation for each domain
 
 ### CCDV-F: Claude Certified Developer - Foundations (Version 1.1)
 
 Follows Anthropic's exam guide 1.1 (effective 7 December 2026): building with Claude, from agents and the Messages API to Claude Code, prompts and context, tools and MCP, model choice, evaluation and security. Exam: 70 items, 120 minutes, pass mark 720 of 1000, fee $125 USD.
 
-- [Learning guide](https://certprep.pratechlabs.com/claude/ccdv-f/learn/): 24 lessons, one per exam skill, across 8 domains
-- [Practice tests](https://certprep.pratechlabs.com/claude/ccdv-f/): 140 questions in 2 fixed tests of 70, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/claude/ccdv-f/learn/cheat-sheet/): a printable summary of every domain
-- [Glossary](https://certprep.pratechlabs.com/claude/ccdv-f/learn/glossary/): 77 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/claude/ccdv-f/resources/): official documentation for each domain
+- [Learning guide](https://topicready.com/claude/ccdv-f/learn/): 24 lessons, one per exam skill, across 8 domains
+- [Practice tests](https://topicready.com/claude/ccdv-f/): 140 questions in 2 fixed tests of 70, timed exam mode and self-paced study mode
+- [Cheat sheet](https://topicready.com/claude/ccdv-f/learn/cheat-sheet/): a printable summary of every domain
+- [Glossary](https://topicready.com/claude/ccdv-f/learn/glossary/): 77 key terms defined in plain English, each linked to its lessons
+- [Resources](https://topicready.com/claude/ccdv-f/resources/): official documentation for each domain
 
 ### CCDV-P: Claude Certified Developer - Professional (Version 1.0)
 
 Follows Anthropic's exam guide 1.0 (November 2026): operating Claude systems in production, from agent orchestration, reliability and observability to evaluation, cost, security and coding-agent fleets. Exam: 70 items, 120 minutes, pass mark 720 of 1000, fee $175 USD.
 
-- [Learning guide](https://certprep.pratechlabs.com/claude/ccdv-p/learn/): 25 lessons, one per exam skill, across 8 domains
-- [Practice tests](https://certprep.pratechlabs.com/claude/ccdv-p/): 140 questions in 2 fixed tests of 70, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/claude/ccdv-p/learn/cheat-sheet/): a printable summary of every domain
-- [Glossary](https://certprep.pratechlabs.com/claude/ccdv-p/learn/glossary/): 83 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/claude/ccdv-p/resources/): official documentation for each domain
+- [Learning guide](https://topicready.com/claude/ccdv-p/learn/): 25 lessons, one per exam skill, across 8 domains
+- [Practice tests](https://topicready.com/claude/ccdv-p/): 140 questions in 2 fixed tests of 70, timed exam mode and self-paced study mode
+- [Cheat sheet](https://topicready.com/claude/ccdv-p/learn/cheat-sheet/): a printable summary of every domain
+- [Glossary](https://topicready.com/claude/ccdv-p/learn/glossary/): 83 key terms defined in plain English, each linked to its lessons
+- [Resources](https://topicready.com/claude/ccdv-p/resources/): official documentation for each domain
 
 ### CCAR-F: Claude Certified Architect - Foundations (Version 1.0)
 
 Follows Anthropic's exam guide 1.0. Agents, tools and MCP, Claude Code, prompts and structured output, context and reliability. Exam: 60 items, 120 minutes, pass mark 720 of 1000, fee $125 USD.
 
-- [Learning guide](https://certprep.pratechlabs.com/claude/ccar-f/learn/): 30 lessons, one per exam task, across 5 domains
-- [Practice tests](https://certprep.pratechlabs.com/claude/ccar-f/): 120 questions in 2 fixed tests of 60, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/claude/ccar-f/learn/cheat-sheet/): a printable summary of every domain
-- [Glossary](https://certprep.pratechlabs.com/claude/ccar-f/learn/glossary/): 55 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/claude/ccar-f/resources/): official documentation for each domain
+- [Learning guide](https://topicready.com/claude/ccar-f/learn/): 30 lessons, one per exam task, across 5 domains
+- [Practice tests](https://topicready.com/claude/ccar-f/): 120 questions in 2 fixed tests of 60, timed exam mode and self-paced study mode
+- [Cheat sheet](https://topicready.com/claude/ccar-f/learn/cheat-sheet/): a printable summary of every domain
+- [Glossary](https://topicready.com/claude/ccar-f/learn/glossary/): 55 key terms defined in plain English, each linked to its lessons
+- [Resources](https://topicready.com/claude/ccar-f/resources/): official documentation for each domain
 
 ### CCAR-P: Claude Certified Architect - Professional (Version 1.1)
 
 Updated for Anthropic's exam guide 1.1, which applies from 7 December 2026: 70 items, new domain weights and skills, deployment surfaces, Managed Agents, prompt injection and model migration. Exam: 70 items, 120 minutes, pass mark 720 of 1000, fee $175 USD.
 
-- [Learning guide](https://certprep.pratechlabs.com/claude/ccar-p-v2/learn/): 39 lessons, one per exam skill, across 7 domains
-- [Practice tests](https://certprep.pratechlabs.com/claude/ccar-p-v2/): 140 questions in 2 fixed tests of 70, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/claude/ccar-p-v2/learn/cheat-sheet/): a printable summary of every domain
-- [Glossary](https://certprep.pratechlabs.com/claude/ccar-p-v2/learn/glossary/): 85 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/claude/ccar-p-v2/resources/): official documentation for each domain
+- [Learning guide](https://topicready.com/claude/ccar-p-v2/learn/): 39 lessons, one per exam skill, across 7 domains
+- [Practice tests](https://topicready.com/claude/ccar-p-v2/): 140 questions in 2 fixed tests of 70, timed exam mode and self-paced study mode
+- [Cheat sheet](https://topicready.com/claude/ccar-p-v2/learn/cheat-sheet/): a printable summary of every domain
+- [Glossary](https://topicready.com/claude/ccar-p-v2/learn/glossary/): 85 key terms defined in plain English, each linked to its lessons
+- [Resources](https://topicready.com/claude/ccar-p-v2/resources/): official documentation for each domain
 
 ## AWS exams
 
@@ -70,11 +70,11 @@ Updated for Anthropic's exam guide 1.1, which applies from 7 December 2026: 70 i
 
 Follows the AWS exam guide 1.2: AI, ML and generative AI basics, foundation model applications, responsible AI, and security and governance on AWS. Exam: 65 items, 90 minutes, pass mark 700 of 1000, fee $100 USD.
 
-- [Learning guide](https://certprep.pratechlabs.com/aws/aif-c01/learn/): 14 lessons, one per exam task statement, across 5 domains
-- [Practice tests](https://certprep.pratechlabs.com/aws/aif-c01/): 130 questions in 2 fixed tests of 65, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/aws/aif-c01/learn/cheat-sheet/): a printable summary of every domain
-- [Glossary](https://certprep.pratechlabs.com/aws/aif-c01/learn/glossary/): 70 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/aws/aif-c01/resources/): official documentation for each domain
+- [Learning guide](https://topicready.com/aws/aif-c01/learn/): 14 lessons, one per exam task statement, across 5 domains
+- [Practice tests](https://topicready.com/aws/aif-c01/): 130 questions in 2 fixed tests of 65, timed exam mode and self-paced study mode
+- [Cheat sheet](https://topicready.com/aws/aif-c01/learn/cheat-sheet/): a printable summary of every domain
+- [Glossary](https://topicready.com/aws/aif-c01/learn/glossary/): 70 key terms defined in plain English, each linked to its lessons
+- [Resources](https://topicready.com/aws/aif-c01/resources/): official documentation for each domain
 
 ## Google Cloud exams
 
@@ -82,15 +82,15 @@ Follows the AWS exam guide 1.2: AI, ML and generative AI basics, foundation mode
 
 Follows the Google Cloud exam guide: gen AI fundamentals, Google Cloud's gen AI offerings, techniques to improve model output, and business strategies for a successful gen AI solution. Exam: 50 items, 90 minutes, fee $99 USD.
 
-- [Learning guide](https://certprep.pratechlabs.com/google/gail/learn/): 15 lessons, one per exam subsection, across 4 sections
-- [Practice tests](https://certprep.pratechlabs.com/google/gail/): 100 questions in 2 fixed tests of 50, timed exam mode and self-paced study mode
-- [Cheat sheet](https://certprep.pratechlabs.com/google/gail/learn/cheat-sheet/): a printable summary of every section
-- [Glossary](https://certprep.pratechlabs.com/google/gail/learn/glossary/): 76 key terms defined in plain English, each linked to its lessons
-- [Resources](https://certprep.pratechlabs.com/google/gail/resources/): official documentation for each section
+- [Learning guide](https://topicready.com/google/gail/learn/): 15 lessons, one per exam subsection, across 4 sections
+- [Practice tests](https://topicready.com/google/gail/): 100 questions in 2 fixed tests of 50, timed exam mode and self-paced study mode
+- [Cheat sheet](https://topicready.com/google/gail/learn/cheat-sheet/): a printable summary of every section
+- [Glossary](https://topicready.com/google/gail/learn/glossary/): 76 key terms defined in plain English, each linked to its lessons
+- [Resources](https://topicready.com/google/gail/resources/): official documentation for each section
 
 ## Optional
 
-- [Study resources](https://certprep.pratechlabs.com/resources/): official certification pages and general study links
-- [Blog / Articles](https://certprep.pratechlabs.com/articles/): the author's posts on CertPrep, LinkedIn and Medium
-- [About](https://certprep.pratechlabs.com/about/): who writes the guides and tests
-- [Privacy](https://certprep.pratechlabs.com/privacy/): what the site records and why
+- [Study resources](https://topicready.com/resources/): official certification pages and general study links
+- [Blog / Articles](https://topicready.com/articles/): the author's posts on TopicReady, LinkedIn and Medium
+- [About](https://topicready.com/about/): who writes the guides and tests
+- [Privacy](https://topicready.com/privacy/): what the site records and why

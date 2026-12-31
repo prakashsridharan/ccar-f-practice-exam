@@ -1,4 +1,4 @@
-// Feedback form for every page (CertPrep). Loaded by site.js on the first click of the
+// Feedback form for every page (TopicReady). Loaded by site.js on the first click of the
 // Feedback button or the footer's "Send feedback", then CPFeedback.open() shows it.
 // Sends one row to the Supabase "feedback" table (schema.sql section 6): insert only, the
 // public key cannot read anything back. The page it came from is attached automatically,
@@ -61,7 +61,7 @@
         el('p',{'class':'fb-pv',text:'These messages are shown only in this browser. Clearing this site’s data removes your access to them.'}),el('div',{'class':'fb-acts'},[more])])),
       cards={},timer=null;
     more.addEventListener('click',function(){api.open();});
-    function bubble(m){return el('div',{'class':'fb-b'+(m.admin?' ad':'')},[el('div',{'class':'fb-bw',text:(m.admin?'CertPrep':'You')+' · '+when(m.at)}),el('p',{text:m.body})]);}
+    function bubble(m){return el('div',{'class':'fb-b'+(m.admin?' ad':'')},[el('div',{'class':'fb-bw',text:(m.admin?'TopicReady':'You')+' · '+when(m.at)}),el('p',{text:m.body})]);}
     function card(t){
       var log=el('div',{'class':'fb-log'}),ta=el('textarea',{rows:'2',maxlength:'2000','aria-label':'Your reply',placeholder:'Write a reply'}),
         b=el('button',{type:'submit','class':'fb-send',text:'Send'}),s=el('p',{'class':'fb-st',role:'status','aria-live':'polite'}),
@@ -151,7 +151,7 @@
       send.disabled=true;note.textContent='Sending...';
       postRow(row(text.length<3?'(Rating only'+(o.about?', '+o.about:'')+(why()?'; reason: '+why():'')+(helped()?'; helped: '+helped():'')+')':((o.about?o.about+': ':'')+(why()?'['+why()+'] ':'')+(helped()?'[Helped: '+helped()+'] ':'')+text).trim()))
         .then(function(res){if(!res.ok)throw new Error(res.status);sent=true;try{localStorage.setItem(LAST,String(Date.now()));}catch(x){}done();})
-        .catch(function(){send.disabled=false;note.textContent='Sorry, it could not be sent right now. Please try again, or email contact@pratechlabs.com.';note.classList.add('err');});
+        .catch(function(){send.disabled=false;note.textContent='Sorry, it could not be sent right now. Please try again, or email contact@topicready.com.';note.classList.add('err');});
     });
     function done(){form.hidden=true;
       var thanks=el('div',{'class':'fb-ok'},[el('p',{'class':'fb-okt',text:'Thank you. Your feedback has been sent.'}),

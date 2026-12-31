@@ -1,6 +1,6 @@
 # Internal project memory - deliberately NOT published.
 # The repo is public and GitHub Pages serves files from the repo root,
-# so anything committed here is readable at certprep.pratechlabs.com/<file>.
+# so anything committed here is readable on GitHub (Cloudflare serves only dist/, see tools/publish.js).
 CLAUDE.md
 
 # CCAR-P question source. Its answer key cites internal course notes, and the
@@ -24,3 +24,7 @@ LINKEDIN-LAUNCH-PLAN.md
 
 # Sign-in setup checklist (accounts, keys, DNS steps). Local only.
 ACCOUNTS-SETUP.md
+
+# Built by tools/publish.js
+dist/
+dist-old/

@@ -1,5 +1,5 @@
 -- ============================================
--- CertPrep - Supabase Schema
+-- TopicReady - Supabase Schema
 -- Safe to re-run: uses IF NOT EXISTS and OR REPLACE
 -- Run in Supabase Dashboard > SQL Editor > New Query
 -- ============================================
@@ -683,7 +683,7 @@ If the coupon has run out or something is not working, just reply to this email.
 
 Good luck with your exam,
 Prakash
-CertPrep'),
+TopicReady'),
 ('course','','New course: Set Up Claude Code the Right Way',
 'Hi there,
 
@@ -697,7 +697,7 @@ Free places are limited, so enroll now if you would like one.
 
 Best,
 Prakash
-CertPrep')
+TopicReady')
 ON CONFLICT DO NOTHING;
 INSERT INTO mail_templates (kind, course, subject, body)
 SELECT 'tips', v.c, 'Two {{code}} exam traps to know before Practice Test 1',
@@ -717,7 +717,7 @@ If you have already finished Test 1, an honest rating on Udemy helps other learn
 
 Best,
 Prakash
-CertPrep'
+TopicReady'
 FROM (VALUES
  ('ccao-f','**1. Reaching for a bigger model.** When a draft is generic or wrong, the request is usually missing facts. A stronger model cannot supply information you never gave it.','**2. Asking Claude to confirm itself.** "Are you sure?" is not verification, and neither is regenerating the answer. Check it against a source outside the output.'),
  ('ccdv-f','**1. Batch for a live chat.** Batch processing halves the cost, but results can take hours. It never fits a user who is waiting for a reply.','**2. Agents everywhere.** A nightly job that classifies 50,000 tickets is one fixed step. A batch workflow is cheaper and easier to test than an agent per ticket.'),

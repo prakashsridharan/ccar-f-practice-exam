@@ -51,7 +51,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const NAV=require('./site-nav');
 const ROOT=path.resolve(__dirname,'..');
-const SITE='https://certprep.pratechlabs.com';
+const SITE='https://topicready.com';
 const EM=String.fromCharCode(0x2014),EN=String.fromCharCode(0x2013);
 const CALLOUTS={trap:'Exam trap',rule:'Decision rule',example:'Example',note:'Note',leader:'For leaders'};
 const COOKBOOK='https://github.com/anthropics/claude-cookbooks/blob/main/';
@@ -467,7 +467,7 @@ const pages=[];
 pages.push({url:learnPath,html:page({
   title:EXAM.code+' Learning Guide - '+EXAM.name,
   desc:OUT.intro,url:learnPath,crumbs:[[EXAM.code,testsPath],['Learning guide']],
-  jsonld:orgJson('Course',EXAM.code+' Learning Guide',learnPath,OUT.intro,{provider:{'@type':'Organization',name:'certprep'},
+  jsonld:orgJson('Course',EXAM.code+' Learning Guide',learnPath,OUT.intro,{provider:{'@type':'Organization',name:'TopicReady'},
     hasPart:lessons.filter(l=>l.html).map(l=>({'@type':'LearningResource',name:l.title,url:SITE+l.url}))}),
   main:`<div class="tag">${esc(EXAM.code)} Learning Guide</div>
 <h1>${esc(OUT.title)}</h1>
