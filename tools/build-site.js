@@ -216,7 +216,7 @@ const privHtml=`<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Privacy Policy - ${esc(SITE.name)}</title>
-<meta name="description" content="What ${esc(SITE.name)} collects, why, where it is stored, and how to delete your account.">
+<meta name="description" content="What ${esc(SITE.name)} collects when you use the practice tests, guides and optional sign-in, why, where it is stored, and how to delete your account.">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Prakash Sridharan">
 <link rel="canonical" href="${URL_}/privacy/">
@@ -541,7 +541,7 @@ if(A){
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>About - ${esc(SITE.name)}</title>
-<meta name="description" content="${esc(N.fitDesc(`${esc(SITE.name)} is written and maintained by ${esc(A.name)}${A.title?', '+esc(A.title):''}. Free learning guides, cheat sheets and practice tests for certification exams.`))}">
+<meta name="description" content="${esc(N.fitDesc(`${esc(SITE.name)} is written and maintained by ${esc(A.name)}${A.title?', '+esc(A.title):''}. Free guides, cheat sheets and practice tests for certification exams.`))}">
 <meta name="robots" content="index, follow">
 <meta name="author" content="Prakash Sridharan">
 <link rel="canonical" href="${URL_}/about/">
