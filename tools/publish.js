@@ -33,6 +33,8 @@ for(const f of files){if(SKIP.test(f)||MOVED.test(f))continue;
   else fs.copyFileSync(path.join(ROOT,f),to);n++;}
 const rows=[];for(const [a,b] of Object.entries(map))rows.push(a+' '+b+' 301',a.slice(0,-1)+' '+b+' 301');
 rows.push('/claude/ccar-p/* /claude/ccar-p-v2/ 301','/ccar-f/* /claude/ccar-f/:splat 301','/ccar-p/* /claude/ccar-p-v2/ 301');
+// Google asks for its proof files at the exact .html address; Pages would redirect that to the short one.
+for(const f of files)if(/^google[0-9a-f]+\.html$/.test(f))rows.unshift('/'+f+' /'+f.slice(0,-5)+' 200');
 fs.writeFileSync(path.join(ROOT,'dist/_redirects'),rows.join('\n')+'\n');
 fs.writeFileSync(path.join(ROOT,'dist/_headers'),'/*\n  X-Content-Type-Options: nosniff\n\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n');
 
