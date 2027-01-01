@@ -49,6 +49,9 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .ap-pane h2{font-size:.8rem;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em;margin:1.2rem 0 .5rem}
 .ap-pane h2:first-child{margin-top:0}
 .ap .adm-stats{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#vd{margin-top:1.6rem}
+.vd-now{font-size:.86rem;font-weight:600;color:var(--text,#1A2E45);margin:0 0 .4rem}
+.vd-t summary{font-size:.8rem;font-weight:600;color:#1B4F8A;cursor:pointer;margin:.6rem 0}
 .ap-go{cursor:pointer;transition:box-shadow .15s}
 .ap-go:hover,.ap-go:focus-visible{box-shadow:inset 0 1px 0 #fff,0 0 0 2px #1B4F8A;outline:none}
 .ap .adm-tw{font-size:.8rem}

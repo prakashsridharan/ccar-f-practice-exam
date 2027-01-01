@@ -1116,3 +1116,28 @@ RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 REVOKE ALL ON FUNCTION backup_list() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION backup_list() TO anon, authenticated;
+
+-- ============================================
+-- 16. VISITORS PER DAY (shown on the admin Overview)
+-- Unique visitors (anonymous browser ID) for each of the last p_days days, India time, without crawlers and admins.
+-- by_now = visitors up to the present time of day, so that an unfinished day can be compared with earlier ones.
+-- moved  = unique visitors since the site moved to topicready.com (browsers got a new ID with the new address).
+-- Admins only. Safe to re-run.
+-- ============================================
+CREATE OR REPLACE FUNCTION visit_days(p_days INTEGER DEFAULT 30)
+RETURNS JSON LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH t AS (SELECT now() AT TIME ZONE 'Asia/Kolkata' AS n, LEAST(GREATEST(COALESCE(p_days, 30), 1), 90) AS k),
+  v AS (
+    SELECT vid, visited_at, visited_at AT TIME ZONE 'Asia/Kolkata' AS l FROM visits
+    WHERE is_admin() AND vid <> '' AND NOT is_crawler(ua) AND vid NOT IN (SELECT vid FROM admin_vids)
+      AND visited_at >= LEAST(TIMESTAMPTZ '2026-12-31 17:00+05:30', now() - make_interval(days => (SELECT k FROM t)))),
+  d AS (
+    SELECT l::date AS day, COUNT(DISTINCT vid) AS visitors, COUNT(DISTINCT vid) FILTER (WHERE l::time <= (SELECT n::time FROM t)) AS by_now
+    FROM v GROUP BY 1)
+  SELECT CASE WHEN is_admin() THEN json_build_object(
+    'days', (SELECT json_agg(json_build_object('day', to_char(g, 'YYYY-MM-DD'), 'visitors', COALESCE(d.visitors, 0), 'by_now', COALESCE(d.by_now, 0)) ORDER BY g)
+             FROM t, generate_series(t.n::date - (t.k - 1), t.n::date, interval '1 day') g LEFT JOIN d ON d.day = g::date),
+    'moved', (SELECT COUNT(DISTINCT vid) FROM v WHERE visited_at >= TIMESTAMPTZ '2026-12-31 17:00+05:30')) END;
+$$;
+REVOKE ALL ON FUNCTION visit_days(INTEGER) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION visit_days(INTEGER) TO anon, authenticated;

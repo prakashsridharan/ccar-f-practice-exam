@@ -20,6 +20,14 @@
     },function(){checking=false;say('Could not check admin access. Try again later.',false);});}
   // One request per function and arguments, shared by the tabs that need it (Overview reuses them).
   function call(n,a){var k=n+JSON.stringify(a||{});return cache[k]||(cache[k]=rpc(n,a).catch(function(){return null;}));}
+  // Overview: today's visitors against the same time on earlier days (schema.sql section 16). Hidden until that section has been run.
+  function drawDays(v){var box=$('vd'),D=v&&v.days;box.hidden=!D||!D.length;if(box.hidden)return;
+    var n=D.length,name=function(s,o){return new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',Object.assign({timeZone:'UTC',day:'numeric',month:'short'},o||{}));},
+    T=D[n-1],Y=D[n-2],W=D[n-8];
+    $('vd-now').textContent='Today so far: '+T.visitors+(Y?'. At this time yesterday: '+Y.by_now:'')+(W?'. At this time last '+name(W.day,{weekday:'long',day:undefined,month:undefined})+': '+W.by_now:'')+'.';
+    // Until the days before the move have left the 30-day number, people who came back count twice in it.
+    $('vd-note').textContent='Days start at midnight India time; today is not finished.'+(T.day<'2027-01-31'?' Since the move to topicready.com (31 December, 5 PM): '+v.moved+' unique visitors. The 7-day number counts some returning people twice until 7 January, the 30-day number until 30 January, because browsers got a new ID with the new address. Single days are not affected.':'');
+    table('vd-tbl',D.slice().reverse(),['Day','Visitors','By this time of day'],function(d){return [name(d.day,{weekday:'short'}),d.visitors,d.by_now];});}
   function put(id,v){var e=$(id);if(e)e.textContent=v==null?'n/a':v;}
   function cur(){var h=location.hash.replace('#','');return TABS.indexOf(h)>=0?h:'overview';}
   function route(){var t=cur();
@@ -34,6 +42,7 @@
   var LOAD={
     overview:function(){
       call('visit_stats').then(function(v){['v_today','v_7d','v_30d','today'].forEach(function(k){put('ov-'+k,v&&v[k]);});});
+      call('visit_days',{p_days:30}).then(drawDays);
       feedbackRows().then(badge);
       call('click_stats',{p_days:90}).then(function(v){put('ov-uc_today',v&&v.today);put('ov-uc_clicks',v&&v.clicks);});
       call('account_stats').then(function(v){put('ov-accounts',v&&v.accounts);put('ov-new_7d',v&&v.new_7d);});

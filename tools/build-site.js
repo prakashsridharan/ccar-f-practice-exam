@@ -336,6 +336,10 @@ const admHtml=`<!DOCTYPE html>
     <section class="ap-pane" data-t="overview">
       <div class="adm-stats ap-s4">${stat('ov-v_today','Visitors today (IST)','traffic')}${stat('ov-v_7d','Visitors, 7 days','traffic')}${stat('ov-v_30d','Visitors, 30 days','traffic')}${stat('ov-today','Visits today (IST)','traffic')}${stat('ov-fb','New feedback','feedback')}${stat('ov-uc_today','Course clicks today','courses')}${stat('ov-uc_clicks','Course clicks, 90 days','courses')}${stat('ov-accounts','Accounts','accounts')}${stat('ov-new_7d','New accounts, 7 days','accounts')}${stat('ov-bk','Last good backup','backups')}</div>
       <p class="adm-note">Select a number to open its tab. Visits and clicks leave out crawlers and admins.</p>
+      <div id="vd" hidden><h2>Is today normal?</h2>
+      <p class="vd-now" id="vd-now"></p>
+      <p class="adm-note" id="vd-note"></p>
+      <details class="vd-t"><summary>Show by day (last 30 days)</summary><div id="vd-tbl"></div></details></div>
     </section>
     <section class="ap-pane" data-t="feedback" hidden>
       <h2>Feedback <span class="adm-fbn" id="fb-n"></span></h2>
