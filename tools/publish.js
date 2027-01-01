@@ -8,7 +8,7 @@
 // NEW_ORIGIN and OLD_ORIGIN (environment) replace the real addresses for a test on *.pages.dev.
 // PERMANENT below: false = 302 (the switch can be undone), true = 301 (search engines move the ranking).
 const fs=require('fs'),path=require('path'),{execSync}=require('child_process');
-const PERMANENT=false;
+const PERMANENT=true;
 const ROOT=path.resolve(__dirname,'..'),NEW='https://topicready.com',OLD='https://certprep.pratechlabs.com';
 const org=(k,d)=>{const v=(process.env[k]||d).replace(/\/$/,'');if(!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(v)){console.error('publish: '+k+' is not an address: '+v);process.exit(1);}return v;};
 const newO=org('NEW_ORIGIN',NEW),oldO=org('OLD_ORIGIN',OLD);
